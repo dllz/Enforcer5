@@ -60,6 +60,19 @@ namespace Enforcer5.Tests.Harness
                 "SELECT sign, mode, deleted, reported FROM detections WHERE sign LIKE 'edit_%' ORDER BY detection_id")).ToArray();
         }
 
+        /// <summary>Late edits by established members reported, as they were before 2026-11-26 (now only scored by default).</summary>
+        private static Task ReportEstablished(HarnessChat chat) =>
+            chat.ChangeSettingsAsync(p => p with
+            {
+                Engine = p.Engine with
+                {
+                    Signs = new System.Collections.Generic.Dictionary<string, SignPolicy>(p.Engine.Signs)
+                    {
+                        [SignCatalog.EditLate.Name] = p.Engine.For(SignCatalog.EditLate.Name) with { QuietEstablished = false }
+                    }
+                }
+            });
+
         private static HarnessUser Established(HarnessChat chat, string name)
         {
             var user = chat.Add(name);
@@ -107,7 +120,7 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
-        public async Task ACaptionFixedInTime_IsNothing_ButLate_DeletesForANewMember_AndOnlyReportsAnEstablishedOne()
+        public async Task ACaptionFixedInTime_IsNothing_ButLate_DeletesForANewMember_AndOnlyScoresAnEstablishedOne()
         {
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
@@ -126,7 +139,16 @@ namespace Enforcer5.Tests.Harness
 
             Assert.IsTrue(Deleted(chat, newcomer, newPost));
             Assert.IsFalse(Deleted(chat, regular, regularPost));
-            Assert.AreEqual(2, Reports(chat, admin).Length);
+            Assert.AreEqual(1, Reports(chat, admin).Length, "the established member's late edit is only scored (Daniel, 2026-11-26)");
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "Newcomer");
+            var regularEdit = (await Detections(chat)).Single(d => d.Sign == SignCatalog.EditLate.Name && !d.Deleted);
+            Assert.IsFalse(regularEdit.Reported);
+
+            await ReportEstablished(chat);
+            var later = await chat.SendAsync(regular, "hello");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
+            await chat.EditAsync(later, chat.Text(regular, "hello there"));
+            Assert.AreEqual(2, Reports(chat, admin).Length, "reported when the group wants it");
             StringAssert.Contains(Reports(chat, admin).Last().Text, "edited long after posting</a> (11 min after posting)");
             AssertNoErrors(chat);
         }
@@ -156,6 +178,7 @@ namespace Enforcer5.Tests.Harness
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
             var member = Established(chat, "Member");
+            await ReportEstablished(chat);
             var newcomer = chat.Add("Newcomer");
             var posts = new System.Collections.Generic.List<Message>();
             for (var i = 0; i < 20; i++)
@@ -227,6 +250,7 @@ namespace Enforcer5.Tests.Harness
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
             var member = Established(chat, "Member");
+            await ReportEstablished(chat);
             var trusted = new User { Id = 7_000_001, IsBot = true, FirstName = "Whisper", Username = "whisperbot" };
             var untrusted = new User { Id = 7_000_002, IsBot = true, FirstName = "Rewriter", Username = "rewriterbot" };
             var game = new User { Id = 7_000_003, IsBot = true, FirstName = "Werewolf", Username = "werewolfbot" };
@@ -311,6 +335,7 @@ namespace Enforcer5.Tests.Harness
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
             var member = Established(chat, "Member");
+            await ReportEstablished(chat);
             var photo = await chat.PostAsync(chat.Photo(member, "cat"));
             await chat.EditAsync(photo, Sticker(chat, member, "bad"));
             var report = Reports(chat, admin).Single();
