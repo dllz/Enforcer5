@@ -339,19 +339,19 @@ RETURNING label_id",
 
             if (label.Label is "bad" or "fine")
             {
-                // The member's detections from the day before it that no decision had reached yet. A Fine also takes over
-                // those the bot's own decision reached (what Detection or raid mode did on its own): an admin said the bot
-                // was wrong about them, which is what learning must see (Daniel, 2026-11-26).
+                // The member's detections from the day before it that no decision had reached yet. An admin's decision also
+                // takes over those the bot's own decision reached (what Detection or raid mode did on its own): a False report
+                // says the bot was wrong, a ban that it was right, which is what learning must see (Daniel, 2026-11-26).
                 await connection.ExecuteAsync(new CommandDefinition(@"
 UPDATE detections SET label_id = @LabelId, outcome = @Action, decided_at = @At, decided_by_account_id = @Actor
 WHERE group_id = @GroupId AND account_id = @AccountId
-  AND (label_id IS NULL OR (@Label = 'fine' AND label_id IN (
+  AND (label_id IS NULL OR (CAST(@Actor AS bigint) IS NOT NULL AND label_id IN (
       SELECT b.label_id FROM member_labels b
       WHERE b.group_id = @GroupId AND b.account_id = @AccountId AND b.decided_by_account_id IS NULL AND b.source IN ('auto', 'raid'))))
   AND detected_at > @At - @LooksBack AND detected_at <= @At",
                     new
                     {
-                        LabelId = labelId, label.Action, label.Label, At = at, Actor = actor, group.GroupId, target.AccountId,
+                        LabelId = labelId, label.Action, At = at, Actor = actor, group.GroupId, target.AccountId,
                         LooksBack = DecisionLooksBack
                     },
                     transaction));

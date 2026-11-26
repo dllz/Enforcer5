@@ -86,9 +86,13 @@ namespace Enforcer5.Detection
         // Edit rules (section 4): for everyone but admins and approved members, live from day one.
         internal static readonly SignDefinition EditSwap = Add("edit_swap", SignPhase.Inline, 3, "delete", newcomersOnly: false,
             delete: true, report: true, liveFromDayOne: true);
-        // Late edits: report and delete for newcomers, report for established members (Daniel); each group can change it.
+        // Late edits: report and delete for newcomers; established members only scored (Daniel, 2026-11-26: their reports were
+        // nearly all marked false); each group can change it.
         internal static readonly SignDefinition EditLate = Register(Add("edit_late", SignPhase.Inline, 1, "report", newcomersOnly: false,
-            report: true, liveFromDayOne: true) with { Default = new SignPolicy(true, "report", 1, Report: true, DeleteNewcomers: true) });
+            report: true, liveFromDayOne: true) with
+        {
+            Default = new SignPolicy(true, "report", 1, Report: true, DeleteNewcomers: true, QuietEstablished: true)
+        });
 
         // NSFW images (Daniel, 2026-11-05; NsfwSigns): off until a group turns them on in its Detection menu, then live at once.
         // An image or sticker anyone but an admin or approved member posts: deleted and reported.

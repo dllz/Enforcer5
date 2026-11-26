@@ -129,8 +129,10 @@ namespace Enforcer5.Detection
                 if (change.Counted && member.Trust == TrustLevel.New) MemberData.Scored(chatId, userId, change.After);
 
                 var action = settings.Action;
+                var quiet = settings.QuietEstablished && member.Trust == TrustLevel.Established;
+                if (quiet && action == "report") action = "score";
                 var deleted = settings.Delete || action == "delete" || settings.DeleteNewcomers && member.Trust == TrustLevel.New;
-                var reported = settings.Report || action == "report";
+                var reported = !quiet && settings.Report || action == "report";
                 if (change.Counted)
                 {
                     if (change.Before < policy.Engine.ReportAt && change.After >= policy.Engine.ReportAt) reported = true;

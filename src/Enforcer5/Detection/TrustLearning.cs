@@ -31,6 +31,7 @@ namespace Enforcer5.Detection
     /// <item><b>Report level.</b> Each night, from the last 30 days of decisions about members with a score:
     /// the lowest score from which most (<see cref="Precision"/>) were removed or muted rather than found
     /// fine, one step a night, between 2 and 8.</item>
+    /// <item><b>Signs</b> the admins keep marking as false reports step down, one level a night (<see cref="SignLearning"/>).</item>
     /// <item>A member set back to new stays new until an admin restores them; after <see cref="RestoreAfter"/>
     /// of talking with nothing against them the admins are asked whether to.</item>
     /// </list>
@@ -188,7 +189,7 @@ namespace Enforcer5.Detection
             await NotifyAsync(chatId, Watching(lang, text, engine, watching), watching ? null : id);
         }
 
-        private static string Watching(XDocument lang, string text, EngineSettings engine, bool watching) =>
+        internal static string Watching(XDocument lang, string text, EngineSettings engine, bool watching) =>
             watching
                 ? text + "\n\n" + Methods.GetLocaleString(lang, "learnWatching",
                     (engine.ObserveUntil ?? new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero)).UtcDateTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))
@@ -200,7 +201,7 @@ namespace Enforcer5.Detection
         // ------------------------------------------------------------------ telling the admins
 
         /// <summary>Sends <paramref name="text"/> to the group's report destinations; with Undo and Keep for a change that can be undone.</summary>
-        private static async Task NotifyAsync(long chatId, string text, long? adjustmentId)
+        internal static async Task NotifyAsync(long chatId, string text, long? adjustmentId)
         {
             var opened = DateTimeOffset.FromUnixTimeSeconds(new DateTimeOffset(Clock.UtcNow).ToUnixTimeSeconds());
             InlineKeyboardMarkup markup = null;
@@ -268,6 +269,12 @@ namespace Enforcer5.Detection
             if (!adjustment.Applied || adjustment.UndoneAt != null) return false;
             var current = (await DetectionSettings.GetAsync(adjustment.ChatId)).Engine;
             Func<DetectionPolicy, DetectionPolicy> change;
+            if (adjustment.Kind == Adjustment.Sign)
+            {
+                if (!await SignLearning.UndoAsync(adjustment)) return false;
+                await Repositories.DetectionLearning.MarkUndoneAsync(adjustment.Id, by, new DateTimeOffset(Clock.UtcNow));
+                return true;
+            }
             if (adjustment.Kind == Adjustment.Established)
             {
                 if (current.TrustMessages != adjustment.ToValue || current.TrustDays != adjustment.ToDays) return false;
@@ -301,6 +308,7 @@ namespace Enforcer5.Detection
                 if (engine.ReportAt != EngineSettings.DefaultReportAt)
                     await Repositories.DetectionLearning.AddAdjustmentAsync(chatId, Adjustment.ReportAt, "reset", engine.ReportAt, null,
                         EngineSettings.DefaultReportAt, null, null, null, true, now);
+                await SignLearning.ResetAsync(chatId, now);
                 return true;
             }
             catch (Exception e)
@@ -362,6 +370,7 @@ namespace Enforcer5.Detection
                     {
                         await EaseAsync(chatId, policy.Engine, now);
                         await LearnReportAtAsync(chatId, now);
+                        await SignLearning.LearnAsync(chatId, now);
                     }
                     await PromptRestoresAsync(chatId, now);
                 }

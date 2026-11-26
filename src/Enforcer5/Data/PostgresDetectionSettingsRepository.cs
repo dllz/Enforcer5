@@ -188,7 +188,8 @@ WHERE detection_policies.enabled IS DISTINCT FROM EXCLUDED.enabled
                         GroupId = groupId, Key = SignPrefix + name, sign.Enabled, sign.Action, Weight = (short)Math.Clamp(sign.Weight, 0, short.MaxValue),
                         Settings = JsonSerializer.Serialize(new SignJson
                         {
-                            Delete = sign.Delete, Report = sign.Report, DeleteNewcomers = sign.DeleteNewcomers, SkipEstablished = sign.SkipEstablished
+                            Delete = sign.Delete, Report = sign.Report, DeleteNewcomers = sign.DeleteNewcomers, SkipEstablished = sign.SkipEstablished,
+                            QuietEstablished = sign.QuietEstablished
                         }, Json)
                     }, transaction));
             }
@@ -372,8 +373,11 @@ ORDER BY f.filter_id", new { group.GroupId }, transaction))).ToList();
             {
                 if (!key.StartsWith(SignPrefix, StringComparison.Ordinal)) continue;
                 var extra = row.Settings != null ? JsonSerializer.Deserialize<SignJson>(row.Settings, Json) ?? new SignJson() : new SignJson();
-                signs[key.Substring(SignPrefix.Length)] = new SignPolicy(row.Enabled, row.Action ?? "none", row.Weight ?? 0, extra.Delete, extra.Report,
-                    extra.DeleteNewcomers, extra.SkipEstablished);
+                var name = key.Substring(SignPrefix.Length);
+                // Stored before the setting existed: the sign's default (late edits: established members only scored).
+                var quiet = extra.QuietEstablished ?? SignCatalog.Get(name)?.Default?.QuietEstablished ?? false;
+                signs[name] = new SignPolicy(row.Enabled, row.Action ?? "none", row.Weight ?? 0, extra.Delete, extra.Report,
+                    extra.DeleteNewcomers, extra.SkipEstablished, quiet);
             }
             return new EngineSettings(
                 engine.ObserveUntil.HasValue ? new DateTimeOffset(DateTime.SpecifyKind(engine.ObserveUntil.Value, DateTimeKind.Utc)) : null,
@@ -457,6 +461,7 @@ ORDER BY f.filter_id", new { group.GroupId }, transaction))).ToList();
             public bool Report { get; set; }
             public bool DeleteNewcomers { get; set; }
             public bool SkipEstablished { get; set; }
+            public bool? QuietEstablished { get; set; }
         }
 
         private sealed class FiltersJson

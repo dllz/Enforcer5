@@ -108,7 +108,7 @@ set blocks, plus everything new.
 | `joined_during_raid` | inline | 1 | score |
 | `filter:<id>` | inline (text, name) / enriched (bio, channel) | rule's | rule's |
 | `edit_swap` | inline | n/a | **report + delete, always** |
-| `edit_late` (over 10 min after the post) | inline | n/a | newcomers: report + delete; established: report |
+| `edit_late` (over 10 min after the post) | inline | n/a | newcomers: report + delete; established: score only (Daniel, 2026-11-26) |
 
 - **Score.** Each sign counts once per member per day; the score is kept 24h or until the
   member is established. Thresholds per group: report at 3, mute at 6 (mute off by default).
@@ -207,7 +207,7 @@ extend / delete" with its hits and how many of those members were later banned.
 - The log channel gets a one-line entry for every action taken.
 - **One report per member per 24h**; every copy is edited as signs add up (debounced 30s);
   copy ids kept as `FlagCommands` does for `@admin`.
-- Buttons: **Ban, Mute, Warn, Prewarn, False report, Handled by bot, Go to message** (AI signs also **Correct / Wrong**, section 10). False report is the old Fine (label `fine`). Warn and Prewarn post in the group as the commands do; a prewarn from a report is a bad label (`prewarn`), other prewarns are not. Handled by bot is a bad label (`handled`) with nothing done: the bot's own action was enough (Daniel, 2026-11-06).
+- Buttons: **Ban, Mute, Warn, Prewarn, False report, Handled by bot, Go to message** (AI signs also **Correct / Wrong**, section 10). False report is the old Fine (label `fine`). Warn and Prewarn post in the group as the commands do; a prewarn from a report is a bad label (`prewarn`), other prewarns are not. Handled by bot is a bad label (`handled`) with nothing done: the bot's own action was enough (Daniel, 2026-11-06). False report also takes back what the bot did on its own (its ban, mute and warns, unless an admin acted since), allows the reported content for the content signs in the group (`allowed_content`), and counts towards stepping the sign down (`SignLearning`; Daniel, 2026-11-26).
   Callback data carries the source group; only its admins (`AdminDirectory`) can press. The
   first decision updates every copy. Every press is a label.
 - Fine clears the member's score and exempts them from the same signs for 30 days.
@@ -440,9 +440,11 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
    the bot knows without a lookup; `media:since:{chat}` marks when recording began, so text turned into
    media is only called a swap for posts made since (an older post might have been media not recorded).
    Edits of posts of any age are checked (the 2-day limit stays for raid detection only), and every
-   edit goes through the filters. `edit_late` by default deletes for new members and reports for
-   everyone; /menu → Detection → Edits turns late edits off, the deleting, or the reporting of
-   established members (`SignPolicy.DeleteNewcomers`, `SkipEstablished`). The report line says what
+   edit goes through the filters. `edit_late` by default deletes and reports for new members and only
+   scores established members (since 2026-11-26: 782 reports of established members in 30 days, 62
+   marked false, none confirmed); /menu → Detection → Edits turns late edits off, the deleting, the
+   checking of established members or their reports (`SignPolicy.DeleteNewcomers`, `SkipEstablished`,
+   `QuietEstablished`). The report line says what
    changed and how long after posting; after a restart a report rebuilt from `detections` loses that
    detail. Both signs are abuse.
 9. Message signs. **As built (2026-10-28):** `Detection/MessageSigns`. Inline on the moderation path (no

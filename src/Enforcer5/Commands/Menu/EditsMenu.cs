@@ -33,6 +33,7 @@ namespace Enforcer5
             {
                 Toggle("editsDeleteNewButton", late.DeleteNewcomers, "deletenew");
                 Toggle("editsEstablishedButton", !late.SkipEstablished, "established");
+                if (!late.SkipEstablished) Toggle("editsReportEstablishedButton", !late.QuietEstablished, "reportestablished");
             }
             var back = new Menu(1);
             back.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"detectionmenu:{chatId}"));
@@ -61,6 +62,7 @@ namespace Enforcer5
                 "late" => s => s with { Enabled = !s.Enabled },
                 "deletenew" => s => s with { DeleteNewcomers = !s.DeleteNewcomers },
                 "established" => s => s with { SkipEstablished = !s.SkipEstablished },
+                "reportestablished" => s => s with { QuietEstablished = !s.QuietEstablished },
                 _ => null
             };
             if (change == null) return;

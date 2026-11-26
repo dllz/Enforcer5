@@ -116,6 +116,14 @@ namespace Enforcer5
         internal static string HistoryLine(XDocument lang, Adjustment a, (int Messages, int Days) usual)
         {
             var date = a.MadeAt.UtcDateTime.ToString("d MMM", CultureInfo.InvariantCulture);
+            if (a.Kind == Adjustment.Sign)
+            {
+                var signLine = Methods.GetLocaleStringNoFormat(lang, $"learnHistory_sign_{a.Reason}", date, DetectionReports.SignLabel(lang, a.SignName),
+                    Methods.GetLocaleString(lang, $"learnSignLevel_{a.FromValue}"), Methods.GetLocaleString(lang, $"learnSignLevel_{a.ToValue}"));
+                if (a.UndoneAt != null) signLine += Methods.GetLocaleStringNoFormat(lang, "learnUndoneMark");
+                else if (!a.Applied) signLine += Methods.GetLocaleStringNoFormat(lang, "learnProposedMark");
+                return signLine;
+            }
             string Level(int? m, int? d) => a.Kind == Adjustment.ReportAt
                 ? (m ?? EngineSettings.DefaultReportAt).ToString()
                 : $"{Math.Max(usual.Messages, m ?? 0)}/{Math.Max(usual.Days, d ?? 0)}";

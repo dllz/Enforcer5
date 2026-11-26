@@ -303,8 +303,12 @@ namespace Enforcer5.Detection
     /// <param name="Report">The admins are told, whatever the score.</param>
     /// <param name="DeleteNewcomers">The message goes too when the member is new (late edits: build step 8).</param>
     /// <param name="SkipEstablished">Established members are left out of a sign that otherwise applies to everyone.</param>
+    /// <param name="QuietEstablished">
+    /// Established members are only scored: the sign never reports them by itself (late edits by default: 782 reports in 30
+    /// days, 62 marked false and none confirmed; Daniel, 2026-11-26). Their score can still reach the report level.
+    /// </param>
     internal sealed record SignPolicy(bool Enabled, string Action, int Weight, bool Delete = false, bool Report = false,
-        bool DeleteNewcomers = false, bool SkipEstablished = false)
+        bool DeleteNewcomers = false, bool SkipEstablished = false, bool QuietEstablished = false)
     {
         internal static SignPolicy Off { get; } = new SignPolicy(false, "none", 0);
     }

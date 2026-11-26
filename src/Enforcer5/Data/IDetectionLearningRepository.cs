@@ -14,7 +14,21 @@ namespace Enforcer5.Data
     {
         internal const string Established = "established";
         internal const string ReportAt = "report_at";
+        /// <summary>A sign's setting in the group, stepped down after false reports (Daniel, 2026-11-26).</summary>
+        internal const string Sign = "sign";
+
+        /// <summary>Kind sign: which sign. From and To are its levels (<see cref="Enforcer5.Detection.SignLearning.Level"/>).</summary>
+        internal string SignName { get; init; }
+
+        /// <summary>Kind sign: the setting it replaced, as JSON; what Undo puts back.</summary>
+        internal string FromPolicy { get; init; }
     }
+
+    /// <summary>
+    /// How a sign's reports in a group were decided since a time: members found fine (False report), and members an admin
+    /// removed, muted, warned, deleted or said the bot handled.
+    /// </summary>
+    internal sealed record SignVerdicts(string Sign, int Fine, int Bad);
 
     /// <summary>One decision about a member Detection had seen signs of: their highest score before it, and whether they were removed or muted (true) or fine.</summary>
     internal sealed record ScoredDecision(int Score, bool Bad);
@@ -65,6 +79,19 @@ namespace Enforcer5.Data
         /// Decisions about a group's own rules are left out: the score is about abuse.
         /// </summary>
         Task<IReadOnlyList<ScoredDecision>> ScoredDecisionsAsync(long chatId, DateTimeOffset since);
+
+        /// <summary>A sign's setting stepped down (or proposed) in the group; its id.</summary>
+        Task<long> AddSignAdjustmentAsync(long chatId, string sign, string reason, int fromLevel, int toLevel, string fromPolicy,
+            bool applied, DateTimeOffset at);
+
+        /// <summary>
+        /// For each sign, how the admins decided about the members it made visible to them (reported, or acted on in live
+        /// mode) since <paramref name="since"/>: one count per decision.
+        /// </summary>
+        Task<IReadOnlyList<SignVerdicts>> SignVerdictsAsync(long chatId, DateTimeOffset since);
+
+        /// <summary>The group's sign adjustments since <paramref name="since"/>, newest first.</summary>
+        Task<IReadOnlyList<Adjustment>> SignAdjustmentsAsync(long chatId, DateTimeOffset since);
 
         /// <summary>The groups with something to learn or look after: decisions since <paramref name="since"/>, learned levels, or members set back to new.</summary>
         Task<IReadOnlyList<long>> GroupsToLearnAsync(DateTimeOffset since);

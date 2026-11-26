@@ -2491,7 +2491,10 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>On also deletes a late edit by a member who is still new here, instead of only reporting it.</value>
   </string>
   <string key="menuInfo_editsEstablished">
-    <value>On reports late edits by members who have been here a while too. Off checks only new members.</value>
+    <value>On checks late edits by members who have been here a while too. Off checks only new members.</value>
+  </string>
+  <string key="menuInfo_editsReportEstablished">
+    <value>On reports late edits by members who have been here a while to the admins at once. Off only counts them towards the member's score, which reports them once it is high enough.</value>
   </string>
   <string key="menuInfo_filter_arabic">
     <value>Messages, names and usernames with Arabic letters get the action chosen on the right.</value>
@@ -3050,6 +3053,28 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="learnHistory_report_at_decisions">
     <value>{0}: reported from a score of {1} → {2}, from your decisions</value>
   </string>
+  <string key="learnHistory_sign_false_reports">
+    <value>{0}: {1} {2} → {3}, after false reports</value>
+  </string>
+  <string key="learnHistory_sign_reset">
+    <value>{0}: {1} {2} → {3}, all undone by an admin</value>
+  </string>
+  <string key="learnSign">
+    <value>🧠 &lt;b&gt;Learned from you&lt;/b&gt; · {0}
+You marked {2} reports of &lt;b&gt;{1}&lt;/b&gt; as false and confirmed {3}. This sign now &lt;b&gt;{4}&lt;/b&gt; (was: {5}).</value>
+  </string>
+  <string key="learnSignLevel_3">
+    <value>acts on its own</value>
+  </string>
+  <string key="learnSignLevel_2">
+    <value>deletes and reports</value>
+  </string>
+  <string key="learnSignLevel_1">
+    <value>reports to the admins</value>
+  </string>
+  <string key="learnSignLevel_0">
+    <value>only counts towards the score</value>
+  </string>
   <string key="learnHistory_report_at_reset">
     <value>{0}: reported from a score of {1} → {2}, all undone by an admin</value>
   </string>
@@ -3243,6 +3268,9 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>Delete new members' late edits</value>
   </string>
   <string key="editsEstablishedButton">
+    <value>Check established members' late edits</value>
+  </string>
+  <string key="editsReportEstablishedButton">
     <value>Report established members' late edits</value>
   </string>
   <string key="editSwapDetail">
