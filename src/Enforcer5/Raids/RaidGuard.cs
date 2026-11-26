@@ -939,6 +939,10 @@ namespace Enforcer5.Raids
             RaidTelemetry.Action(chatId, "quarantine", userId);
         }
 
+        /// <summary>The reasons of raid mode's bans and mutes of suspects: how an Ignore finds them again (<see cref="Detection.FalseReportUndo"/>).</summary>
+        internal const string BanReason = "Raid";
+        internal const string SuspectReason = "Raid suspect";
+
         private static void BanSuspect(long chatId, long userId, List<int> messages)
         {
             if (userId < 0)
@@ -946,7 +950,7 @@ namespace Enforcer5.Raids
                 BanChannel(chatId, userId, messages);
                 return;
             }
-            var request = RaidAction(ActionKind.Ban, chatId, userId, "Raid") with { RevokeMessages = true };
+            var request = RaidAction(ActionKind.Ban, chatId, userId, BanReason) with { RevokeMessages = true };
             Bot.Dispatch(async () => await ActionSeam.SubmitAsync(request), "RaidBan");
             RaidTelemetry.Action(chatId, "ban", userId);
         }
@@ -960,7 +964,7 @@ namespace Enforcer5.Raids
                 BanChannel(chatId, userId, messages);
                 return;
             }
-            var request = RaidAction(ActionKind.TempMute, chatId, userId, "Raid suspect") with { UntilUtc = Clock.UtcNow + Limits.QuarantineFor };
+            var request = RaidAction(ActionKind.TempMute, chatId, userId, SuspectReason) with { UntilUtc = Clock.UtcNow + Limits.QuarantineFor };
             Bot.Dispatch(async () =>
             {
                 await ActionSeam.SubmitAsync(request);
@@ -1082,8 +1086,21 @@ namespace Enforcer5.Raids
             RaidTelemetry.Ended(Snapshot(incident), by, ignored: quietly && by.HasValue);
             // An admin said it was no raid: its suspects were fine (members only; a channel is no one to label).
             if (quietly && by is { } admin)
-                foreach (var suspect in incident.Suspects.Where(s => s > 0))
+            {
+                var suspects = incident.Suspects.Where(s => s > 0).ToList();
+                foreach (var suspect in suspects)
                     Detection.Decisions.Fine(chatId, suspect, admin, new[] { "raid" });
+                // And what raid mode did to them is taken back (Daniel, 2026-11-26), from before it started: suspects seen
+                // then were acted on as it did.
+                var since = new DateTimeOffset(DateTime.SpecifyKind(incident.StartedUtc, DateTimeKind.Utc)) - PendingFor;
+                if (suspects.Count > 0)
+                    Bot.Dispatch(async () =>
+                    {
+                        foreach (var suspect in suspects)
+                            await Detection.FalseReportUndo.UndoAsync(chatId, suspect, since, admin, ActionSource.Raid, raidOnly: true);
+                    }, "RaidIgnoreUndo");
+                if (incident.Quarantined.Count > 0) Release(chatId, incident.ShortId, admin);
+            }
             // Detection's reports held back while it was on, in one.
             Detection.DetectionReports.RaidEnded(chatId);
             if (incident.Locked)

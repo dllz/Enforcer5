@@ -170,5 +170,13 @@ namespace Enforcer5.Data
         /// a report's Trust button after a restart.
         /// </summary>
         Task<(long BotId, string Username)?> ViaBotSinceAsync(long chatId, long userId, DateTimeOffset since);
+
+        /// <summary>
+        /// What a False report or a raid's Ignore takes back (Daniel, 2026-11-26): the bot's own decisions about the member since
+        /// <paramref name="since"/> (no admin; with <paramref name="reasons"/>, only those given for one of them) that nothing took
+        /// back yet, oldest first; and whether an admin banned, kicked or muted them since, whose decision stands.
+        /// </summary>
+        Task<(IReadOnlyList<string> Actions, bool AdminActed)> BotActionsSinceAsync(long chatId, long userId, DateTimeOffset since,
+            IReadOnlyList<string> reasons = null);
     }
 }

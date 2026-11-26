@@ -66,6 +66,8 @@ namespace Enforcer5.Detection
             internal readonly List<ReportCopy> Copies = new();
             internal string Decision;
             internal long? DecidedBy;
+            /// <summary>What a False report took back (<see cref="FalseReportUndo"/>), for the decision's line; HTML, null for nothing.</summary>
+            internal string Undone;
             internal bool EditPending;
             internal DateTime OpenedUtc => Key.OpenedAt.UtcDateTime;
 
@@ -524,6 +526,8 @@ namespace Enforcer5.Detection
                     Decisions.Fine(chatId, userId, actor, signs);
                     Fines.Add(chatId, userId, signs);
                     MemberScores.Forgive(chatId, userId);
+                    // What the bot did to them on its own is taken back (Daniel, 2026-11-26).
+                    Bot.Dispatch(() => UndoAsync(report, actor), "FalseReportUndo");
                     // Emoji packs Detection banned here for being NSFW are allowed again here (Daniel, 2026-11-09).
                     if (signs.Contains(SignCatalog.ImageNsfw.Name))
                     {
@@ -533,6 +537,41 @@ namespace Enforcer5.Detection
                     break;
             }
         }
+
+        /// <summary>
+        /// Takes back what the bot did to the member since just before the report opened, and says so on every copy. Actions
+        /// from the report's day before it opened are not: they may have been about something else.
+        /// </summary>
+        private static async Task UndoAsync(OpenReport report, long actor)
+        {
+            var chatId = report.Key.ChatId;
+            var userId = report.Key.UserId.Value;
+            try
+            {
+                var undone = await FalseReportUndo.UndoAsync(chatId, userId, report.Key.OpenedAt - UndoBefore, actor, Enforcer5.Actions.ActionSource.Report);
+                var lang = Methods.GetGroupLanguage(chatId).Doc;
+                var line = undone.Text(lang, report.Gone.Count > 0);
+                if (line == null) return;
+                var gate = Gate(chatId, userId);
+                await EnterAsync(gate);
+                try
+                {
+                    report.Undone = line;
+                    await EditCopiesAsync(report);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, $"Undoing what the bot did to {userId} in {chatId} after a false report");
+            }
+        }
+
+        /// <summary>How long before a report opened the bot's actions count as the report's: the sign that opened it acted then.</summary>
+        internal static readonly TimeSpan UndoBefore = TimeSpan.FromMinutes(10);
 
         private static Task Answer(CallbackQuery call, string text) => Bot.Api.AnswerCallbackQuery(call.Id, text);
 
@@ -773,7 +812,9 @@ namespace Enforcer5.Detection
 
         private static string Text(XDocument lang, OpenReport report, string title) =>
             Text(lang, report.Key.UserId.Value, report.Name, title, report.Signs, report.Score,
-                report.Decision != null ? DecisionLine(lang, report.Decision, report.DecidedBy) : null, report.Details, report.Links(), report.Post,
+                report.Decision != null
+                    ? DecisionLine(lang, report.Decision, report.DecidedBy) + (report.Undone != null ? "\n" + report.Undone : "")
+                    : null, report.Details, report.Links(), report.Post,
                 report.Via == null ? null : ViaLine(lang, report.Via, BotGuard.IsChosenHere(report.Key.ChatId, report.Via.Id)));
 
         /// <summary>"Sent through the inline bot @x", and whether the group trusts it now; HTML.</summary>

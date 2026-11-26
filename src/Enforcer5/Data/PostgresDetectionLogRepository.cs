@@ -339,12 +339,21 @@ RETURNING label_id",
 
             if (label.Label is "bad" or "fine")
             {
-                // The member's detections from the day before it that no decision had reached yet.
+                // The member's detections from the day before it that no decision had reached yet. A Fine also takes over
+                // those the bot's own decision reached (what Detection or raid mode did on its own): an admin said the bot
+                // was wrong about them, which is what learning must see (Daniel, 2026-11-26).
                 await connection.ExecuteAsync(new CommandDefinition(@"
 UPDATE detections SET label_id = @LabelId, outcome = @Action, decided_at = @At, decided_by_account_id = @Actor
-WHERE group_id = @GroupId AND account_id = @AccountId AND label_id IS NULL
+WHERE group_id = @GroupId AND account_id = @AccountId
+  AND (label_id IS NULL OR (@Label = 'fine' AND label_id IN (
+      SELECT b.label_id FROM member_labels b
+      WHERE b.group_id = @GroupId AND b.account_id = @AccountId AND b.decided_by_account_id IS NULL AND b.source IN ('auto', 'raid'))))
   AND detected_at > @At - @LooksBack AND detected_at <= @At",
-                    new { LabelId = labelId, label.Action, At = at, Actor = actor, group.GroupId, target.AccountId, LooksBack = DecisionLooksBack },
+                    new
+                    {
+                        LabelId = labelId, label.Action, label.Label, At = at, Actor = actor, group.GroupId, target.AccountId,
+                        LooksBack = DecisionLooksBack
+                    },
                     transaction));
             }
             string lifted = null;
@@ -453,6 +462,25 @@ WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND d.detect
   AND (d.score_after > d.score_before OR d.reported) AND d.evidence->>'via_bot' IS NOT NULL
 ORDER BY d.detected_at DESC LIMIT 1", new { ChatId = chatId, UserId = userId, Since = Utc(since) }));
             return row.BotId is { } id ? (id, row.Username) : null;
+        }
+
+        public async Task<(IReadOnlyList<string> Actions, bool AdminActed)> BotActionsSinceAsync(long chatId, long userId, DateTimeOffset since,
+            IReadOnlyList<string> reasons = null)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            var rows = (await connection.QueryAsync<(string Action, bool Admin)>(new CommandDefinition(@"
+SELECT l.action, l.decided_by_account_id IS NOT NULL
+FROM member_labels l
+JOIN groups g ON g.group_id = l.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = l.account_id
+WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND l.decided_at >= @Since AND l.label = 'bad'
+  AND ((l.decided_by_account_id IS NULL AND l.source IN ('auto', 'raid') AND l.undone_at IS NULL
+        AND (@Reasons::text[] IS NULL OR l.reason = ANY(@Reasons))
+        AND l.action IN ('ban', 'tempban', 'kick', 'mute', 'tempmute', 'warn'))
+       OR (l.decided_by_account_id IS NOT NULL AND l.action IN ('ban', 'tempban', 'kick', 'mute', 'tempmute')))
+ORDER BY l.decided_at, l.label_id", new { ChatId = chatId, UserId = userId, Since = Utc(since), Reasons = reasons?.ToArray() }))).ToList();
+            return (rows.Where(r => !r.Admin).Select(r => r.Action).ToList(), rows.Any(r => r.Admin));
         }
 
         /// <summary>The decisions an undo takes back.</summary>

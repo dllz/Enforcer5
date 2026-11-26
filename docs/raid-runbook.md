@@ -36,8 +36,9 @@ looked up once; every later message with it is checked from memory.
   for 24 hours, every suspect is banned with their messages.
 - **Mute new joiners**: only the 24-hour mute for joiners.
 - **Ban the spammers**: joiners muted and suspects banned, the group stays open.
-- **Ignore**: nothing is done; the suspects are let off for a day, and no new alert comes for half
-  an hour unless it is clearly a raid.
+- **Ignore**: the suspects are let off for a day, and no new alert comes for half an hour unless it
+  is clearly a raid. What raid mode already did to them is taken back (Daniel, 2026-11-26): its bans
+  and suspect mutes are lifted and quarantined joiners released; what the other checks did stays.
 
 **Auto mode**: the bot acts at once and tells the admins. Short of a raid, or without harm, it holds
 back: joiners muted, harmful suspects muted and their spam deleted. A raid with harm gets
@@ -46,7 +47,7 @@ everything Lock does. A surge without harm never locks the group or bans anyone.
 **Off**: no detection and no link reports. `/raid` still works.
 
 Separately, a newcomer posting nothing but a link is reported to the admins with **Ban** and
-**Ignore** (in human and auto mode).
+**Ignore** (in human and auto mode). Ignore also lifts what raid mode did to them in the hour before.
 
 While an alert or raid mode is on, the group stays quiet: no per-member notices from the
 automatic checks, no welcome, no single link reports, and the log channel gets one post every 30

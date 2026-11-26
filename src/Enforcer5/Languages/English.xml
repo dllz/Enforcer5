@@ -2864,6 +2864,27 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="reportDecided_fine">
     <value>❌ Marked as a false report by {0}. These signs will not report them again for 30 days.</value>
   </string>
+  <string key="undoneLine">
+    <value>↩️ Undone: {0}.</value>
+  </string>
+  <string key="undoneUnbanned">
+    <value>unbanned</value>
+  </string>
+  <string key="undoneUnmuted">
+    <value>unmuted</value>
+  </string>
+  <string key="undoneWarns">
+    <value>warns taken off: {0}</value>
+  </string>
+  <string key="undoneKicked">
+    <value>they were removed and can join again</value>
+  </string>
+  <string key="undoneAdminStands">
+    <value>an admin's own ban or mute stands</value>
+  </string>
+  <string key="undoneDeleted">
+    <value>deleted messages cannot be brought back</value>
+  </string>
   <string key="reportWarn">
     <value>⚠️ Warn</value>
   </string>

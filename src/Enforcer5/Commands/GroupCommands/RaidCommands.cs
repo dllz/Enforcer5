@@ -139,6 +139,9 @@ namespace Enforcer5
                 _ = Bot.Api.EditMessageReplyMarkup(call.Message.Chat.Id, call.Message.MessageId, null);
         }
 
+        /// <summary>How far back Ignore on a link report takes raid mode's actions on the member back.</summary>
+        private static readonly TimeSpan LinkUndoBefore = TimeSpan.FromHours(1);
+
         /// <summary>raidlink:{chat}:{ban|ignore}:{user}:{message}, under a bare-link report.</summary>
         [Callback(Trigger = "raidlink", GroupAdminOnly = true)]
         public static void RaidLinkButton(CallbackQuery call, string[] args)
@@ -159,6 +162,11 @@ namespace Enforcer5
                 // An admin looked and let them be: not a suspect in this raid or the next.
                 RaidGuard.Clear(chatId, userId);
                 Detection.Decisions.Fine(chatId, userId, call.From.Id, new[] { Detection.SignCatalog.RaidLink.Name });
+                // What raid mode did to them over it is taken back (Daniel, 2026-11-26).
+                var admin = call.From.Id;
+                var since = new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero) - LinkUndoBefore;
+                Bot.Dispatch(() => Detection.FalseReportUndo.UndoAsync(chatId, userId, since, admin, Enforcer5.Actions.ActionSource.Raid, raidOnly: true),
+                    "RaidLinkIgnoreUndo");
             }
             _ = Bot.Api.AnswerCallbackQuery(call.Id, Methods.GetLocaleString(lang, "raidDone"));
             // The report itself has said its piece.
