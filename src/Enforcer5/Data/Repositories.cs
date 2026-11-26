@@ -67,6 +67,10 @@ namespace Enforcer5.Data
         internal static IDetectionLogRepository DetectionLog { get; set; } =
             new PostgresDetectionLogRepository(() => Storage.PostgresStorage.Database);
 
+        // PostgreSQL. Content admins marked fine on a report (Detection/AllowedContent).
+        internal static IAllowedContentRepository AllowedContent { get; set; } =
+            new PostgresAllowedContentRepository(() => Storage.PostgresStorage.Database);
+
         // PostgreSQL. Detection reports to admins, their copies and decisions (Detection/DetectionReports).
         internal static IDetectionReportRepository DetectionReports { get; set; } =
             new PostgresDetectionReportRepository(() => Storage.PostgresStorage.Database);

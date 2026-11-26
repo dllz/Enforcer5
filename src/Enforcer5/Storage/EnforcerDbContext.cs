@@ -302,9 +302,10 @@ namespace Enforcer5.Storage
             {
                 entity.ToTable("detection_adjustments", table =>
                 {
-                    table.HasCheckConstraint("detection_adjustments_kind_check", "kind IN ('established', 'report_at')");
+                    table.HasCheckConstraint("detection_adjustments_kind_check", "kind IN ('established', 'report_at', 'sign')");
                     table.HasCheckConstraint("detection_adjustments_reason_check",
-                        "reason IN ('decision', 'untrust', 'takeover', 'decay', 'decisions', 'reset')");
+                        "reason IN ('decision', 'untrust', 'takeover', 'decay', 'decisions', 'reset', 'false_reports')");
+                    table.HasCheckConstraint("detection_adjustments_sign_check", "(kind = 'sign') = (sign IS NOT NULL)");
                     table.HasCheckConstraint("detection_adjustments_edition_check", "edition IN ('normal', 'premium')");
                     table.HasCheckConstraint("detection_adjustments_undone_check", "undone_at IS NULL OR applied");
                 });
@@ -317,7 +318,23 @@ namespace Enforcer5.Storage
                 entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.SetNull);
                 entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.UndoneByAccountId).OnDelete(DeleteBehavior.SetNull);
                 entity.HasOne<MemberLabelEntity>().WithMany().HasForeignKey(x => x.LabelId).OnDelete(DeleteBehavior.SetNull);
+                entity.Property(x => x.FromPolicy).HasColumnType("jsonb");
                 entity.HasIndex(x => new { x.GroupId, x.MadeAt }, "detection_adjustments_group_idx");
+            });
+
+            modelBuilder.Entity<AllowedContentEntity>(entity =>
+            {
+                entity.ToTable("allowed_content", table =>
+                    table.HasCheckConstraint("allowed_content_key_check", "text_hash IS NOT NULL OR media_unique_id IS NOT NULL"));
+                entity.HasKey(x => x.AllowedId);
+                entity.Property(x => x.AllowedId).UseIdentityAlwaysColumn();
+                entity.Property(x => x.Sign).IsRequired();
+                entity.Property(x => x.AllowedAt).HasDefaultValueSql("now()");
+                entity.HasOne<GroupEntity>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.DecidedByAccountId).OnDelete(DeleteBehavior.SetNull);
+                entity.HasIndex(x => new { x.GroupId, x.Sign, x.TextHash, x.MediaUniqueId }, "allowed_content_unique_idx")
+                    .IsUnique().AreNullsDistinct(false);
+                entity.HasIndex(x => new { x.MediaUniqueId, x.Sign }, "allowed_content_media_idx").HasFilter("media_unique_id IS NOT NULL");
             });
         }
 

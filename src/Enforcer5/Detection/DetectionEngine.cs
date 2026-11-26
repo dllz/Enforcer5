@@ -107,8 +107,9 @@ namespace Enforcer5.Detection
                 }
                 else if (Methods.IsGroupAdmin(userId, chatId)) return null;
 
-                // An admin marked them fine for this sign on a report.
+                // An admin marked them fine for this sign on a report, or this content fine here (or a file fine everywhere).
                 if (await Fines.ExemptAsync(chatId, userId, sign.Name)) return null;
+                if (await AllowedContent.AllowedAsync(chatId, sign.Name, message)) return null;
 
                 var now = Clock.UtcNow;
                 if (policy.Engine.ObserveUntil == null) StartObserving(chatId);
@@ -327,6 +328,7 @@ namespace Enforcer5.Detection
             StartingObservation.Clear();
             MemberScores.ResetForTests();
             Fines.ResetForTests();
+            AllowedContent.ResetForTests();
             TrustOverrides.ResetForTests();
             MessageSigns.ResetForTests();
             NameSigns.ResetForTests();

@@ -646,6 +646,26 @@ namespace Enforcer5.Storage
         public long? UndoneByAccountId { get; set; }
         public string Edition { get; set; }
         public DateTimeOffset MadeAt { get; set; }
+        /// <summary>Kind sign: the sign whose setting changed (Daniel, 2026-11-26).</summary>
+        public string Sign { get; set; }
+        /// <summary>Kind sign: the setting it replaced (JSON), what Undo puts back.</summary>
+        public string FromPolicy { get; set; }
+    }
+
+    /// <summary>
+    /// Content an admin said was fine in a group (False report on a Detection report; Daniel, 2026-11-26): the same file or
+    /// text no longer sets <see cref="Sign"/> off there, for anyone. A file marked fine for <c>image_nsfw</c> in two groups is
+    /// fine everywhere. Never the text: its hash, as in <c>detections</c>.
+    /// </summary>
+    internal sealed class AllowedContentEntity
+    {
+        public long AllowedId { get; set; }
+        public long GroupId { get; set; }
+        public string Sign { get; set; }
+        public string TextHash { get; set; }
+        public string MediaUniqueId { get; set; }
+        public long? DecidedByAccountId { get; set; }
+        public DateTimeOffset AllowedAt { get; set; }
     }
 
     /// <summary>

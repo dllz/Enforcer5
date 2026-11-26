@@ -464,6 +464,20 @@ ORDER BY d.detected_at DESC LIMIT 1", new { ChatId = chatId, UserId = userId, Si
             return row.BotId is { } id ? (id, row.Username) : null;
         }
 
+        public async Task<IReadOnlyList<string>> MediaOfSignAsync(long chatId, long userId, string sign, DateTimeOffset from, DateTimeOffset to)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            return (await connection.QueryAsync<string>(new CommandDefinition(@"
+SELECT DISTINCT d.media_unique_id
+FROM detections d
+JOIN groups g ON g.group_id = d.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = d.account_id
+WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND d.sign = @Sign AND d.media_unique_id IS NOT NULL
+  AND d.detected_at >= @From AND d.detected_at <= @To",
+                new { ChatId = chatId, UserId = userId, Sign = sign, From = Utc(from), To = Utc(to) }))).ToList();
+        }
+
         public async Task<(IReadOnlyList<string> Actions, bool AdminActed)> BotActionsSinceAsync(long chatId, long userId, DateTimeOffset since,
             IReadOnlyList<string> reasons = null)
         {

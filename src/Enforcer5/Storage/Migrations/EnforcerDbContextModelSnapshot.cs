@@ -62,6 +62,60 @@ namespace Enforcer5.Storage.Migrations
                     b.ToTable("account_profile_flags", (string)null);
                 });
 
+            modelBuilder.Entity("Enforcer5.Storage.AllowedContentEntity", b =>
+                {
+                    b.Property<long>("AllowedId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("allowed_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("AllowedId"));
+
+                    b.Property<DateTimeOffset>("AllowedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("allowed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long?>("DecidedByAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("decided_by_account_id");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("MediaUniqueId")
+                        .HasColumnType("text")
+                        .HasColumnName("media_unique_id");
+
+                    b.Property<string>("Sign")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sign");
+
+                    b.Property<string>("TextHash")
+                        .HasColumnType("text")
+                        .HasColumnName("text_hash");
+
+                    b.HasKey("AllowedId");
+
+                    b.HasIndex("DecidedByAccountId");
+
+                    b.HasIndex(new[] { "MediaUniqueId", "Sign" }, "allowed_content_media_idx")
+                        .HasFilter("media_unique_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "GroupId", "Sign", "TextHash", "MediaUniqueId" }, "allowed_content_unique_idx")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "GroupId", "Sign", "TextHash", "MediaUniqueId" }, "allowed_content_unique_idx"), false);
+
+                    b.ToTable("allowed_content", null, t =>
+                        {
+                            t.HasCheckConstraint("allowed_content_key_check", "text_hash IS NOT NULL OR media_unique_id IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Enforcer5.Storage.BannedMediaEntity", b =>
                 {
                     b.Property<long>("GroupId")
@@ -517,6 +571,10 @@ namespace Enforcer5.Storage.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("from_days");
 
+                    b.Property<string>("FromPolicy")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("from_policy");
+
                     b.Property<int?>("FromValue")
                         .HasColumnType("integer")
                         .HasColumnName("from_value");
@@ -542,6 +600,10 @@ namespace Enforcer5.Storage.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("reason");
+
+                    b.Property<string>("Sign")
+                        .HasColumnType("text")
+                        .HasColumnName("sign");
 
                     b.Property<int?>("ToDays")
                         .HasColumnType("integer")
@@ -573,9 +635,11 @@ namespace Enforcer5.Storage.Migrations
                         {
                             t.HasCheckConstraint("detection_adjustments_edition_check", "edition IN ('normal', 'premium')");
 
-                            t.HasCheckConstraint("detection_adjustments_kind_check", "kind IN ('established', 'report_at')");
+                            t.HasCheckConstraint("detection_adjustments_kind_check", "kind IN ('established', 'report_at', 'sign')");
 
-                            t.HasCheckConstraint("detection_adjustments_reason_check", "reason IN ('decision', 'untrust', 'takeover', 'decay', 'decisions', 'reset')");
+                            t.HasCheckConstraint("detection_adjustments_reason_check", "reason IN ('decision', 'untrust', 'takeover', 'decay', 'decisions', 'reset', 'false_reports')");
+
+                            t.HasCheckConstraint("detection_adjustments_sign_check", "(kind = 'sign') = (sign IS NOT NULL)");
 
                             t.HasCheckConstraint("detection_adjustments_undone_check", "undone_at IS NULL OR applied");
                         });
@@ -3480,6 +3544,20 @@ namespace Enforcer5.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Enforcer5.Storage.AllowedContentEntity", b =>
+                {
+                    b.HasOne("Enforcer5.Storage.TelegramAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Enforcer5.Storage.GroupEntity", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Enforcer5.Storage.BannedMediaEntity", b =>

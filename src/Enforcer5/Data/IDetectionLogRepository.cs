@@ -176,6 +176,9 @@ namespace Enforcer5.Data
         /// <paramref name="since"/> (no admin; with <paramref name="reasons"/>, only those given for one of them) that nothing took
         /// back yet, oldest first; and whether an admin banned, kicked or muted them since, whose decision stands.
         /// </summary>
+        /// <summary>The files the member's detections of <paramref name="sign"/> between <paramref name="from"/> and <paramref name="to"/> were about.</summary>
+        Task<IReadOnlyList<string>> MediaOfSignAsync(long chatId, long userId, string sign, DateTimeOffset from, DateTimeOffset to);
+
         Task<(IReadOnlyList<string> Actions, bool AdminActed)> BotActionsSinceAsync(long chatId, long userId, DateTimeOffset since,
             IReadOnlyList<string> reasons = null);
     }

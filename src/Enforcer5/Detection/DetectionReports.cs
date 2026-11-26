@@ -526,8 +526,11 @@ namespace Enforcer5.Detection
                     Decisions.Fine(chatId, userId, actor, signs);
                     Fines.Add(chatId, userId, signs);
                     MemberScores.Forgive(chatId, userId);
-                    // What the bot did to them on its own is taken back (Daniel, 2026-11-26).
+                    // What the bot did to them on its own is taken back, and what they posted is fine here for the signs
+                    // about content (Daniel, 2026-11-26).
                     Bot.Dispatch(() => UndoAsync(report, actor), "FalseReportUndo");
+                    var allowFrom = report.Key.OpenedAt - Window;
+                    Bot.Dispatch(() => AllowedContent.FalseReportAsync(chatId, userId, signs, allowFrom, actor), "AllowedContent.FalseReport");
                     // Emoji packs Detection banned here for being NSFW are allowed again here (Daniel, 2026-11-09).
                     if (signs.Contains(SignCatalog.ImageNsfw.Name))
                     {
