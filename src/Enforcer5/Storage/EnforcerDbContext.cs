@@ -255,7 +255,7 @@ namespace Enforcer5.Storage
                 {
                     table.HasCheckConstraint("group_bots_status_check", "status IN ('allowed', 'blocked')");
                     table.HasCheckConstraint("group_bots_source_check",
-                        "source IN ('admin_added', 'command', 'present', 'member_added', 'summoned', 'global', 'report')");
+                        "source IN ('admin_added', 'command', 'present', 'member_added', 'summoned', 'global', 'report', 'asked')");
                 });
                 entity.HasKey(x => new { x.GroupId, x.AccountId });
                 entity.Property(x => x.Status).IsRequired();
@@ -281,7 +281,7 @@ namespace Enforcer5.Storage
             {
                 entity.ToTable("bot_events", table =>
                 {
-                    table.HasCheckConstraint("bot_events_kind_check", "kind IN ('added', 'summoned', 'trusted', 'untrusted')");
+                    table.HasCheckConstraint("bot_events_kind_check", "kind IN ('added', 'summoned', 'trusted', 'untrusted', 'asked')");
                     table.HasCheckConstraint("bot_events_action_check", "action IN ('none', 'banned')");
                     table.HasCheckConstraint("bot_events_edition_check", "edition IN ('normal', 'premium')");
                 });

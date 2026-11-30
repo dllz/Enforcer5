@@ -195,6 +195,9 @@ namespace Enforcer5.Tests.Harness
         /// <summary>Someone deleted the message (it was not the bot): replies to it are refused as Telegram does.</summary>
         internal void MessageDeleted(long chatId, int messageId) => _deleted[(chatId, messageId)] = 0;
 
+        /// <summary>Whether a message in <paramref name="chatId"/> was deleted.</summary>
+        internal bool WasDeleted(long chatId, int messageId) => _deleted.ContainsKey((chatId, messageId));
+
         /// <summary>The bot was removed from the group: every call there is refused with 403.</summary>
         internal void SetBotRemoved(long chatId, bool removed = true)
         {
@@ -464,6 +467,9 @@ namespace Enforcer5.Tests.Harness
             var message = NewMessage(r.ChatId, r.Text);
             // Kept so a scenario can press the buttons under it.
             message.ReplyMarkup = r.ReplyMarkup as Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup;
+            // What it answers, as Telegram returns it (the id only).
+            if (r.ReplyParameters?.MessageId is int replyTo && replyTo > 0)
+                message.ReplyToMessage = new Message { Id = replyTo, Chat = message.Chat };
             _parseModes[(message.Chat.Id, message.MessageId)] = r.ParseMode;
             _sent.Enqueue(message);
             return message;

@@ -374,7 +374,7 @@ namespace Enforcer5.Storage.Migrations
 
                             t.HasCheckConstraint("bot_events_edition_check", "edition IN ('normal', 'premium')");
 
-                            t.HasCheckConstraint("bot_events_kind_check", "kind IN ('added', 'summoned', 'trusted', 'untrusted')");
+                            t.HasCheckConstraint("bot_events_kind_check", "kind IN ('added', 'summoned', 'trusted', 'untrusted', 'asked')");
                         });
                 });
 
@@ -1139,7 +1139,7 @@ namespace Enforcer5.Storage.Migrations
 
                     b.ToTable("group_bots", null, t =>
                         {
-                            t.HasCheckConstraint("group_bots_source_check", "source IN ('admin_added', 'command', 'present', 'member_added', 'summoned', 'global', 'report')");
+                            t.HasCheckConstraint("group_bots_source_check", "source IN ('admin_added', 'command', 'present', 'member_added', 'summoned', 'global', 'report', 'asked')");
 
                             t.HasCheckConstraint("group_bots_status_check", "status IN ('allowed', 'blocked')");
                         });

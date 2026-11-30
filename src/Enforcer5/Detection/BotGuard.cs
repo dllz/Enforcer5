@@ -115,7 +115,8 @@ namespace Enforcer5.Detection
         /// (<c>report</c>). One tap on a report is for the group only: it never makes a premium group's bot trusted
         /// everywhere (Daniel, 2026-11-04).
         /// </summary>
-        private static bool ChosenHere(GroupBotRecord record) => ChosenByAdmins(record) || record is { IsAllowed: true, Source: "report" };
+        private static bool ChosenHere(GroupBotRecord record) =>
+            ChosenByAdmins(record) || record is { IsAllowed: true, Source: "report" or "asked" };
 
         /// <summary>
         /// Whether <paramref name="botId"/> is trusted in the group by a decision (ours, a dev's, the admins'), without a
@@ -159,6 +160,7 @@ namespace Enforcer5.Detection
                 var global = await Repositories.GroupBots.AllGlobalAsync();
                 _records = new ConcurrentDictionary<(long, long), GroupBotRecord>(all.ToDictionary(r => (r.ChatId, r.BotId)));
                 _global = new ConcurrentDictionary<long, GlobalBotRecord>(global.ToDictionary(r => r.BotId));
+                BotTrustPrompt.Load(await Repositories.GroupBots.AskedSinceAsync(new DateTimeOffset(Clock.UtcNow - BotTrustPrompt.AskEvery, TimeSpan.Zero)));
             }
             catch (Exception e)
             {
@@ -296,14 +298,21 @@ namespace Enforcer5.Detection
             if (record != null) return BotVerdict.Check;
 
             if (IsGuestReply(message))
-                return await CalledByAdminAsync(message) ? BotVerdict.Check : BotVerdict.Remove;
+                return await CalledByAdminAsync(message) ? AdminsGuest(message) : BotVerdict.Remove;
             // Neither a record nor a guest's marks: a member from before these checks, or a guest our Bot API
             // server did not mark. Telegram not answering counts as a member: never remove on a guess.
             var member = await GroupBots.MembershipAsync(chatId, bot.Id);
             if (member == false)
-                return await CalledByAdminAsync(message) ? BotVerdict.Check : BotVerdict.Remove;
+                return await CalledByAdminAsync(message) ? AdminsGuest(message) : BotVerdict.Remove;
             if (member == true)
                 Remember(new GroupBotRecord(chatId, bot.Id, GroupBotRecord.Allowed, "present", null, Now), overwrite: false);
+            return BotVerdict.Check;
+        }
+
+        /// <summary>A guest an admin called: checked like a member's message, and the admins asked whether to trust it.</summary>
+        private static BotVerdict AdminsGuest(Message message)
+        {
+            BotTrustPrompt.OnGuestAnswer(message, Caller(message));
             return BotVerdict.Check;
         }
 
@@ -470,8 +479,8 @@ namespace Enforcer5.Detection
         }
 
         /// <summary>An admin trusts the bot: its messages and guest answers are let through, and a ban of ours is lifted.</summary>
-        /// <param name="source"><c>command</c> (/trustbot; in a premium group, trusted everywhere) or <c>report</c> (Trust under a
-        /// Detection report; this group only).</param>
+        /// <param name="source"><c>command</c> (/trustbot; in a premium group, trusted everywhere), <c>report</c> (Trust under a
+        /// Detection report; this group only) or <c>asked</c> (Trust when asked after an admin used it; this group only).</param>
         internal static async Task TrustAsync(long chatId, long botId, long adminId, string source = "command")
         {
             var before = Get(chatId, botId);
@@ -516,7 +525,7 @@ namespace Enforcer5.Detection
         private static void RecordEvent(long chatId, long botId, long? actorId, bool actorWasAdmin, string kind, string action) =>
             Bot.Dispatch(() => RecordEventAsync(chatId, botId, actorId, actorWasAdmin, kind, action), "BotGuard.Event");
 
-        private static async Task RecordEventAsync(long chatId, long botId, long? actorId, bool actorWasAdmin, string kind, string action)
+        internal static async Task RecordEventAsync(long chatId, long botId, long? actorId, bool actorWasAdmin, string kind, string action)
         {
             if (!PostgresStorage.Ready) return;
             try
@@ -559,6 +568,7 @@ namespace Enforcer5.Detection
             Removed.Clear();
             Joins.Clear();
             Summonings.Clear();
+            BotTrustPrompt.ResetForTests();
         }
     }
 }

@@ -245,6 +245,8 @@ namespace Enforcer5.Handlers
                         // a blocked pack, is being deleted, so nothing below should act on it; the
                         // finally still awaits the work queued above.
                         if (OnMessage.BlockedInlineBot(ctx) || OnMessage.BlockedStickerSet(ctx)) return;
+                        // An admin used an inline bot the group has not trusted: ask whether to (Detection/BotTrustPrompt).
+                        if (update.Message.ViaBot != null && !fromBot) Detection.BotTrustPrompt.OnInlinePost(update.Message);
 
                         // Text, captions and the sender's name, for every kind of message.
                         if (update.Message.Type != MessageType.NewChatMembers) Detection.FilterCheck.OnMessage(ctx);

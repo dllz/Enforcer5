@@ -162,6 +162,9 @@ Migrated from a private 13.x fork (`Telegram.Bot.Enforcer`). Things that bite:
   in every group (`global_bots` via the dev's `/globaltrustbot`, or added/trusted by an admin of a
   premium group) are ignored everywhere like our own; a group's own `/untrustbot` still wins there,
   and the dev's `/globaluntrustbot` beats every trust.
+  An admin who uses a bot the group has not trusted (posts through an inline bot, or calls a guest bot) gets a
+  reply asking whether to trust it here, Trust or Not now, at most once a week per group and bot
+  (`Detection/BotTrustPrompt.cs`, `bot_events` kind `asked`; Daniel, 2026-11-30).
 
 ---
 

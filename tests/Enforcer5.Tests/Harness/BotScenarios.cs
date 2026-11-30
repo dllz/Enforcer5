@@ -316,6 +316,99 @@ WHERE a.telegram_user_id = @Id ORDER BY d.detection_id", new { user.Id })).ToArr
             AssertNoErrors(chat);
         }
 
+        // ---------- Asking the admins after one of them used a bot (Detection/BotTrustPrompt) ----------
+
+        private static Message ViaBot(HarnessChat chat, HarnessUser from, HarnessUser bot, string text = "a gif")
+        {
+            var post = chat.Text(from, text);
+            post.ViaBot = bot.ToUser();
+            return post;
+        }
+
+        private static Message[] Questions(HarnessChat chat) =>
+            chat.Telegram.SentMessages.Where(m => m.Chat.Id == chat.ChatId &&
+                m.ReplyMarkup?.InlineKeyboard.SelectMany(r => r).Any(b => b.CallbackData?.StartsWith(BotTrustPrompt.Trigger + ":") == true) == true)
+                .ToArray();
+
+        [TestMethod]
+        public async Task AnAdminsInlinePost_AsksOnceAWeek_AndTrustTrustsItHereOnly()
+        {
+            await using var chat = await StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var gifBot = chat.Add("Gifs", MemberState.Left, username: "gifbot", isBot: true);
+
+            await chat.PostAsync(ViaBot(chat, member, gifBot));
+            Assert.AreEqual(0, Questions(chat).Length, "a member's post asks nothing");
+
+            var post = await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            var question = Questions(chat).Single();
+            Assert.AreEqual(post.MessageId, question.ReplyToMessage?.MessageId, "a reply to the admin's post");
+            StringAssert.Contains(question.Text, "@gifbot");
+            await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            Assert.AreEqual(1, Questions(chat).Length, "once a week");
+
+            await chat.PressAsync(member, question, BotTrustPrompt.Trigger);
+            Assert.AreEqual(0, (await GroupBots(chat)).Length, "only admins can answer");
+
+            await chat.PressAsync(admin, question, $"{BotTrustPrompt.Trigger}:{chat.ChatId}:{gifBot.Id}:yes");
+            var row = (await GroupBots(chat)).Single();
+            Assert.AreEqual((gifBot.Id, "allowed", "asked", (long?)admin.Id), (row.BotId, row.Status, row.Source, row.SetBy));
+            StringAssert.Contains(question.Text, "trusted");
+            Assert.IsTrue(await BotGuard.IsTrustedHereAsync(chat.ChatId, gifBot.ToUser()));
+            Assert.IsFalse(BotGuard.IsTrustedEverywhere(gifBot.Id));
+            CollectionAssert.AreEqual(new[] { "asked", "trusted" }, (await Events(chat)).Select(e => e.Kind).ToArray());
+
+            await chat.AdvanceAsync(TimeSpan.FromDays(8));
+            var sent = chat.Telegram.SentMessages.Count;
+            await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            Assert.AreEqual(sent, chat.Telegram.SentMessages.Count, "trusted now: never asked again");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task NotNow_RemovesTheQuestion_AndItIsAskedAgainAfterAWeek_EvenAfterARestart()
+        {
+            await using var chat = await StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var gifBot = chat.Add("Gifs", MemberState.Left, username: "gifbot", isBot: true);
+
+            await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            var question = Questions(chat).Single();
+            await chat.PressAsync(admin, question, $"{BotTrustPrompt.Trigger}:{chat.ChatId}:{gifBot.Id}:no");
+            Assert.IsTrue(chat.Telegram.WasDeleted(chat.ChatId, question.MessageId));
+            Assert.AreEqual(0, (await GroupBots(chat)).Length);
+
+            // A restart forgets memory; the week is read back from bot_events.
+            BotTrustPrompt.ResetForTests();
+            await BotGuard.ReloadAsync();
+            await chat.AdvanceAsync(TimeSpan.FromDays(6));
+            await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            Assert.AreEqual(1, Questions(chat).Length, "not within the week");
+
+            await chat.AdvanceAsync(TimeSpan.FromDays(2));
+            await chat.PostAsync(ViaBot(chat, admin, gifBot));
+            Assert.AreEqual(2, Questions(chat).Length, "asked again after a week");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AGuestBotAnAdminCalled_IsAskedAbout_AndOneTheGroupRemovedIsNot()
+        {
+            await using var chat = await StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var guest = chat.Add("Helper", MemberState.Left, username: "helperbot", isBot: true);
+            var removed = chat.Add("Spam", MemberState.Left, username: "spambot", isBot: true);
+            await chat.SendAsync(admin, $"/untrustbot {removed.Id}");
+
+            await chat.PostAsync(GuestReply(chat, guest, admin, await chat.SendAsync(admin, "@helperbot hi"), "Hello"));
+            var question = Questions(chat).Single();
+            StringAssert.Contains(question.Text, "@helperbot");
+            await chat.PostAsync(ViaBot(chat, admin, removed));
+            Assert.AreEqual(1, Questions(chat).Length, "a bot the group removed is not asked about");
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public async Task TrustBot_RefusesAPerson()
         {

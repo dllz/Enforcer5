@@ -89,6 +89,27 @@ VALUES (@GroupId, @BotAccountId, @Actor, @ActorWasAdmin, @Kind, @Action, @Editio
             await transaction.CommitAsync();
         }
 
+        private sealed class AskedRow
+        {
+            public long ChatId { get; set; }
+            public long BotId { get; set; }
+            public DateTime At { get; set; }
+        }
+
+        public async Task<IReadOnlyList<(long ChatId, long BotId, DateTimeOffset At)>> AskedSinceAsync(DateTimeOffset since)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            var rows = await connection.QueryAsync<AskedRow>(@"
+SELECT c.telegram_chat_id AS ChatId, a.telegram_user_id AS BotId, max(x.occurred_at) AS At
+FROM bot_events x
+JOIN groups g ON g.group_id = x.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = x.bot_account_id
+WHERE x.kind = 'asked' AND x.occurred_at >= @Since
+GROUP BY c.telegram_chat_id, a.telegram_user_id", new { Since = since.UtcDateTime });
+            return rows.Select(r => (r.ChatId, r.BotId, new DateTimeOffset(DateTime.SpecifyKind(r.At, DateTimeKind.Utc)))).ToList();
+        }
+
         private sealed class GlobalRow
         {
             public long BotId { get; set; }

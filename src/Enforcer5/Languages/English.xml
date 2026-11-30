@@ -3455,6 +3455,21 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="trustBotKnown">
     <value>{0} is one of our own bots and always trusted.</value>
   </string>
+  <string key="botTrustAsk">
+    <value>🤖 {0} was used here by an admin. Trust it in this group? A trusted bot's posts and answers are let through, and checked like a member's.</value>
+  </string>
+  <string key="botTrustAskYes">
+    <value>✅ Trust</value>
+  </string>
+  <string key="botTrustAskNo">
+    <value>Not now</value>
+  </string>
+  <string key="botTrustAskDone">
+    <value>✅ {0} is trusted in this group (by {1}).</value>
+  </string>
+  <string key="botTrustAskBlocked">
+    <value>{0} was removed from this group (with /untrustbot or by the Enforcer team), so it cannot be trusted from here.</value>
+  </string>
   <string key="trustBotUnknownUsername">
     <value>I don't know {0} yet. Reply with /{1} to a message from the bot or one sent through it, or give its id.</value>
   </string>
@@ -3487,6 +3502,9 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   </string>
   <string key="botSource_global">
     <value>trusted in every group</value>
+  </string>
+  <string key="botSource_asked">
+    <value>trusted by an admin when asked</value>
   </string>
   <string key="botSource_report">
     <value>trusted by an admin from a Detection report</value>

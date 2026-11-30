@@ -8,8 +8,9 @@ namespace Enforcer5.Data
     /// <param name="Status"><c>allowed</c> or <c>blocked</c>.</param>
     /// <param name="Source">
     /// How: <c>admin_added</c>, <c>command</c>, <c>present</c>, <c>member_added</c>, <c>summoned</c>, <c>global</c>
-    /// (a ban of ours lifted because the bot became trusted in every group), or <c>report</c> (an admin's Trust under a
-    /// Detection report: this group only).
+    /// (a ban of ours lifted because the bot became trusted in every group), <c>report</c> (an admin's Trust under a
+    /// Detection report: this group only), or <c>asked</c> (an admin's Trust when asked after an admin used the bot:
+    /// this group only; Detection/BotTrustPrompt).
     /// </param>
     internal sealed record GroupBotRecord(long ChatId, long BotId, string Status, string Source, long? SetBy, DateTimeOffset SetAt)
     {
@@ -29,7 +30,8 @@ namespace Enforcer5.Data
     }
 
     /// <summary>A bot added, summoned, trusted or untrusted, and by whom (<c>bot_events</c>).</summary>
-    /// <param name="Kind"><c>added</c>, <c>summoned</c>, <c>trusted</c> or <c>untrusted</c>.</param>
+    /// <param name="Kind"><c>added</c>, <c>summoned</c>, <c>trusted</c>, <c>untrusted</c>, or <c>asked</c> (the admins were
+    /// asked whether to trust it; Detection/BotTrustPrompt).</param>
     /// <param name="Action"><c>none</c> or <c>banned</c>: what the bot did about the bot.</param>
     internal sealed record BotEvent(long ChatId, long BotId, long? ActorId, bool ActorWasAdmin, string Kind, string Action,
         string Edition, DateTimeOffset At);
@@ -46,6 +48,9 @@ namespace Enforcer5.Data
         Task SetAsync(GroupBotRecord record, bool overwrite);
 
         Task RecordEventAsync(BotEvent botEvent);
+
+        /// <summary>When the admins were last asked about each bot since <paramref name="since"/>: (group, bot, at).</summary>
+        Task<IReadOnlyList<(long ChatId, long BotId, DateTimeOffset At)>> AskedSinceAsync(DateTimeOffset since);
 
         /// <summary>The bots decided about for every group.</summary>
         Task<IReadOnlyList<GlobalBotRecord>> AllGlobalAsync();

@@ -233,6 +233,15 @@ namespace Enforcer5
                 DetectionReports.PressAsync(call, long.Parse(args[1]), userId, opened, args[4]).GetAwaiter().GetResult();
         }
 
+        /// <summary>Trust or Not now under the question asked after an admin used a bot: btrust:{chat}:{bot}:{yes|no}.</summary>
+        [Callback(Trigger = BotTrustPrompt.Trigger, GroupAdminOnly = true)]
+        public static void BotTrustPromptButton(CallbackQuery call, string[] args)
+        {
+            if (args.Length < 4 || !long.TryParse(args[1], out var chatId) || !long.TryParse(args[2], out var botId) ||
+                args[3] is not ("yes" or "no")) return;
+            BotTrustPrompt.PressAsync(call, chatId, botId, args[3] == "yes").GetAwaiter().GetResult();
+        }
+
         /// <summary>Make live, 7 more days or Delete under a filter's end-of-trial notice: ftrial:{chat}:{filter}:{sent}:{decision}.</summary>
         [Callback(Trigger = FilterTrials.Trigger, GroupAdminOnly = true)]
         public static void FilterTrialButton(CallbackQuery call, string[] args)
