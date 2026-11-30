@@ -66,6 +66,31 @@ ORDER BY s.sanction_id")).ToArray();
         }
 
         [TestMethod]
+        public async Task Status_OfSomeoneStillBannedAfterAKick_SaysWhoKickedThem_AndThatTheUnbanDidNotHold()
+        {
+            // 2026-11-30: a member kicked on 2026-11-09 was still banned (Telegram applied the ban after the kick's unban,
+            // fixed 2026-11-12), and /status said banned with no reason.
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var stranger = chat.Add("Stranger");
+            await chat.SendAsync(admin, "/kick spam", replyTo: await chat.SendAsync(member, "rude"));
+            chat.Telegram.SetMember(chat.ChatId, member.Id, MemberState.Kicked); // the ban came back
+            chat.Telegram.SetMember(chat.ChatId, stranger.Id, MemberState.Kicked); // banned some other way
+
+            await chat.SendAsync(admin, $"/status {member.Id}");
+            var reply = chat.Replies.Last();
+            StringAssert.Contains(reply, "is banned from this group");
+            StringAssert.Contains(reply, $"Last on record: kicked on ");
+            StringAssert.Contains(reply, $"by Admin ({admin.Id}), reason: spam.");
+            StringAssert.Contains(reply, "/unban lets them back in");
+
+            await chat.SendAsync(admin, $"/status {stranger.Id}");
+            StringAssert.Contains(chat.Replies.Last(), "Enforcer has no ban of them on record here");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task KickMe_IsNotRecorded()
         {
             await using var chat = await HarnessChat.StartAsync();

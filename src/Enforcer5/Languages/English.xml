@@ -315,6 +315,27 @@
   <string key="bannedFor">
     <value>Banned for: {0}</value>
   </string>
+  <string key="statusKind_kick">
+    <value>kicked</value>
+  </string>
+  <string key="statusKind_tempban">
+    <value>temporarily banned</value>
+  </string>
+  <string key="statusKind_ban">
+    <value>banned</value>
+  </string>
+  <string key="statusKickStuck">
+    <value>A kick lets them rejoin, but its unban did not hold. /unban lets them back in.</value>
+  </string>
+  <string key="statusNoRecord">
+    <value>Enforcer has no ban of them on record here: they were banned in the Telegram app before such bans were recorded, or by another bot.</value>
+  </string>
+  <string key="statusLastActionReason">
+    <value>Last on record: {0} on {1} by {2}, reason: {3}.</value>
+  </string>
+  <string key="statusLastAction">
+    <value>Last on record: {0} on {1} by {2}.</value>
+  </string>
   <string key="welcomeSet">
     <value>Welcome set by {0}</value>
   </string>

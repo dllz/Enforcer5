@@ -10,6 +10,7 @@ using Enforcer5.Attributes;
 using Enforcer5.Data;
 using Enforcer5.Helpers;
 using Enforcer5.Models;
+using Enforcer5.Storage;
 using StackExchange.Redis;
 using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
@@ -494,65 +495,66 @@ namespace Enforcer5
         public static void Status(Update update, string[] args)
         {
             var lang = Methods.GetGroupLanguage(update.Message, true).Doc;
-            long userId = 0;
             var chatId = update.Message.Chat.Id;
-            if (args.Length == 2)
+            long userId = 0;
+            if (args.Length == 2 && !string.IsNullOrEmpty(args[1]))
             {
-                if (long.TryParse(args[1], out userId))
-                {
-
-                }
-                else
-                {
-                    if (!string.IsNullOrEmpty(args[1]))
-                    {
-                        if (args[1].StartsWith("@"))
-                            userId = Methods.ResolveIdFromusername(args[1], chatId);
-                    }
-                }
-                if (userId > 0)
-                {
-                    var user = Bot.Api.GetChatMember(chatId, userId).Result;
-                    var status = user.Status;
-                    var name = Ids.Mention(userId, user.User.FirstName);
-                    if (user.User.Username != null)
-                        name = $"{name} - @{user.User.Username}";
-                    if (update.Message.Chat.Type == ChatType.Group && Methods.IsBanned(chatId, userId))
-                        status = ChatMemberStatus.Kicked;
-                    var reason = Repositories.BanList.GetReasonAsync(chatId, userId).GetAwaiter().GetResult();
-                    if (reason != null && status == ChatMemberStatus.Kicked)
-                    {
-
-                        Bot.SendReply(Methods.GetLocaleString(lang, $"status{status.ToString()}", name, Methods.GetLocaleString(lang, "bannedFor", reason)), update);
-                    }
-                    else
-                    {
-                        Bot.SendReply(Methods.GetLocaleString(lang, $"status{status.ToString()}", name, ""), update);
-                    }
-                }
+                if (!long.TryParse(args[1], out userId) && args[1].StartsWith("@"))
+                    userId = Methods.ResolveIdFromusername(args[1], chatId);
+                if (userId > 0) Bot.SendReply(StatusText(chatId, userId, update.Message.Chat.Type, lang), update);
             }
             if (update.Message.ReplyToMessage != null)
+                Bot.SendReply(StatusText(chatId, update.Message.ReplyToMessage.From.Id, update.Message.Chat.Type, lang), update);
+        }
+
+        /// <summary>
+        /// What Telegram says the member is here, and for someone banned why: the ban list's reason, else the last action on
+        /// record (a kick whose unban did not hold left people banned before 2026-11-12), else that Enforcer has none
+        /// (Daniel, 2026-11-30).
+        /// </summary>
+        internal static string StatusText(long chatId, long userId, ChatType chatType, System.Xml.Linq.XDocument lang)
+        {
+            var user = Bot.Api.GetChatMember(chatId, userId).Result;
+            var status = user.Status;
+            var name = Ids.Mention(userId, user.User.FirstName);
+            if (user.User.Username != null)
+                name = $"{name} - @{user.User.Username}";
+            if (chatType == ChatType.Group && Methods.IsBanned(chatId, userId))
+                status = ChatMemberStatus.Kicked;
+            var why = "";
+            if (status == ChatMemberStatus.Kicked)
             {
-                userId = update.Message.ReplyToMessage.From.Id;
-                var user = Bot.Api.GetChatMember(chatId, userId).Result;
-                var status = user.Status;
-                var name = Ids.Mention(userId, user.User.FirstName);
-                if (user.User.Username != null)
-                    name = $"{name} - @{user.User.Username}";
-                if (update.Message.Chat.Type == ChatType.Group && Methods.IsBanned(chatId, userId))
-                    status = ChatMemberStatus.Kicked;
                 var reason = Repositories.BanList.GetReasonAsync(chatId, userId).GetAwaiter().GetResult();
-                if (reason != null && status == ChatMemberStatus.Kicked)
-                {
-
-                    Bot.SendReply(Methods.GetLocaleString(lang, $"status{status.ToString()}", name, Methods.GetLocaleString(lang, "bannedFor", reason)), update);
-                }
-                else
-                {
-                    Bot.SendReply(Methods.GetLocaleString(lang, $"status{status.ToString()}", name, ""), update);
-                }
+                why = reason != null ? Methods.GetLocaleString(lang, "bannedFor", reason) : LastActionText(chatId, userId, lang);
             }
+            return Methods.GetLocaleString(lang, $"status{status}", name, "") + (why.Length > 0 ? "\n" + why : "");
+        }
 
+        /// <summary>The member's last ban, kick or mute here on record, as a line for /status; "" without PostgreSQL.</summary>
+        private static string LastActionText(long chatId, long userId, System.Xml.Linq.XDocument lang)
+        {
+            if (!PostgresStorage.Ready) return "";
+            IReadOnlyList<BanRecord> records;
+            try
+            {
+                records = Repositories.BanHistory.GetSanctionsAsync(chatId, userId, 5).GetAwaiter().GetResult();
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, $"Reading the last action on {userId} in {chatId} for /status");
+                return "";
+            }
+            // Mutes do not ban: the last ban, tempban or kick explains a ban.
+            var last = records.FirstOrDefault(r => r.Kind is "ban" or "tempban" or "kick");
+            if (last == null) return Methods.GetLocaleString(lang, "statusNoRecord");
+            var kind = Methods.GetLocaleString(lang, $"statusKind_{last.Kind}");
+            var when = Methods.ToDisplay(last.ImposedAt.UtcDateTime).ToString("yyyy-MM-dd HH:mm");
+            var by = last.ActorId is { } actor ? $"{Detection.DetectionReports.StoredName(actor)} ({actor})" : "Enforcer";
+            var text = string.IsNullOrWhiteSpace(last.Reason)
+                ? Methods.GetLocaleString(lang, "statusLastAction", kind, when, by)
+                : Methods.GetLocaleString(lang, "statusLastActionReason", kind, when, by, last.Reason);
+            if (last.Kind == "kick") text += "\n" + Methods.GetLocaleString(lang, "statusKickStuck");
+            return text;
         }
 
         [Command(Trigger = "welcome", InGroupOnly = true, GroupAdminOnly = true)]
