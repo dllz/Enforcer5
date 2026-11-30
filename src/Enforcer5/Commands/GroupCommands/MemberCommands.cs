@@ -26,9 +26,7 @@ namespace Enforcer5
             var text = Methods.GetAbout(chatId, lang);
             if (Methods.SendInPm(update.Message, "About"))
             {
-                lang = Methods.GetGroupLanguage(update.Message, false).Doc;
-                Bot.SendToPm(text, update);
-                Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), update);
+                Bot.SendPrivately(update, Methods.GetGroupLanguage(update.Message, false).Doc, text);
             }
             else
             {
@@ -42,9 +40,7 @@ namespace Enforcer5
             var text = Methods.GetRules(update.Message.Chat.Id, lang);
             if (Methods.SendInPm(update.Message, "Rules"))
             {
-                lang = Methods.GetGroupLanguage(update.Message, false).Doc;
-                Bot.SendToPm(text, update);
-                Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), update);
+                Bot.SendPrivately(update, Methods.GetGroupLanguage(update.Message, false).Doc, text);
             }
             else
             {
@@ -64,9 +60,7 @@ namespace Enforcer5
             }
             if (Methods.SendInPm(update.Message, "Modlist"))
             {
-                lang = Methods.GetGroupLanguage(update.Message, false).Doc;
-                Bot.SendToPm(text, update);
-                Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), update);
+                Bot.SendPrivately(update, Methods.GetGroupLanguage(update.Message, false).Doc, text);
             }
             else
             {
@@ -239,11 +233,7 @@ namespace Enforcer5
             {
                 var userid = update.Message.From.Id;
                 var text = Methods.GetUserInfo(userid, update.Message.Chat.Id, update.Message.Chat.Title, lang);
-                var res = Bot.SendToPm(text, update);
-                if (update.Message.Chat.Type != ChatType.Private && res != null)
-                {
-                    Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), update);
-                }
+                Bot.SendPrivately(update, lang, text);
             }
             catch (AggregateException e)
             {
@@ -300,22 +290,19 @@ namespace Enforcer5
                 repId = update.Message.ReplyToMessage.MessageId;
             }
             var chatId = update.Message.Chat.Id;
-            if (Methods.SendInPm(update.Message, "Extra"))
+            if (Methods.SendInPm(update.Message, "Extra") && update.Message.Chat.Type != ChatType.Private)
             {
-                if (update.Message.ReplyToMessage != null)
+                // To whoever it is for (the member replied to, else the sender), and "sent" only once it can arrive: a
+                // member who never started the bot gets "start me" instead (Daniel, 2026-11-30).
+                var to = update.Message.ReplyToMessage?.From is { IsBot: false } them ? them.Id : update.Message.From.Id;
+                if (!Bot.CanWriteTo(to))
                 {
-                    chatId = update.Message.ReplyToMessage.From.Id;
-                    Bot.SendReply(Methods.GetLocaleString(lang, "botPm", text), chatId, repId);
-                    repId = 0;
+                    Bot.StartMe(chatId, repId);
+                    return;
                 }
-                else
-                {
-                
-                    chatId = update.Message.From.Id;
-                    Bot.SendReply(Methods.GetLocaleString(lang, "botPm", text), update);
-                    repId = 0;
-                }
-                    
+                Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), chatId, repId);
+                chatId = to;
+                repId = 0;
             }
           
             if (string.IsNullOrEmpty(fileId) && string.IsNullOrEmpty(hasMedia))

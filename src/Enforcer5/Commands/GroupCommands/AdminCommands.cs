@@ -423,8 +423,7 @@ namespace Enforcer5
                 if (Methods.SendInPm(update.Message, "Extra"))
                 {
                     lang = Methods.GetGroupLanguage(update.Message, false).Doc;
-                    Bot.SendToPm(Methods.GetLocaleString(lang, "extraList", text), update);
-                    Bot.SendReply(Methods.GetLocaleString(lang, "botPm", text), update);
+                    Bot.SendPrivately(update, lang, Methods.GetLocaleString(lang, "extraList", text));
                 }
                 else
                 {

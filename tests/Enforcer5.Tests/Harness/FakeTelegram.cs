@@ -302,6 +302,10 @@ namespace Enforcer5.Tests.Harness
                 case SendAudioRequest r: return Limited("sendAudio", r.ChatId, null, r.Caption, r, () => SentById(r.ChatId, "sendAudio", r.Audio, r.ProtectContent));
                 case SendVideoNoteRequest r: return Limited("sendVideoNote", r.ChatId, null, null, r, () => SentById(r.ChatId, "sendVideoNote", r.VideoNote, r.ProtectContent));
                 case ForwardMessageRequest r: return Limited("forwardMessage", r.ChatId, null, null, r, () => NewMessage(r.ChatId));
+                case SendChatActionRequest r: return Limited("sendChatAction", r.ChatId, null, null, r, () =>
+                    r.ChatId.Identifier is long to && to > 0 && _notStarted.ContainsKey(to)
+                        ? throw new ApiRequestException("Forbidden: bot can't initiate conversation with a user", 403)
+                        : true);
                 case EditMessageTextRequest r: return Limited("editMessageText", r.ChatId, null, r.Text, r, () => { Parse(r.Text, r.ParseMode); return Edited(r); });
                 case EditEphemeralMessageTextRequest r: return Limited("editEphemeralMessageText", r.ChatId, r.ReceiverUserId, r.Text, r, () => EditEphemeral(r));
                 case DeleteEphemeralMessageRequest r: return Limited("deleteEphemeralMessage", r.ChatId, r.ReceiverUserId, null, r, () => DeleteEphemeral(r));

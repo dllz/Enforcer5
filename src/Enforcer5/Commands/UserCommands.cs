@@ -181,7 +181,7 @@ namespace Enforcer5
                                 }
                             }
                             if (sendToPm)
-                                Bot.SendToPm(text, update);
+                                Bot.SendPrivately(update, lang, text);
                             else
                                 Bot.SendReply(text, update);
                             return;
@@ -193,8 +193,8 @@ namespace Enforcer5
             {
                 if (sendToPm)
                 {
-                    Bot.SendToPm(Methods.GetLocaleString(lang, "helpNoRequest", Constants.announcementGroup), update);
-                    Bot.SendToPm(Methods.GetLocaleString(lang, "gethelplist", Methods.GetHelpList(lang)), update);
+                    Bot.SendPrivately(update, lang, Methods.GetLocaleString(lang, "helpNoRequest", Constants.announcementGroup),
+                        Methods.GetLocaleString(lang, "gethelplist", Methods.GetHelpList(lang)));
                 }
                 else
                 {
@@ -207,6 +207,7 @@ namespace Enforcer5
             {
                 request = args[1].ToLower();
                 string text;
+                string helpList = null;
                 try
                 {
                     text = Methods.GetLocaleString(lang, $"hcommand{request}", request);
@@ -224,16 +225,15 @@ namespace Enforcer5
                     {
                         // Not an error: no help for this word, so show the help list instead.
                         text = Methods.GetLocaleString(lang, "helpNoRequest");
-                        if(sendToPm)
-                            Bot.SendToPm(Methods.GetLocaleString(lang, "gethelplist", Methods.GetHelpList(lang)), update);
-                        else
-                            Bot.SendReply(Methods.GetLocaleString(lang, "gethelplist", Methods.GetHelpList(lang)), update);
+                        helpList = Methods.GetLocaleString(lang, "gethelplist", Methods.GetHelpList(lang));
                     }
                 }
+                // The help list first, then the answer, as before; in private both or neither (start me once).
+                var texts = helpList == null ? new[] { text } : new[] { helpList, text };
                 if (sendToPm)
-                    Bot.SendToPm(text, update);
+                    Bot.SendPrivately(update, lang, texts);
                 else
-                 Bot.SendReply(text, update);                
+                    foreach (var t in texts) Bot.SendReply(t, update);
             }           
         }
 

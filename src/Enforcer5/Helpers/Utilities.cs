@@ -875,18 +875,7 @@ namespace Enforcer5.Helpers
             catch (Exception e) when (IsUnreachable(AsApiError(e)))
             {
                 // The user has not started the bot (or has blocked it) - point them at it in the group.
-                var lang = Methods.GetGroupLanguage(chatId).Doc;
-                var startMe = new Menu(1)
-                {
-                    Buttons = new List<InlineButton>
-                    {
-                        new InlineButton(Methods.GetLocaleString(lang, "StartMe"), url:$"https://t.me/{Bot.Me.Username}")
-                    }
-                };
-                if (messageId == -1)
-                    Bot.Send(Methods.GetLocaleString(lang, "botNotStarted"), chatId, Key.CreateMarkupFromMenu(startMe));
-                else
-                    Bot.SendReply(Methods.GetLocaleString(lang, "botNotStarted"), chatId, messageId, Key.CreateMarkupFromMenu(startMe));
+                StartMe(chatId, messageId);
                 result = null;
             }
             catch (Exception e)
@@ -895,6 +884,67 @@ namespace Enforcer5.Helpers
                 result = CatchSend(message, chatId, menu, parseMode, messageId);
             }
             return result;
+        }
+
+        /// <summary>"You need to start the bot first", with the Start me button, in the group (a reply to <paramref name="messageId"/>).</summary>
+        internal static void StartMe(long chatId, int messageId = -1)
+        {
+            var lang = Methods.GetGroupLanguage(chatId).Doc;
+            var startMe = new Menu(1)
+            {
+                Buttons = new List<InlineButton>
+                {
+                    new InlineButton(Methods.GetLocaleString(lang, "StartMe"), url:$"https://t.me/{Bot.Me.Username}")
+                }
+            };
+            if (messageId <= 0)
+                Bot.Send(Methods.GetLocaleString(lang, "botNotStarted"), chatId, Key.CreateMarkupFromMenu(startMe));
+            else
+                Bot.SendReply(Methods.GetLocaleString(lang, "botNotStarted"), chatId, messageId, Key.CreateMarkupFromMenu(startMe));
+        }
+
+        /// <summary>
+        /// Sends <paramref name="texts"/> to the sender in private, in order, and in a group then says so ("botPm", in
+        /// <paramref name="lang"/>) only when they arrived (Daniel, 2026-11-30: a member who had not started the bot got
+        /// "start me" and "I have sent you the message" at once). Not started: only "start me", and the rest is not tried.
+        /// True when everything arrived in private.
+        /// </summary>
+        internal static bool SendPrivately(Update update, System.Xml.Linq.XDocument lang, params string[] texts)
+        {
+            var from = update.Message.From.Id;
+            foreach (var text in texts)
+            {
+                var sent = SendToPm(text, update);
+                // Null: not started ("start me" was said); in the group: Telegram refused the private message.
+                if (sent == null || sent.Chat.Id != from) return false;
+            }
+            if (update.Message.Chat.Type != ChatType.Private)
+                Bot.SendReply(Methods.GetLocaleString(lang, "botPm"), update);
+            return true;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="userId"/> can be written to in private: a typing notice, which a user who never started
+        /// the bot (or blocked it) refuses. For what is not sent through <see cref="SendToPm(string, long, long, InlineKeyboardMarkup, ParseMode, int)"/>
+        /// (an extra's file). Anything else Telegram says counts as reachable: the send itself will tell.
+        /// </summary>
+        internal static bool CanWriteTo(long userId)
+        {
+            try
+            {
+                Api.SendChatAction(userId, ChatAction.Typing).GetAwaiter().GetResult();
+                return true;
+            }
+            catch (Exception e) when (IsUnreachable(AsApiError(e)))
+            {
+                // Expected: they have not started the bot.
+                return false;
+            }
+            catch (Exception e)
+            {
+                if (!IsExpected(e)) ErrorReporter.Report(e, $"Checking whether {userId} started the bot");
+                return true;
+            }
         }
 
         internal static Message SendToPm(string message, Update update, InlineKeyboardMarkup menu = null,
