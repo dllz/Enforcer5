@@ -53,7 +53,8 @@ namespace Enforcer5
             var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
             var text = Methods.GetAdminList(update.Message, lang);
             var mods = Roles.Members(update.Message.Chat.Id, Data.RoleList.Moderator)
-                .Select(mod => Ids.NamedHtml(mod, Redis.db.HashGetAsync($"user:{mod}", "name").Result)).ToList();
+                // Not mentions: the list must not notify them (Daniel, 2026-11-30); the id stays copyable.
+                .Select(mod => $"{Methods.FormatHTML(((string)Redis.db.HashGetAsync($"user:{mod}", "name").Result) ?? mod.ToString())} ({Ids.Mark(mod)})").ToList();
             if (mods.Count > 0)
             {
                 text = $"{text}\n{Methods.GetLocaleString(lang, "currentMods")}{string.Join("\n", mods)}";

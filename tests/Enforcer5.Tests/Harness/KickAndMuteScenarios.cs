@@ -58,7 +58,7 @@ ORDER BY s.sanction_id")).ToArray();
             Assert.AreEqual(("kick", "completed", "being rude", (long?)admin.Id, member.Id, true),
                 (kick.Kind, kick.Status, kick.Reason, kick.ActorTelegramId, kick.TargetTelegramId, kick.Resolved));
             var told = chat.Telegram.LastMessageTo(chat.ChatId);
-            Assert.AreEqual($"<a href=\"tg://user?id={member.Id}\">Member</a> (<code>{member.Id}</code>) was removed from the group by <a href=\"tg://user?id={admin.Id}\">Admin</a> (<code>{admin.Id}</code>) (banned).\n<a href=\"tg://user?id={member.Id}\">Member</a> (<code>{member.Id}</code>) has been unbanned and can rejoin.",
+            Assert.AreEqual($"<a href=\"tg://user?id={member.Id}\">Member</a> (<code>{member.Id}</code>) was removed from the group by Admin (<code>{admin.Id}</code>) (banned).\n<a href=\"tg://user?id={member.Id}\">Member</a> (<code>{member.Id}</code>) has been unbanned and can rejoin.",
                 told.Text, "one message, replying to the command, instead of \"has been kicked by\"");
             var sent = chat.Telegram.Calls.Last(c => c.Method == "sendMessage" && c.ChatId == chat.ChatId).Request;
             Assert.IsNotNull(((Telegram.Bot.Requests.SendMessageRequest)sent).ReplyParameters, "a reply to the command");

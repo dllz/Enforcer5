@@ -48,10 +48,12 @@ namespace Enforcer5.Helpers
             // as running until the call is done, not only while it waits for its slot: otherwise the
             // test harness saw it as finished the moment its wait ended and moved time on before the
             // request went out.
-            Ids.Apply(request); // marked ids: <code> in HTML, nothing elsewhere
+            var chatId = request is IChatTargetable { ChatId.Identifier: { } id } ? id : 0;
+            // Marked ids: <code> in HTML, nothing elsewhere. Mentions link, except a group's own admins in that group: a
+            // link notifies them like an @mention (Daniel, 2026-11-30).
+            Ids.Apply(request, chatId < 0 ? userId => AdminDirectory.IsKnownAdmin(chatId, userId) : null);
             MenuCapture.Saw(request);
             AllowWithoutReply(request);
-            var chatId = request is IChatTargetable { ChatId.Identifier: { } id } ? id : 0;
             // A group that removed or muted the bot: answered here, as Telegram would, without the call (BotRights).
             if (BotRights.RefusalFor(request, chatId) is { } known) throw known;
             var unit = Bot.CurrentWork;

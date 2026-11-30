@@ -1233,7 +1233,7 @@ namespace Enforcer5.Raids
                 var admins = AdminDirectory.Get(chatId);
                 if (admins == null) return "";
                 return string.Join(" ", admins.Where(a => !a.User.IsBot)
-                    .Select(a => Ids.MentionHtml(a.User.Id, a.User.FirstName)));
+                    .Select(a => Ids.TagHtml(a.User.Id, a.User.FirstName)));
             }
             catch (Exception e)
             {

@@ -62,6 +62,13 @@ namespace Enforcer5.Helpers
         internal static string MentionHtml(long userId, string name) =>
             Mention(userId, string.IsNullOrWhiteSpace(name) ? userId.ToString() : Methods.FormatHTML(Clean(name)));
 
+        /// <summary>
+        /// A link that is meant to notify the person, in a group too (the raid alert tagging the admins): raw HTML, which the
+        /// gateway leaves as it is, unlike <see cref="Mention"/>, which is plain for a group's own admins.
+        /// </summary>
+        internal static string TagHtml(long userId, string name) =>
+            $"<a href=\"tg://user?id={userId}\">{Methods.FormatHTML(Clean(string.IsNullOrWhiteSpace(name) ? userId.ToString() : name))}</a>";
+
         /// <summary>"Name (id)": the name a mention, the id copyable. For language arguments (escaped later).</summary>
         internal static string Named(long userId, string name) => $"{Mention(userId, name)} ({Mark(userId)})";
 
@@ -107,7 +114,13 @@ namespace Enforcer5.Helpers
         /// <see cref="MaxEntities"/> formatted parts of a message, so ids past that stay plain too.
         /// A mention becomes a <c>tg://user</c> link under the same rules; where a link cannot go it is the bare name.
         /// </summary>
-        internal static string ToHtml(string html)
+        internal static string ToHtml(string html) => ToHtml(html, null);
+
+        /// <param name="quiet">
+        /// People shown by name, never linked: a <c>tg://user</c> link notifies the person like an @mention, so in a group its
+        /// admins are not linked (Daniel, 2026-11-30: /adminlist and every "by Admin" tagged them).
+        /// </param>
+        internal static string ToHtml(string html, Func<long, bool> quiet)
         {
             if (!HasMarks(html)) return html;
             var sb = new StringBuilder(html.Length + 16);
@@ -136,7 +149,7 @@ namespace Enforcer5.Helpers
                     var cut = html.IndexOfAny(new[] { '<', '>', MentionOpen, Open }, nameAt + 1);
                     if (endAt < 0 || (cut >= 0 && cut < endAt)) { i = nameAt; continue; } // no end: the name stays plain
                     var shown = html.Substring(nameAt + 1, endAt - nameAt - 1);
-                    if (noCode == 0 && shown.Length > 0 && room-- > 0)
+                    if (noCode == 0 && shown.Length > 0 && !(quiet != null && long.TryParse(userId, out var who) && quiet(who)) && room-- > 0)
                         sb.Append("<a href=\"tg://user?id=").Append(userId).Append("\">").Append(shown).Append("</a>");
                     else sb.Append(shown);
                     i = endAt;
@@ -180,15 +193,15 @@ namespace Enforcer5.Helpers
         /// captions, nothing anywhere else. Walks the request and the Telegram types in it (inline results, media,
         /// buttons).
         /// </summary>
-        internal static void Apply(object request) => Apply(request, 0);
+        internal static void Apply(object request, Func<long, bool> quiet = null) => Apply(request, 0, quiet);
 
-        private static void Apply(object node, int depth)
+        private static void Apply(object node, int depth, Func<long, bool> quiet)
         {
             if (node == null || depth > 8) return;
             if (node is string) return;
             if (node is IEnumerable list)
             {
-                foreach (var item in list) Apply(item, depth + 1);
+                foreach (var item in list) Apply(item, depth + 1, quiet);
                 return;
             }
             var type = node.GetType();
@@ -198,9 +211,9 @@ namespace Enforcer5.Helpers
             foreach (var p in shape.Strings)
             {
                 if (p.GetValue(node) is not string s || !HasMarks(s)) continue;
-                p.SetValue(node, html && IsFormatted(p.Name) ? ToHtml(s) : Strip(s));
+                p.SetValue(node, html && IsFormatted(p.Name) ? ToHtml(s, quiet) : Strip(s));
             }
-            foreach (var p in shape.Children) Apply(p.GetValue(node), depth + 1);
+            foreach (var p in shape.Children) Apply(p.GetValue(node), depth + 1, quiet);
         }
 
         // The texts a parse mode applies to; titles, descriptions, alerts and button labels are always plain.

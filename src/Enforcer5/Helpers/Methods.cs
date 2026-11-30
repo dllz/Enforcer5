@@ -640,6 +640,8 @@ namespace Enforcer5.Helpers
 
         public static string GetAdminList(long groupid, XDocument lang)
         {
+            // Names only, never mentions: a list of every admin must not notify every admin (Daniel, 2026-11-30); and it may
+            // be sent in private, where the gateway would link them.
             var chatAdmins = AdminDirectory.Get(groupid) ?? Bot.Api.GetChatAdministrators(groupid).Result;
             string creater = "Unknown";
             string adminList = "";
@@ -647,11 +649,11 @@ namespace Enforcer5.Helpers
             {
                 if (member.Status.Equals(ChatMemberStatus.Administrator))
                 {
-                    adminList = $"{adminList}\n{Ids.Mention(member.User.Id, member.User.FirstName)}";
+                    adminList = $"{adminList}\n{member.User.FirstName}";
                 }
                 else if (member.Status.Equals(ChatMemberStatus.Creator))
                 {
-                    creater = Ids.Mention(member.User.Id, member.User.FirstName);
+                    creater = member.User.FirstName;
                 }
             }
             return Methods.GetLocaleString(lang, "adminList", creater, adminList);

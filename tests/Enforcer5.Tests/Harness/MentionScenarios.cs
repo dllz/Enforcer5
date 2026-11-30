@@ -25,7 +25,7 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
-        public async Task ABan_MentionsTheMemberAndTheAdmin_InTheGroupAndTheLog_EscapedOnce()
+        public async Task ABan_MentionsTheMember_AndNamesTheAdminWithoutTaggingThemInTheGroup_EscapedOnce()
         {
             await using var chat = await HarnessChat.StartAsync();
             chat.Keys.AddToSet("logChatGroups", chat.ChatId.ToString());
@@ -38,7 +38,9 @@ namespace Enforcer5.Tests.Harness
 
             var reply = chat.Replies.Last();
             StringAssert.Contains(reply, $"{Link(member.Id, "&lt;Spam&gt;")} (<code>{member.Id}</code>)");
-            StringAssert.Contains(reply, $"{Link(admin.Id, "Ann &amp; Co")} (<code>{admin.Id}</code>)");
+            // A link notifies like an @mention: the group's own admins are named, not tagged (Daniel, 2026-11-30).
+            StringAssert.Contains(reply, $"banned by Ann &amp; Co (<code>{admin.Id}</code>)");
+            Assert.IsFalse(reply.Contains($"tg://user?id={admin.Id}"));
             var log = chat.Telegram.SentMessages.Last(m => m.Chat.Id == LogChannel).Text;
             StringAssert.Contains(log, $"{Link(admin.Id, "Ann &amp; Co")} (<code>{admin.Id}</code>)");
             StringAssert.Contains(log, $"{Link(member.Id, "&lt;Spam&gt;")} (<code>{member.Id}</code>)");
@@ -46,7 +48,7 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
-        public async Task TheAdminList_MentionsTheAdmins_AndEscapesTheElevatedOnes()
+        public async Task TheAdminList_NamesTheAdminsWithoutTaggingThem_AndEscapesTheElevatedOnes()
         {
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Boss", MemberState.Administrator);
@@ -56,8 +58,9 @@ namespace Enforcer5.Tests.Harness
             await chat.SendAsync(admin, "/adminlist");
 
             var text = chat.Telegram.Calls.Last(c => c.Text != null && c.Text.Contains("Mod")).Text;
-            StringAssert.Contains(text, Link(admin.Id, "Boss"));
-            StringAssert.Contains(text, $"{Link(4242, "&lt;b&gt;Mod&lt;/b&gt;")} (<code>4242</code>)");
+            StringAssert.Contains(text, "\nBoss");
+            Assert.IsFalse(text.Contains("tg://user"), "a list of the admins must not notify each of them");
+            StringAssert.Contains(text, "&lt;b&gt;Mod&lt;/b&gt; (<code>4242</code>)");
             AssertClean(chat);
         }
 
