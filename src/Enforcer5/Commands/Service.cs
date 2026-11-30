@@ -27,38 +27,14 @@ namespace Enforcer5
                 return;
             // Once per join: the service message and the member update both tell of it.
             if (message.NewChatMember is { } joiner && !ClaimWelcome(chatId, joiner.Id)) return;
-            var msgs = Redis.db.StringGetAsync($"spam:added:{message.Chat.Id}").Result;
-            var defSpamValue = 1;
-            var maxTime = TimeSpan.FromMinutes(1);
-            int msg = 0;
-            if (msgs.HasValue && !string.IsNullOrEmpty(msgs))
-            {
-                try
-                {
-                    msg = int.Parse(msgs);
-                    if (msg == 0)
-                    {
-                        msg = 1;
-                    }
-                }
-                catch (Exception e)
-                {
-                    ErrorReporter.Report(e, $"Reading the join counter of {message.Chat.Id}");
-                }
-
-            }
-            else
-            {
-                msg = 1;
-            }
-    Redis.db.StringSetAsync($"spam:added:{message.Chat.Id}", msg + 1, maxTime);
-            if (msg >= defSpamValue+1)
-            {
-               return; 
-            }
-var joinSpam = Redis.db.StringGetAsync($"spam:added:{message.Chat.Id}:{message.NewChatMember.Id}").Result;
-defSpamValue = 3;
-            maxTime = TimeSpan.FromMinutes(5);
+            // No limit per group any more (Daniel, 2026-11-30): the one welcome a minute was there to keep a burst of joins
+            // from running into Telegram's limits, which the gateway now keeps for every message (FloodControl: 3 per 3 s and
+            // 20 a minute per group). A welcome over them waits its turn or, past 10 s, is merged (Announcements) or skipped.
+            // The same person rejoining is still limited below: that stops join and leave spam, not Telegram's limits.
+            var msg = 1;
+            var defSpamValue = 3;
+            var maxTime = TimeSpan.FromMinutes(5);
+            var joinSpam = Redis.db.StringGetAsync($"spam:added:{message.Chat.Id}:{message.NewChatMember.Id}").Result;
             if (joinSpam.HasValue && !string.IsNullOrEmpty(joinSpam))
             {
                 try
@@ -134,9 +110,9 @@ defSpamValue = 3;
                         var fileId = welcome.MediaFileId;
                         // No GIF was ever saved: nothing to welcome with, and nothing for anyone to fix.
                         if (fileId == null) return;
-                        Message response = Bot.Api.SendDocument(message.Chat.Id, InputFile.FromFileId(fileId)).Result;
+                        var response = SendWelcomeMedia(() => Bot.Api.SendDocument(message.Chat.Id, InputFile.FromFileId(fileId)).Result);
 
-                        Bot.DeleteLastWelcomeMessage(message.Chat.Id, response.MessageId);
+                        if (response != null) Bot.DeleteLastWelcomeMessage(message.Chat.Id, response.MessageId);
                     }
                     else if (type == "custom")
                     {
@@ -145,7 +121,7 @@ defSpamValue = 3;
                         var plain = WelcomeText.Plain(content ?? "", message.NewChatMember, message.Chat.Title);
                         if (file != null)
                         {
-                            Message response = SendWelcomeGif(message.Chat.Id, file, html, plain);
+                            var response = SendWelcomeMedia(() => SendWelcomeGif(message.Chat.Id, file, html, plain));
 
                             if (response != null) Bot.DeleteLastWelcomeMessage(message.Chat.Id, response.MessageId);
                         }
@@ -291,6 +267,23 @@ defSpamValue = 3;
         /// A custom welcome with its GIF, the text as an HTML caption. If the admin's HTML does not parse, the
         /// caption goes out unformatted with the plain name, as it always did.
         /// </summary>
+        /// <summary>
+        /// A welcome with a file: null when the group's message limit is used up (a 429 from Telegram or the gateway's own),
+        /// so a burst of joins skips the welcomes over it instead of reporting each as an error.
+        /// </summary>
+        private static Message SendWelcomeMedia(Func<Message> send)
+        {
+            try
+            {
+                return send();
+            }
+            catch (Exception e) when (Bot.AsApiError(e)?.ErrorCode == 429)
+            {
+                // Expected in a burst of joins: the group's messages are paced; this welcome is skipped.
+                return null;
+            }
+        }
+
         private static Message SendWelcomeGif(long chatId, string fileId, string html, string plain)
         {
             try

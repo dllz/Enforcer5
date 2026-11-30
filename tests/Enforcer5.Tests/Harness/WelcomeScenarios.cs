@@ -114,6 +114,72 @@ namespace Enforcer5.Tests.Harness
             AssertNoErrors(chat);
         }
 
+        // ---------- No limit per group but Telegram's (Daniel, 2026-11-30) ----------
+
+        [TestMethod]
+        public async Task EveryoneJoiningInAMinute_IsWelcomed_WithinTelegramsLimits()
+        {
+            // Until 2026-11-30 only the first joiner of a minute was welcomed (1205 of 10948 joins in 30 days were not).
+            await using var chat = await HarnessChat.StartAsync();
+            CustomWelcome(chat, "Welcome $name");
+            var joiners = Enumerable.Range(0, 5).Select(i => chat.Add($"Joiner{i}", MemberState.Left)).ToArray();
+
+            foreach (var joiner in joiners) await chat.JoinAsync(joiner);
+
+            foreach (var joiner in joiners)
+                Assert.AreEqual(1, chat.Replies.Count(r => r.Contains($"Welcome {Link(joiner)}")), joiner.FirstName);
+            Assert.AreEqual(0, chat.Telegram.LimitRefusals.Count);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ABusyMinute_IsWelcomedWithinTelegramsLimits_AndAMassJoinIsARaidWithNoWelcomes()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            Enforcer5.Helpers.GroupConfigs.Change(chat.ChatId, Enforcer5.Data.ConfigChange.SetWelcome(
+                new Enforcer5.Data.WelcomeConfig("media", null, "GIF-FILE-ID", null)));
+            await chat.CompleteAsync();
+            int Welcomed() => chat.Telegram.Accepted.Count(c => c.Method == "sendDocument" && c.ChatId == chat.ChatId);
+
+            // 8 people in under a minute, a few seconds apart: every one welcomed.
+            for (var i = 0; i < 8; i++)
+            {
+                chat.Deliver(chat.Join(chat.Add($"Joiner{i}", MemberState.Left)));
+                await chat.AdvanceAsync(System.TimeSpan.FromSeconds(4));
+            }
+            await chat.AdvanceAsync(System.TimeSpan.FromSeconds(30));
+            Assert.AreEqual(8, Welcomed());
+
+            // 35 at the same moment is a raid: once it is seen nobody is welcomed into it (RaidGuard.Quiet).
+            foreach (var joiner in Enumerable.Range(0, 35).Select(i => chat.Add($"Raider{i}", MemberState.Left)))
+                chat.Deliver(chat.Join(joiner));
+            await chat.SettleAsync(flush: false);
+            await chat.AdvanceAsync(System.TimeSpan.FromMinutes(1));
+            // The first ones are welcomed before the joins add up to a raid alert, within the group's 3 per 3 s.
+            Assert.IsTrue(Welcomed() - 8 <= 12, $"welcomed {Welcomed() - 8} raiders");
+
+            Assert.AreEqual(0, chat.Telegram.LimitRefusals.Count, "Telegram never refused one");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task SomeoneRejoiningOverAndOver_IsWelcomedThreeTimes()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            CustomWelcome(chat, "Welcome $name");
+            var joiner = chat.Add("Hopper", MemberState.Left);
+
+            for (var i = 0; i < 5; i++)
+            {
+                await chat.JoinAsync(joiner);
+                Enforcer5.Service.ResetWelcomesForTests(); // a new join, not the same one told twice
+                await chat.AdvanceAsync(System.TimeSpan.FromSeconds(20));
+            }
+
+            Assert.AreEqual(3, chat.Replies.Count(r => r.Contains($"Welcome {Link(joiner)}")), "join and leave spam stays limited");
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public async Task WelcomeOnAndOff_SwitchTheWelcome_InsteadOfSavingTheWord()
         {
