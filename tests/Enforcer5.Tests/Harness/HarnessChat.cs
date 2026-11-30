@@ -183,6 +183,7 @@ namespace Enforcer5.Tests.Harness
             LogQueue.ResetForTests();
             Enforcer5.Raids.RaidGuard.ResetForTests();
             Enforcer5.Raids.RaidGuard.Start(_world.QueueStop.Token);
+            Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             Enforcer5.Actions.Batches.ResetForTests();
             (Enforcer5.Data.Repositories.Warns as WarnStore)?.ResetForTests();
             // The role lists from PostgreSQL (empty); each group's old Redis sets are imported on its first use.
@@ -244,8 +245,10 @@ namespace Enforcer5.Tests.Harness
             _world.QueueStop = new System.Threading.CancellationTokenSource();
             Enforcer5.Enforcement.EnforcementQueue.Start(_world.QueueStop.Token);
             Enforcer5.Raids.RaidGuard.Start(_world.QueueStop.Token);
+            Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             await LogQueue.StartAsync();
             await Enforcer5.Actions.Batches.ResumeAsync();
+            await Enforcer5.Detection.EditWatch.ResumeAsync();
             await SettleAsync();
         }
 

@@ -20,7 +20,8 @@ namespace Enforcer5
 
         internal static InlineKeyboardMarkup GenEditsMenu(long chatId, XDocument lang)
         {
-            var late = DetectionSettings.For(chatId).Engine.For(SignCatalog.EditLate.Name);
+            var engine = DetectionSettings.For(chatId).Engine;
+            var late = engine.For(SignCatalog.EditLate.Name);
             var menu = new Menu(2);
             void Toggle(string label, bool on, string what)
             {
@@ -28,6 +29,10 @@ namespace Enforcer5
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, on ? "on" : "off"), $"editstoggle:{chatId}:{what}")
                     { Style = on ? KeyboardButtonStyle.Success : null });
             }
+            // Daniel, 2026-11-30: what happens after an edit (EditWatch), and swaps in older posts (EditCheck.Decide).
+            Toggle("editsReportedButton", engine.For(SignCatalog.EditReported.Name).Delete, "reported");
+            Toggle("editsUnseenButton", engine.For(SignCatalog.EditUnseen.Name).Enabled, "unseen");
+            Toggle("editsDeleteBuriedButton", engine.For(SignCatalog.EditSwap.Name).Delete, "buriedswap");
             Toggle("editsLateButton", late.Enabled, "late");
             if (late.Enabled)
             {
@@ -57,8 +62,17 @@ namespace Enforcer5
         {
             if (args.Length < 3) return;
             var chatId = long.Parse(args[1]);
+            var sign = args[2] switch
+            {
+                "reported" => SignCatalog.EditReported.Name,
+                "unseen" => SignCatalog.EditUnseen.Name,
+                "buriedswap" => SignCatalog.EditSwap.Name,
+                _ => SignCatalog.EditLate.Name
+            };
             Func<SignPolicy, SignPolicy> change = args[2] switch
             {
+                "reported" or "buriedswap" => s => s with { Delete = !s.Delete },
+                "unseen" => s => s with { Enabled = !s.Enabled },
                 "late" => s => s with { Enabled = !s.Enabled },
                 "deletenew" => s => s with { DeleteNewcomers = !s.DeleteNewcomers },
                 "established" => s => s with { SkipEstablished = !s.SkipEstablished },
@@ -66,7 +80,6 @@ namespace Enforcer5
                 _ => null
             };
             if (change == null) return;
-            var sign = SignCatalog.EditLate.Name;
             ChangeDetection(call, chatId, Methods.GetGroupLanguage(chatId).Doc, p => p with
             {
                 Engine = p.Engine with

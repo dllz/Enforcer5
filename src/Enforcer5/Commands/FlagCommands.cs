@@ -32,6 +32,9 @@ namespace Enforcer5
             var blocked = Roles.Contains(update.Message.Chat.Id, Data.RoleList.ReportBlocked, update.Message.From.Id);
             if (blocked)
                 return;
+            // An edit the Detection rules flagged, reported by a member: deleted for safety, whatever the reports setting.
+            if (update.Message.ReplyToMessage != null)
+                Detection.EditWatch.OnMemberReport(update.Message.Chat.Id, update.Message.ReplyToMessage, update.Message.From.Id);
             // Reports off (the menu's toggle; it never worked before rollout step 15).
             if (!GroupConfigs.For(update.Message.Chat.Id).Flag(ConfigFlag.Reports))
                 return;

@@ -214,6 +214,8 @@ namespace Enforcer5.Handlers
                     // Stats and commands run regardless; moderation only on a context we fully read.
                     // A bot's posts make no member of it: no counts, so no trust from them.
                     if (!fromBot) background.Add(CollectStats(ctx));
+                    // Who is around, for the edits watched after it (Detection/EditAudience).
+                    if (ctx.IsGroup) Detection.EditAudience.Saw(update.Message);
 
                     var moderate = ctx.IsGroup && ctx.Complete && !extraOnly;
                     if (moderate)

@@ -42,6 +42,15 @@ namespace Enforcer5.Detection
 
         /// <summary>That message's text (<see cref="FlaggedText"/>), for the report's Show messages. Ignored when the message is passed.</summary>
         internal string Text { get; init; }
+
+        /// <summary>
+        /// Set by a check that decides itself whether the message goes (the edit rules, <see cref="EditCheck.Decide"/>, from the
+        /// group's settings): replaces what the sign's setting says. Null leaves it to the setting.
+        /// </summary>
+        internal bool? Delete { get; init; }
+
+        /// <summary>Like <see cref="Delete"/>, for telling the admins. The score reaching the report level still reports.</summary>
+        internal bool? Report { get; init; }
     }
 
     /// <summary>What a ported check did about a sign (<see cref="SignDefinition.Ported"/>).</summary>
@@ -133,6 +142,10 @@ namespace Enforcer5.Detection
                 if (quiet && action == "report") action = "score";
                 var deleted = settings.Delete || action == "delete" || settings.DeleteNewcomers && member.Trust == TrustLevel.New;
                 var reported = !quiet && settings.Report || action == "report";
+                if (hit.Delete is { } delete) deleted = delete;
+                if (hit.Report is { } report) reported = report;
+                if ((hit.Delete != null || hit.Report != null) && action is "delete" or "report" or "score")
+                    action = deleted ? "delete" : reported ? "report" : "score";
                 if (change.Counted)
                 {
                     if (change.Before < policy.Engine.ReportAt && change.After >= policy.Engine.ReportAt) reported = true;
@@ -328,6 +341,8 @@ namespace Enforcer5.Detection
         internal static void ResetForTests()
         {
             StartingObservation.Clear();
+            EditWatch.ResetForTests();
+            EditAudience.ResetForTests();
             MemberScores.ResetForTests();
             Fines.ResetForTests();
             AllowedContent.ResetForTests();

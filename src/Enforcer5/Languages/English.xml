@@ -2485,16 +2485,16 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>Messages with more characters or lines than shown (characters : lines) get the action below. Change them with /maxtl and /maxl.</value>
   </string>
   <string key="menuInfo_editsLate">
-    <value>A message edited long after it was posted is reported to the admins. Media swapped in an edit is always deleted and reported, whatever this says.</value>
+    <value>Text edited long after it was posted is checked: an edit that adds a link or mention is reported. Swapped media is checked whatever this says.</value>
   </string>
   <string key="menuInfo_editsDeleteNew">
-    <value>On also deletes a late edit by a member who is still new here, instead of only reporting it.</value>
+    <value>On also deletes a late edit that adds a link or mention by a member who is still new here, instead of only reporting it.</value>
   </string>
   <string key="menuInfo_editsEstablished">
     <value>On checks late edits by members who have been here a while too. Off checks only new members.</value>
   </string>
   <string key="menuInfo_editsReportEstablished">
-    <value>On reports late edits by members who have been here a while to the admins at once. Off only counts them towards the member's score, which reports them once it is high enough.</value>
+    <value>On reports late edits by members who have been here a while even when they add no link. Off only counts them towards the member's score.</value>
   </string>
   <string key="menuInfo_filter_arabic">
     <value>Messages, names and usernames with Arabic letters get the action chosen on the right.</value>
@@ -3258,25 +3258,70 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>✏️ Edits</value>
   </string>
   <string key="editsMenu">
-    <value>✏️ Edits\nA known attack edits old posts into media against Telegram's terms, which other accounts then report to get the group deleted.\n\nMedia swapped for other media, or text turned into media, within {1} days of posting: always reported and deleted.\n\nLate edits, more than {0} minutes after posting: what happens is up to you. Admins and approved members are never checked.</value>
+    <value>✏️ Edits\nA known attack edits posts nobody is looking at any more into media against Telegram's terms, which other accounts then report to get the group deleted.\n\nMedia swapped in within {1} days of posting is scanned for nudity: flagged, or impossible to scan, it is deleted and reported. A new member's swap is deleted and reported. Otherwise a swap in an older post (more than 15 messages up) is reported, and one in a recent post is watched for 10 minutes: if nobody was around to see it, the admins are asked to look.\n\nText edited more than {0} minutes after posting counts when it adds a link or mention; rewording alone is only scored. An edited post a member reports is deleted. Admins and approved members are never checked.</value>
   </string>
   <string key="editsLateButton">
     <value>Late edits</value>
   </string>
   <string key="editsDeleteNewButton">
-    <value>Delete new members' late edits</value>
+    <value>Delete new members' link edits</value>
   </string>
   <string key="editsEstablishedButton">
     <value>Check established members' late edits</value>
   </string>
   <string key="editsReportEstablishedButton">
-    <value>Report established members' late edits</value>
+    <value>Report regulars' rewording</value>
   </string>
   <string key="editSwapDetail">
     <value>{0} replaced by {1}, {2} after posting</value>
   </string>
   <string key="editLateDetail">
     <value>{0} after posting</value>
+  </string>
+  <string key="editReportedKeptDetail">
+    <value>not deleted (Edits menu)</value>
+  </string>
+  <string key="editReportedDetail">
+    <value>🛡 deleted for safety</value>
+  </string>
+  <string key="editUnseenDetail">
+    <value>nobody was around to see it in the 10 minutes after the edit: please check</value>
+  </string>
+  <string key="editOlderDetail">
+    <value>in an older post</value>
+  </string>
+  <string key="editBuriedDetail">
+    <value>{0} messages further up</value>
+  </string>
+  <string key="editAddsLinkDetail">
+    <value>a link or mention added</value>
+  </string>
+  <string key="editNsfwDetail">
+    <value>flagged as NSFW</value>
+  </string>
+  <string key="sign_edit_unseen">
+    <value>edit nobody was around to see</value>
+  </string>
+  <string key="sign_edit_reported">
+    <value>edited post reported by a member</value>
+  </string>
+  <string key="menuInfo_editsDeleteBuried">
+    <value>On also deletes media swapped into a post more than 15 messages up by a member who has been here a while. Off only reports it. NSFW swaps are always deleted.</value>
+  </string>
+  <string key="editsDeleteBuriedButton">
+    <value>Delete swaps in older posts</value>
+  </string>
+  <string key="menuInfo_editsUnseen">
+    <value>On asks the admins to look at a swap or an added link in a recent post when nobody was around to see it in the 10 minutes after the edit.</value>
+  </string>
+  <string key="editsUnseenButton">
+    <value>Ask about unseen edits</value>
+  </string>
+  <string key="menuInfo_editsReported">
+    <value>On deletes an edited post the bot flagged as soon as a member reports it (/report or @admin in reply), and tells the admins. Off only tells them.</value>
+  </string>
+  <string key="editsReportedButton">
+    <value>Delete edits members report</value>
   </string>
   <string key="editAgeMinutes">
     <value>{0} min</value>

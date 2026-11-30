@@ -84,8 +84,17 @@ namespace Enforcer5.Detection
             report: true, liveFromDayOne: true);
 
         // Edit rules (section 4): for everyone but admins and approved members, live from day one.
-        internal static readonly SignDefinition EditSwap = Add("edit_swap", SignPhase.Inline, 3, "delete", newcomersOnly: false,
+        // Swaps (Daniel, 2026-11-30; EditCheck.Decide): what happens depends on the scan, who and where; Delete here means
+        // "delete clean swaps in older posts" (off by default), Report "tell the admins about them".
+        internal static readonly SignDefinition EditSwap = Add("edit_swap", SignPhase.Inline, 3, "report", newcomersOnly: false,
+            report: true, liveFromDayOne: true);
+        // A member reported an edit the bot flagged: deleted for safety (the group's choice, on by default) and the admins'
+        // report updated. Nobody was around to see a risky edit to a recent post in the 10 minutes after it: the admins
+        // are asked to look (EditWatch).
+        internal static readonly SignDefinition EditReported = Add("edit_reported", SignPhase.Enriched, 2, "report", newcomersOnly: false,
             delete: true, report: true, liveFromDayOne: true);
+        internal static readonly SignDefinition EditUnseen = Add("edit_unseen", SignPhase.Enriched, 1, "report", newcomersOnly: false,
+            report: true, liveFromDayOne: true);
         // Late edits: report and delete for newcomers; established members only scored (Daniel, 2026-11-26: their reports were
         // nearly all marked false); each group can change it.
         internal static readonly SignDefinition EditLate = Register(Add("edit_late", SignPhase.Inline, 1, "report", newcomersOnly: false,

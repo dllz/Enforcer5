@@ -6,6 +6,7 @@ using Enforcer5.Detection;
 using Enforcer5.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
 
 namespace Enforcer5.Tests.Harness
 {
@@ -73,6 +74,29 @@ namespace Enforcer5.Tests.Harness
                 }
             });
 
+        /// <summary>Other members post <see cref="EditAudience.BuriedAfter"/> messages: what came before is scrolled away.</summary>
+        private static async Task Bury(HarnessChat chat, HarnessUser by = null)
+        {
+            by ??= chat.Add("Chatty");
+            for (var i = 0; i < EditAudience.BuriedAfter; i++) await chat.SendAsync(by, $"chatting {i}");
+        }
+
+        private static Task SetSign(HarnessChat chat, string sign, Func<SignPolicy, SignPolicy> change) =>
+            chat.ChangeSettingsAsync(p => p with
+            {
+                Engine = p.Engine with
+                {
+                    Signs = new System.Collections.Generic.Dictionary<string, SignPolicy>(p.Engine.Signs) { [sign] = change(p.Engine.For(sign)) }
+                }
+            });
+
+        /// <summary><paramref name="message"/> with <paramref name="url"/> marked as a link where it is in the text.</summary>
+        private static Message WithLink(Message message, string url)
+        {
+            message.Entities = new[] { new MessageEntity { Type = MessageEntityType.Url, Offset = message.Text.IndexOf(url, StringComparison.Ordinal), Length = url.Length } };
+            return message;
+        }
+
         private static HarnessUser Established(HarnessChat chat, string name)
         {
             var user = chat.Add(name);
@@ -120,7 +144,7 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
-        public async Task ACaptionFixedInTime_IsNothing_ButLate_DeletesForANewMember_AndOnlyScoresAnEstablishedOne()
+        public async Task ACaptionFixedInTime_IsNothing_LateRewordingIsOnlyScored_ButALinkAddedDeletesForANewMember()
         {
             await using var chat = await HarnessChat.StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
@@ -133,22 +157,26 @@ namespace Enforcer5.Tests.Harness
 
             var newPost = await chat.SendAsync(newcomer, "hi");
             var regularPost = await chat.SendAsync(regular, "hi");
+            var linkPost = await chat.SendAsync(newcomer, "hello");
             await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
             await chat.EditAsync(newPost, chat.Text(newcomer, "hi there"));
             await chat.EditAsync(regularPost, chat.Text(regular, "hi there"));
 
-            Assert.IsTrue(Deleted(chat, newcomer, newPost));
+            // Rewording, new member or not, is only scored (Daniel, 2026-11-30: every one decided was marked false).
+            Assert.IsFalse(Deleted(chat, newcomer, newPost));
             Assert.IsFalse(Deleted(chat, regular, regularPost));
-            Assert.AreEqual(1, Reports(chat, admin).Length, "the established member's late edit is only scored (Daniel, 2026-11-26)");
-            StringAssert.Contains(Reports(chat, admin).Single().Text, "Newcomer");
-            var regularEdit = (await Detections(chat)).Single(d => d.Sign == SignCatalog.EditLate.Name && !d.Deleted);
-            Assert.IsFalse(regularEdit.Reported);
+            Assert.AreEqual(0, Reports(chat, admin).Length);
+            Assert.IsTrue((await Detections(chat)).All(d => !d.Reported && !d.Deleted));
+
+            await chat.EditAsync(linkPost, WithLink(chat.Text(newcomer, "hello, join t.me/cheapstuff"), "t.me/cheapstuff"));
+            Assert.IsTrue(Deleted(chat, newcomer, linkPost), "a new member's late edit that adds a link");
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "a link or mention added");
 
             await ReportEstablished(chat);
             var later = await chat.SendAsync(regular, "hello");
             await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
             await chat.EditAsync(later, chat.Text(regular, "hello there"));
-            Assert.AreEqual(2, Reports(chat, admin).Length, "reported when the group wants it");
+            Assert.AreEqual(2, Reports(chat, admin).Length, "a regular's rewording reported when the group wants it");
             StringAssert.Contains(Reports(chat, admin).Last().Text, "edited long after posting</a> (11 min after posting)");
             AssertNoErrors(chat);
         }
@@ -305,6 +333,9 @@ namespace Enforcer5.Tests.Harness
             var member = Established(chat, "Member"); // no newcomer signs on the photo: only the swap
             await chat.PostAsync(chat.Photo(member, "first")); // recording starts here
             var text = await chat.SendAsync(member, "hello");
+            // Further up than anyone looks, in a group that deletes swaps there.
+            await Bury(chat);
+            await SetSign(chat, SignCatalog.EditSwap.Name, s => s with { Delete = true });
 
             await chat.EditAsync(text, Audio(chat, member));
 
@@ -369,12 +400,169 @@ namespace Enforcer5.Tests.Harness
             var post = await chat.SendAsync(newcomer, "hi");
             await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
 
-            await chat.EditAsync(post, chat.Text(newcomer, "buy cheap followers"));
+            await chat.EditAsync(post, WithLink(chat.Text(newcomer, "buy cheap followers at t.me/cheap"), "t.me/cheap"));
 
             var report = Reports(chat, admin).Single();
-            StringAssert.Contains(report.Text, "<blockquote expandable>buy cheap followers</blockquote>");
+            StringAssert.Contains(report.Text, "<blockquote expandable>buy cheap followers at t.me/cheap</blockquote>");
             Assert.IsFalse(report.Text.Contains(Link(chat, post)));
             Assert.IsFalse(Buttons(report).Any(b => b.Url != null || b.CallbackData?.EndsWith(":show") == true));
+            AssertNoErrors(chat);
+        }
+
+        // ------------------------------------------------------------------ who saw it, the scan, members' reports (Daniel, 2026-11-30)
+
+        /// <summary>Scores a "file" by its text: "nude" flagged, anything else safe.</summary>
+        private sealed class FakeModel : Enforcer5.Detection.Images.INsfwModel
+        {
+            public string Version => "fake-1";
+
+            public Enforcer5.Detection.Images.NsfwScore Score(byte[] image) =>
+                new(System.Text.Encoding.UTF8.GetString(image).Contains("nude") ? 0.97 : 0.01,
+                    new System.Collections.Generic.Dictionary<string, double>());
+        }
+
+        private static Message Picture(HarnessChat chat, HarnessUser from, string name, string content)
+        {
+            chat.Files.Add("f-" + name, System.Text.Encoding.UTF8.GetBytes(content));
+            var message = chat.Photo(from, "u-" + name);
+            message.Photo = new[] { new PhotoSize { FileId = "f-" + name, FileUniqueId = "u-" + name, Width = 640, Height = 640 } };
+            return message;
+        }
+
+        private static async Task<HarnessChat> WithModelAsync()
+        {
+            var chat = await HarnessChat.StartAsync();
+            Enforcer5.Detection.Images.ImageScans.Model = new FakeModel();
+            return chat;
+        }
+
+        [TestMethod]
+        public async Task AnNsfwSwap_IsDeletedAndReportedAtOnce_EvenInARecentPost_AndWhereTheNsfwCheckIsOff()
+        {
+            await using var chat = await WithModelAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            var photo = await chat.PostAsync(Picture(chat, member, "cat", "a cat"));
+
+            await chat.EditAsync(photo, Picture(chat, member, "bad", "nude"));
+
+            Assert.IsTrue(Deleted(chat, member, photo));
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "flagged as NSFW");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ACleanSwap_SeenByRegulars_IsOnlyScored_ButOneNobodySaw_IsShownToTheAdmins()
+        {
+            await using var chat = await WithModelAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            var regulars = new[] { Established(chat, "Ann"), Established(chat, "Bob") };
+            var newcomer = chat.Add("Newcomer");
+
+            var first = await chat.PostAsync(Picture(chat, member, "cat", "a cat"));
+            await chat.EditAsync(first, Picture(chat, member, "dog", "a dog"));
+            Assert.IsFalse(Deleted(chat, member, first));
+            foreach (var regular in regulars) await chat.SendAsync(regular, "nice dog");
+            await chat.AdvanceAsync(EditWatch.Window + EditWatch.Tick);
+            Assert.AreEqual(0, Reports(chat, admin).Length, "seen by two regulars, nobody reported it");
+
+            var second = await chat.PostAsync(Picture(chat, member, "tree", "a tree"));
+            await chat.EditAsync(second, Picture(chat, member, "house", "a house"));
+            await chat.SendAsync(newcomer, "hello"); // a new member is not who counts as having seen it
+            await chat.AdvanceAsync(EditWatch.Window + EditWatch.Tick);
+
+            Assert.IsFalse(Deleted(chat, member, second));
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "nobody was around to see it");
+            CollectionAssert.AreEqual(new[] { ("edit_swap", "live", false, false), ("edit_swap", "live", false, false), ("edit_unseen", "live", false, true) },
+                await Detections(chat));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ACleanSwap_InAnOlderPost_IsReportedAtOnce_AndDeletedOnlyWhenTheGroupAsks()
+        {
+            await using var chat = await WithModelAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            var old = await chat.PostAsync(Picture(chat, member, "cat", "a cat"));
+            await Bury(chat);
+
+            await chat.EditAsync(old, Picture(chat, member, "dog", "a dog"));
+
+            Assert.IsFalse(Deleted(chat, member, old));
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "messages further up");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ALinkAddedToARecentPost_IsWatched_ButRewordingIsNot()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            var plain = await chat.SendAsync(member, "see you later");
+            var linked = await chat.SendAsync(member, "see you");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
+
+            await chat.EditAsync(plain, chat.Text(member, "see you later, everyone"));
+            await chat.EditAsync(linked, WithLink(chat.Text(member, "see you at example.com/win"), "example.com/win"));
+            Assert.AreEqual(0, Reports(chat, admin).Length, string.Join("\n", Reports(chat, admin).Select(r => r.Text)));
+            await chat.AdvanceAsync(EditWatch.Window + EditWatch.Tick);
+
+            var report = Reports(chat, admin).Single();
+            StringAssert.Contains(report.Text, "a link or mention added");
+            StringAssert.Contains(report.Text, "nobody was around to see it");
+            Assert.IsFalse(Deleted(chat, member, linked));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AMemberReportingAFlaggedEdit_DeletesIt_AndTheReportSaysSo_UnlessTheGroupTurnedThatOff()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            var reporter = chat.Add("Reporter");
+            var first = await chat.SendAsync(member, "hi");
+            var second = await chat.SendAsync(member, "hello");
+            var untouched = await chat.SendAsync(member, "not edited");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(11));
+            var edited = await chat.EditAsync(first, chat.Text(member, "hi, edited"));
+            Assert.AreEqual(0, Reports(chat, admin).Length, "rewording is only scored");
+
+            await chat.SendAsync(reporter, "/report", edited);
+            Assert.IsTrue(Deleted(chat, member, first), "deleted for safety");
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "deleted for safety");
+            await chat.SendAsync(reporter, "/report", untouched);
+            Assert.IsFalse(Deleted(chat, member, untouched), "only an edit the rules flagged");
+
+            await SetSign(chat, SignCatalog.EditReported.Name, s => s with { Delete = false });
+            var again = await chat.EditAsync(second, chat.Text(member, "hello, edited"));
+            await chat.SendAsync(reporter, "/report", again);
+            Assert.IsFalse(Deleted(chat, member, second));
+            StringAssert.Contains(chat.Telegram.Accepted.Last(c => c.Method == "editMessageText" && c.ChatId == admin.Id).Text,
+                "not deleted (Edits menu)");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AWatchedEdit_IsStillFollowedUp_AfterARestart()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = Established(chat, "Member");
+            await chat.PostAsync(chat.Photo(member, "first")); // recording starts here
+            var text = await chat.SendAsync(member, "hello");
+            await chat.EditAsync(text, Audio(chat, member)); // a clean swap: holds no image
+            await DetectionRecorder.FlushAsync();
+            Assert.AreEqual(0, Reports(chat, admin).Length);
+
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(4));
+            await chat.CrashAndRestartAsync();
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(7));
+
+            StringAssert.Contains(Reports(chat, admin).Single().Text, "nobody was around to see it");
             AssertNoErrors(chat);
         }
 
@@ -392,6 +580,8 @@ namespace Enforcer5.Tests.Harness
             var song = Audio(chat, member);
             song.ViaBot = MusicBot;
             await chat.EditAsync(post, song);
+            // A song holds no image: a clean swap in a recent post, watched; nobody else around, so the admins are asked.
+            await chat.AdvanceAsync(EditWatch.Window + EditWatch.Tick);
             return post;
         }
 
@@ -414,9 +604,10 @@ namespace Enforcer5.Tests.Harness
 
             var song = await SongThroughTheBot(chat, member);
 
-            Assert.IsTrue(Deleted(chat, member, song), "an untrusted bot's swap is the member's");
+            Assert.IsFalse(Deleted(chat, member, song), "a clean swap in a recent post is not deleted");
             var report = Reports(chat, admin).Single();
             StringAssert.Contains(report.Text, "text replaced by audio");
+            StringAssert.Contains(report.Text, "nobody was around to see it");
             StringAssert.Contains(report.Text, "🤖 Sent through the inline bot <a href=\"https://t.me/musicbot\">@musicbot</a>.");
             var trust = Buttons(report).Single(b => b.CallbackData?.EndsWith(":trustbot") == true);
             Assert.AreEqual("🤖 Trust @musicbot", trust.Text);
@@ -441,7 +632,7 @@ namespace Enforcer5.Tests.Harness
             await chat.PostAsync(chat.Photo(newcomer, "hello"));
             var next = await SongThroughTheBot(chat, newcomer);
             Assert.IsFalse(Deleted(chat, newcomer, next));
-            Assert.AreEqual(1, (await Detections(chat)).Length);
+            Assert.AreEqual(2, (await Detections(chat)).Length, "the first song's swap and its unseen follow-up only");
 
             await chat.SendAsync(admin, "/trustedbots");
             StringAssert.Contains(chat.Replies.Last(), "trusted by an admin from a Detection report");

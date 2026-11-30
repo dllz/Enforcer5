@@ -464,6 +464,46 @@ ORDER BY d.detected_at DESC LIMIT 1", new { ChatId = chatId, UserId = userId, Si
             return row.BotId is { } id ? (id, row.Username) : null;
         }
 
+        public async Task<long?> EditedAuthorAsync(long chatId, long messageId, DateTimeOffset since)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            return await connection.QueryFirstOrDefaultAsync<long?>(new CommandDefinition(@"
+SELECT a.telegram_user_id
+FROM detections d
+JOIN groups g ON g.group_id = d.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = d.account_id
+WHERE c.telegram_chat_id = @ChatId AND d.detected_at >= @Since AND d.message_id = @MessageId
+  AND d.sign IN ('edit_swap', 'edit_late')
+ORDER BY d.detected_at DESC LIMIT 1", new { ChatId = chatId, MessageId = messageId, Since = Utc(since) }));
+        }
+
+        private sealed class WatchRow
+        {
+            public long ChatId { get; set; }
+            public long UserId { get; set; }
+            public long MessageId { get; set; }
+            public DateTime At { get; set; }
+        }
+
+        public async Task<IReadOnlyList<(long ChatId, long UserId, long MessageId, DateTimeOffset At)>> OpenEditWatchesAsync(
+            DateTimeOffset since, string edition)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            var rows = await connection.QueryAsync<WatchRow>(new CommandDefinition(@"
+SELECT c.telegram_chat_id AS ChatId, a.telegram_user_id AS UserId, d.message_id AS MessageId, d.detected_at AS At
+FROM detections d
+JOIN groups g ON g.group_id = d.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = d.account_id
+WHERE d.sign IN ('edit_swap', 'edit_late') AND d.detected_at >= @Since AND d.edition = @Edition
+  AND d.message_id IS NOT NULL AND d.evidence->>'watch' = 'true'
+  AND NOT EXISTS (SELECT 1 FROM detections f WHERE f.group_id = d.group_id AND f.message_id = d.message_id
+                  AND f.sign IN ('edit_unseen', 'edit_reported') AND f.detected_at >= d.detected_at)",
+                new { Since = Utc(since), Edition = edition }));
+            return rows.Select(r => (r.ChatId, r.UserId, r.MessageId, new DateTimeOffset(DateTime.SpecifyKind(r.At, DateTimeKind.Utc)))).ToList();
+        }
+
         public async Task<IReadOnlyList<string>> MediaOfSignAsync(long chatId, long userId, string sign, DateTimeOffset from, DateTimeOffset to)
         {
             await using var connection = await Database.OpenConnectionAsync();

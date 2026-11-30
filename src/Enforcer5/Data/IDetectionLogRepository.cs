@@ -172,6 +172,18 @@ namespace Enforcer5.Data
         Task<(long BotId, string Username)?> ViaBotSinceAsync(long chatId, long userId, DateTimeOffset since);
 
         /// <summary>
+        /// Who wrote <paramref name="messageId"/>, when an edit of it was flagged (<c>edit_swap</c>, <c>edit_late</c>) since
+        /// <paramref name="since"/>; null when none was (Detection/EditWatch, a member's report after a restart).
+        /// </summary>
+        Task<long?> EditedAuthorAsync(long chatId, long messageId, DateTimeOffset since);
+
+        /// <summary>
+        /// The edits this edition was watching since <paramref name="since"/> (evidence <c>watch</c>) that nothing followed up
+        /// yet (no <c>edit_unseen</c> or <c>edit_reported</c> on the message): resumed after a restart (Detection/EditWatch).
+        /// </summary>
+        Task<IReadOnlyList<(long ChatId, long UserId, long MessageId, DateTimeOffset At)>> OpenEditWatchesAsync(DateTimeOffset since, string edition);
+
+        /// <summary>
         /// What a False report or a raid's Ignore takes back (Daniel, 2026-11-26): the bot's own decisions about the member since
         /// <paramref name="since"/> (no admin; with <paramref name="reasons"/>, only those given for one of them) that nothing took
         /// back yet, oldest first; and whether an admin banned, kicked or muted them since, whose decision stands.

@@ -125,6 +125,9 @@ namespace Enforcer5
             Detection.AdminChats.Start(Bot.ShutdownToken);
             // Each group's bots: trusted, or removed (guest bots summoned and bots added by members).
             Detection.BotGuard.Start(Bot.ShutdownToken);
+            // Edits being watched when the bot stopped: each for what is left of its 10 minutes (Detection/EditWatch).
+            Bot.Dispatch(Detection.EditWatch.ResumeAsync, "EditWatch.Resume");
+            Detection.EditWatch.Start(Bot.ShutdownToken);
             // The NSFW models, when NsfwModelPath names them (Detection/Images).
             Detection.Images.ImageScans.Start(Bot.ShutdownToken);
             // The model service for text and image vectors, when MlServiceUrl is set (Detection/Ml).
