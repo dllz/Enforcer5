@@ -3455,6 +3455,9 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="trustBotKnown">
     <value>{0} is one of our own bots and always trusted.</value>
   </string>
+  <string key="trustBotUnknownUsername">
+    <value>I don't know {0} yet. Reply with /{1} to a message from the bot or one sent through it, or give its id.</value>
+  </string>
   <string key="trustedBotsTitle">
     <value><![CDATA[🤖 <b>Bots in this group</b>]]></value>
   </string>

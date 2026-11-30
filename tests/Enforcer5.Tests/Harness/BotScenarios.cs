@@ -294,6 +294,29 @@ WHERE a.telegram_user_id = @Id ORDER BY d.detection_id", new { user.Id })).ToArr
         }
 
         [TestMethod]
+        public async Task TrustBot_ByUsername_FindsAnInlineBotFromAPostSentThroughIt()
+        {
+            await using var chat = await StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var gifBot = chat.Add("Gifs", MemberState.Left, username: "gifbot", isBot: true);
+
+            // An inline bot never posts itself: until someone posts through it, its username is unknown.
+            await chat.SendAsync(admin, "/trustbot @gifbot");
+            StringAssert.Contains(chat.Replies.Last(), "@gifbot");
+            Assert.IsFalse(chat.Replies.Last().Contains("UnableToResolveUsername"), "a plain answer, not the error's name");
+            Assert.AreEqual(0, (await GroupBots(chat)).Length);
+
+            var post = chat.Text(member, "a gif");
+            post.ViaBot = gifBot.ToUser();
+            await chat.PostAsync(post);
+            await chat.SendAsync(admin, "/trustbot @GifBot");
+            var trusted = (await GroupBots(chat)).Single();
+            Assert.AreEqual((gifBot.Id, "allowed"), (trusted.BotId, trusted.Status));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task TrustBot_RefusesAPerson()
         {
             await using var chat = await StartAsync();

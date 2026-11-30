@@ -166,11 +166,16 @@ namespace Enforcer5
             {
                 bot = TargetBot(update, args);
             }
+            catch (Exception e) when (e.Message == "UnableToResolveUsername")
+            {
+                // A typo, or a bot nobody here used yet (an inline bot is learnt from posts sent through it): not a bug.
+                var given = args.Length > 1 ? args[1].Trim().Split(' ')[0] : "";
+                Bot.SendReply(Methods.GetLocaleString(lang, "trustBotUnknownUsername", given, trigger), update);
+                return;
+            }
             catch (Exception e)
             {
-                // An unknown @username is the admin's typo, not a bug.
-                if (e.Message != "UnableToResolveUsername")
-                    ErrorReporter.Report(e, $"Resolving the bot for /{trigger}");
+                ErrorReporter.Report(e, $"Resolving the bot for /{trigger}");
                 Methods.SendError(e.Message, update.Message, lang);
                 return;
             }

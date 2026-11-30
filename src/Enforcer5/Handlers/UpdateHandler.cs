@@ -707,6 +707,9 @@ namespace Enforcer5.Handlers
                     Redis.db.HashSetAsync("bot:usernames", $"@{updateMessage.ForwardFrom.Username.ToLower()}", updateMessage.ForwardFrom.Id);                    
                     Redis.db.HashSetAsync($"user:{updateMessage.ForwardFrom.Id}", "username", $"@{updateMessage.ForwardFrom.Username.ToLower()}");
                 }
+                // An inline bot never posts itself: without this, /trustbot @gifbot could not find it.
+                if (updateMessage?.ViaBot?.Username != null)
+                    Redis.db.HashSetAsync("bot:usernames", $"@{updateMessage.ViaBot.Username.ToLower()}", updateMessage.ViaBot.Id);
                 if (updateMessage?.Chat.Type != ChatType.Private)
                 {
                     Redis.db.HashSetAsync($"chat:{updateMessage.Chat.Id}:details", "name", updateMessage.Chat.Title);
