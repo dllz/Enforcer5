@@ -29,7 +29,8 @@ namespace Enforcer5
                     $"aitoggle:{chatId}:{what}") { Style = mode == AiModes.Live ? KeyboardButtonStyle.Success : null });
             }
             Row("aiTextButton", engine.TextSimilarity, "text");
-            Row("aiImageButton", engine.ImageSimilarity, "image");
+            // Only where a server embeds images (MlImageServiceUrl).
+            if (Detection.Ml.Embeddings.ImagesEnabled) Row("aiImageButton", engine.ImageSimilarity, "image");
             var back = new Menu(1);
             back.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"detectionmenu:{chatId}"));
             return Key.CreateMarkupFromMenus(menu, back);

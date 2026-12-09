@@ -25,6 +25,9 @@ namespace Enforcer5.Detection.Ml
         /// <summary>The image model's name, stored with each vector.</summary>
         string ImageModel { get; }
 
+        /// <summary>Whether images can be embedded at all (a server for them is set); texts always can.</summary>
+        bool HasImages => true;
+
         /// <summary>One vector per text, in order. Throws when the service fails.</summary>
         Task<float[][]> EmbedTextsAsync(IReadOnlyList<string> texts, CancellationToken cancel);
 
@@ -36,49 +39,63 @@ namespace Enforcer5.Detection.Ml
     /// <c>michaelfeil/infinity</c> over REST (the test service on Apollo, Daniel 2026-11-05): <c>POST /embeddings</c> with a
     /// Bearer key, <c>{"model", "input"}</c> for texts and <c>{"model", "modality": "image", "input": [data URIs]}</c> for
     /// images. Texts get the model's instruction prefix (Harrier's "Retrieve semantically similar text", as in the evals).
+    /// Texts and images are served by different containers (Apollo: text on the CPU one, images on the GPU one; Daniel,
+    /// 2026-12-09), so each has its own address; without an image address images are off (<see cref="HasImages"/>).
     /// </summary>
     internal sealed class InfinityClient : IMlClient
     {
         /// <summary>Texts are cut to this many characters, as in the evals (/workspace/scratch/infinity/eval).</summary>
         internal const int MaxTextLength = 500;
 
-        private readonly HttpClient _http;
+        private readonly HttpClient _texts;
+        private readonly HttpClient _images;
         private readonly string _textPrefix;
 
         public string TextModel { get; }
         public string ImageModel { get; }
+        public bool HasImages => _images != null;
 
-        internal InfinityClient(string baseUrl, string key, string textModel, string textPrefix, string imageModel,
-            HttpMessageHandler handler = null)
+        /// <param name="textUrl">The server for texts.</param>
+        /// <param name="imageUrl">The server for images; null or empty turns images off.</param>
+        /// <param name="imageKey">The image server's key; null uses <paramref name="textKey"/>.</param>
+        internal InfinityClient(string textUrl, string textKey, string textModel, string textPrefix, string imageUrl, string imageKey,
+            string imageModel, HttpMessageHandler handler = null)
         {
-            _http = handler != null ? new HttpClient(handler) : new HttpClient();
-            _http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
-            _http.Timeout = TimeSpan.FromSeconds(30);
-            if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            _texts = Http(textUrl, textKey, handler);
+            _images = string.IsNullOrWhiteSpace(imageUrl) ? null : Http(imageUrl, imageKey ?? textKey, handler);
             TextModel = textModel;
             ImageModel = imageModel;
             _textPrefix = textPrefix ?? "";
         }
 
+        private static HttpClient Http(string baseUrl, string key, HttpMessageHandler handler)
+        {
+            var http = handler != null ? new HttpClient(handler, disposeHandler: false) : new HttpClient();
+            http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+            http.Timeout = TimeSpan.FromSeconds(30);
+            if (!string.IsNullOrEmpty(key)) http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            return http;
+        }
+
         public Task<float[][]> EmbedTextsAsync(IReadOnlyList<string> texts, CancellationToken cancel) =>
-            PostAsync(new Dictionary<string, object>
+            PostAsync(_texts, new Dictionary<string, object>
             {
                 ["model"] = TextModel,
                 ["input"] = texts.Select(t => _textPrefix + (t.Length > MaxTextLength ? t[..MaxTextLength] : t)).ToArray()
             }, texts.Count, cancel);
 
         public Task<float[][]> EmbedImagesAsync(IReadOnlyList<MlImage> images, CancellationToken cancel) =>
-            PostAsync(new Dictionary<string, object>
+            PostAsync(_images ?? throw new InvalidOperationException("No server for images (MlImageServiceUrl)"), new Dictionary<string, object>
             {
                 ["model"] = ImageModel,
                 ["modality"] = "image",
                 ["input"] = images.Select(i => $"data:{i.MimeType};base64,{Convert.ToBase64String(i.Bytes)}").ToArray()
             }, images.Count, cancel);
 
-        private async Task<float[][]> PostAsync(object body, int count, CancellationToken cancel)
+        private static async Task<float[][]> PostAsync(HttpClient http, object body, int count, CancellationToken cancel)
         {
             using var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-            using var response = await _http.PostAsync("embeddings", content, cancel);
+            using var response = await http.PostAsync("embeddings", content, cancel);
             var json = await response.Content.ReadAsStringAsync(cancel);
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException($"Infinity answered {(int)response.StatusCode}: {Short(json)}", null, response.StatusCode);

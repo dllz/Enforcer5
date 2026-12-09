@@ -106,6 +106,10 @@ namespace Enforcer5
             // Log channel posts waiting from before a restart.
             Bot.Dispatch(() => LogQueue.StartAsync(), "LogQueue");
 
+            // The model service for text and image vectors, when MlServiceUrl is set (Detection/Ml). Only reads the configuration;
+            // before Bot.Initialize, whose startup notice says what it found.
+            Detection.Ml.Embeddings.Start();
+
             new Thread(() => Bot.Initialize().GetAwaiter().GetResult()) { IsBackground = true }.Start();
             new Thread(Bot.MonitorLanguageDirectory) { IsBackground = true }.Start();
             new Thread(Updater.MonitorUpdates) { IsBackground = true }.Start();
@@ -130,8 +134,6 @@ namespace Enforcer5
             Detection.EditWatch.Start(Bot.ShutdownToken);
             // The NSFW models, when NsfwModelPath names them (Detection/Images).
             Detection.Images.ImageScans.Start(Bot.ShutdownToken);
-            // The model service for text and image vectors, when MlServiceUrl is set (Detection/Ml).
-            Detection.Ml.Embeddings.Start();
             // Says when a background queue stops moving (Helpers/QueueStatus).
             QueueStatus.Start(Bot.ShutdownToken);
             // Data recovered after a data loss: offered to each group's admins once a dev releases it.

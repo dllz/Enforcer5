@@ -12,7 +12,8 @@ namespace Enforcer5.Detection.Ml
 {
     /// <summary>
     /// The queue to the model service (design section 9, build step 15): text and image embeddings for
-    /// <see cref="SimilarToBanned"/>. Off unless <c>MlServiceUrl</c> is set. Built like <see cref="ImageScans"/>:
+    /// <see cref="SimilarToBanned"/>. Off unless <c>MlServiceUrl</c> is set; images only when <c>MlImageServiceUrl</c> is set too
+    /// (another container serves them; Daniel, 2026-12-09). Built like <see cref="ImageScans"/>:
     /// <list type="bullet">
     /// <item>never on the message path: callers get a task, answered null when the vector cannot be had (off, the queue
     /// full, the service down, the file gone); only the vectors are then missing;</item>
@@ -20,8 +21,8 @@ namespace Enforcer5.Detection.Ml
     /// downloaded from Telegram (at most <see cref="MaxImageBytes"/>) and kept only in memory;</item>
     /// <item>the same text or file is embedded once: answers are remembered (<see cref="Remembered"/>), image vectors also in
     /// <c>media_vectors</c> for both editions;</item>
-    /// <item>at most <see cref="MaxWaiting"/> waiting, the oldest dropped; after a failure the service is left alone for
-    /// <see cref="PauseAfterFailure"/>.</item>
+    /// <item>at most <see cref="MaxWaiting"/> waiting, the oldest dropped; after a failure that server (texts' or images') is
+    /// left alone for <see cref="PauseAfterFailure"/>, so images failing never hold up texts.</item>
     /// </list>
     /// </summary>
     internal static class Embeddings
@@ -37,6 +38,22 @@ namespace Enforcer5.Detection.Ml
         internal static IMlClient Client { get; set; }
 
         internal static bool Enabled => Client != null;
+
+        /// <summary>Whether images are embedded too (a server for them is set).</summary>
+        internal static bool ImagesEnabled => Client?.HasImages == true;
+
+        /// <summary>
+        /// One line for the startup notice: what is on, and where. The missing setting is named, so a service that was never
+        /// switched on cannot go unnoticed (it was, for a month, until 2026-12-09).
+        /// </summary>
+        internal static string Describe()
+        {
+            if (Client == null) return "Model service: off (MlServiceUrl not set), similar_to_banned does nothing";
+            return $"Model service: texts {Client.TextModel} at {_textUrl ?? "?"}; images " +
+                   (ImagesEnabled ? $"{Client.ImageModel} at {_imageUrl ?? "?"}" : "off (MlImageServiceUrl not set)");
+        }
+
+        private static string _textUrl, _imageUrl;
 
         /// <summary>The queue's state for the watchdog and /queues.</summary>
         internal static readonly QueueStatus Status = QueueStatus.Register("embeddings");
@@ -56,7 +73,7 @@ namespace Enforcer5.Detection.Ml
         private static readonly Dictionary<string, float[]> Known = new(StringComparer.Ordinal);
         private static readonly Queue<string> KnownOrder = new();
         private static bool _draining;
-        private static DateTime _pausedUntil;
+        private static DateTime _textsPausedUntil, _imagesPausedUntil;
         private static int _requests, _failures, _dropped;
 
         /// <summary>Requests sent to the service (tests, /queues).</summary>
@@ -70,14 +87,22 @@ namespace Enforcer5.Detection.Ml
             try
             {
                 var url = RegHelper.GetRegValue("MlServiceUrl");
-                if (string.IsNullOrWhiteSpace(url)) return;
+                if (string.IsNullOrWhiteSpace(url))
+                {
+                    LogHelper.Info(Describe());
+                    return;
+                }
                 string Setting(string key, string fallback) => RegHelper.GetRegValue(key) is { Length: > 0 } v ? v : fallback;
+                var imageUrl = RegHelper.GetRegValue("MlImageServiceUrl");
                 var client = new InfinityClient(url, RegHelper.GetRegValue("MlServiceKey"),
                     Setting("MlTextModel", "microsoft/harrier-oss-v1-270m"),
                     Setting("MlTextPrefix", "Instruct: Retrieve semantically similar text\nQuery: ").Replace("\\n", "\n"),
+                    imageUrl, RegHelper.GetRegValue("MlImageServiceKey"),
                     Setting("MlImageModel", "openai/clip-vit-base-patch32"));
+                _textUrl = url;
+                _imageUrl = imageUrl;
                 Client = client;
-                LogHelper.Info($"Model service at {url}: text {client.TextModel}, images {client.ImageModel}.");
+                LogHelper.Info(Describe());
             }
             catch (Exception e)
             {
@@ -100,7 +125,7 @@ namespace Enforcer5.Detection.Ml
         /// </summary>
         internal static Task<float[]> ImageAsync(string mediaUniqueId, string fileId, string kind, string mimeType)
         {
-            if (Client == null || string.IsNullOrEmpty(mediaUniqueId) || string.IsNullOrEmpty(fileId)) return Task.FromResult<float[]>(null);
+            if (!ImagesEnabled || string.IsNullOrEmpty(mediaUniqueId) || string.IsNullOrEmpty(fileId)) return Task.FromResult<float[]>(null);
             var key = "i:" + Client.ImageModel + ":" + mediaUniqueId;
             return Enqueue(key, () => new ImageItem(key, fileId, kind, mimeType ?? "image/jpeg"));
         }
@@ -117,8 +142,8 @@ namespace Enforcer5.Detection.Ml
             {
                 if (Known.TryGetValue(key, out var known)) return Task.FromResult(known);
                 if (Waiting.TryGetValue(key, out var waiting)) return waiting.Answer.Task;
-                if (Clock.UtcNow < _pausedUntil) return Task.FromResult<float[]>(null);
                 item = create();
+                if (Clock.UtcNow < PausedUntilFor(item is ImageItem)) return Task.FromResult<float[]>(null);
                 Waiting[key] = item;
                 Queue.AddLast(item);
                 if (Queue.Count > MaxWaiting)
@@ -172,7 +197,8 @@ namespace Enforcer5.Detection.Ml
                 }
                 Status.Started(batch[0] is ImageItem image ? $"image {image.Kind}" : $"{batch.Count} texts");
                 float[][] vectors = null;
-                if (Clock.UtcNow >= PausedUntil)
+                var images = batch[0] is ImageItem;
+                if (Clock.UtcNow >= PausedUntil(images))
                 {
                     try
                     {
@@ -183,9 +209,13 @@ namespace Enforcer5.Detection.Ml
                     catch (Exception e) when (Client != null)
                     {
                         Interlocked.Increment(ref _failures);
-                        lock (Lock) _pausedUntil = Clock.UtcNow + PauseAfterFailure;
-                        ErrorReporter.Report(e, $"Embedding {(batch[0] is ImageItem ? "an image" : $"{batch.Count} texts")}; " +
-                                                $"the model service is left alone for {PauseAfterFailure.TotalMinutes:0} min");
+                        lock (Lock)
+                        {
+                            if (images) _imagesPausedUntil = Clock.UtcNow + PauseAfterFailure;
+                            else _textsPausedUntil = Clock.UtcNow + PauseAfterFailure;
+                        }
+                        ErrorReporter.Report(e, $"Embedding {(images ? "an image" : $"{batch.Count} texts")}; " +
+                                                $"the {(images ? "image" : "text")} server is left alone for {PauseAfterFailure.TotalMinutes:0} min");
                     }
                     catch (Exception)
                     {
@@ -205,10 +235,13 @@ namespace Enforcer5.Detection.Ml
             }
         }
 
-        private static DateTime PausedUntil
+        private static DateTime PausedUntil(bool images)
         {
-            get { lock (Lock) return _pausedUntil; }
+            lock (Lock) return PausedUntilFor(images);
         }
+
+        // Under Lock.
+        private static DateTime PausedUntilFor(bool images) => images ? _imagesPausedUntil : _textsPausedUntil;
 
         /// <summary>One request, given up after <see cref="RequestLimit"/>.</summary>
         private static async Task<float[][]> RequestAsync(Func<CancellationToken, Task<float[][]>> request)
@@ -299,7 +332,8 @@ namespace Enforcer5.Detection.Ml
                 Known.Clear();
                 KnownOrder.Clear();
                 _draining = false;
-                _pausedUntil = default;
+                _textsPausedUntil = _imagesPausedUntil = default;
+                _textUrl = _imageUrl = null;
                 _requests = _failures = _dropped = 0;
                 _storage = null;
                 PauseAfterFailure = TimeSpan.FromMinutes(1);

@@ -31,7 +31,8 @@ namespace Enforcer5.Detection
     /// <item><b>Modes</b> per group and kind (<see cref="AiModes"/>), watch by default: recorded as a trial, nothing done.
     /// Live is offered once the model passes its eval (<see cref="LiveAllowed"/>).</item>
     /// </list>
-    /// Best effort: when the model service is down only the vectors are missing.
+    /// Best effort: when the model service is down only the vectors are missing. Images only where a server for them is set
+    /// (<see cref="Embeddings.ImagesEnabled"/>).
     /// </summary>
     internal static class SimilarToBanned
     {
@@ -129,7 +130,7 @@ namespace Enforcer5.Detection
                 var textMode = Mode(engine.TextSimilarity);
                 var imageMode = Mode(engine.ImageSimilarity);
                 var text = textMode != AiModes.Off ? TextOf(message) : null;
-                var image = imageMode != AiModes.Off ? Pick(message) : null;
+                var image = imageMode != AiModes.Off && Embeddings.ImagesEnabled ? Pick(message) : null;
                 if (text == null && image == null) return;
                 if (AdminDirectory.IsKnownAdmin(ctx.ChatId, ctx.UserId)) return;
                 var chatId = ctx.ChatId;
@@ -252,7 +253,7 @@ namespace Enforcer5.Detection
                 if (!Embeddings.Enabled || about == null || chatId > 0 || !DetectionPilot.Includes(chatId)) return;
                 var engine = DetectionSettings.For(chatId).Engine;
                 var text = Mode(engine.TextSimilarity) != AiModes.Off ? TextOf(about) : null;
-                var image = Mode(engine.ImageSimilarity) != AiModes.Off ? Pick(about) : null;
+                var image = Mode(engine.ImageSimilarity) != AiModes.Off && Embeddings.ImagesEnabled ? Pick(about) : null;
                 if (text == null && image == null) return;
                 Bot.Dispatch(async () =>
                 {
@@ -282,7 +283,7 @@ namespace Enforcer5.Detection
         {
             try
             {
-                if (!Embeddings.Enabled || !DetectionPilot.Includes(chatId)) return;
+                if (!Embeddings.ImagesEnabled || !DetectionPilot.Includes(chatId)) return;
                 if (Mode(DetectionSettings.For(chatId).Engine.ImageSimilarity) == AiModes.Off) return;
                 if (Pick(message) is not { } image) return;
                 Bot.Dispatch(async () =>

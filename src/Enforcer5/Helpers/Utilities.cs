@@ -708,7 +708,8 @@ namespace Enforcer5.Helpers
                 offset = 0;
 
             LogHelper.Info($"Database offset is {offset}");
-            Send($"Bot Started:\n{Methods.DisplayNow():hh:mm:ss dd-MM-yyyy}", ErrorChatId);
+            // What is switched on, so a missing setting is seen at the first restart (Detection/Ml).
+            Send($"Bot Started:\n{Methods.DisplayNow():hh:mm:ss dd-MM-yyyy}\n{Detection.Ml.Embeddings.Describe().FormatHTML()}", ErrorChatId);
             BindHandlers();
             // The menus Telegram shows, from the commands' attributes; in the background, never in the way.
             Dispatch(CommandMenus.SyncAndReportAsync, "CommandMenus");

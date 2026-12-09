@@ -45,6 +45,10 @@ namespace Enforcer5.Tests.Harness
             internal readonly List<string> Texts = new();
             internal int Images;
             internal bool Down;
+            internal bool ImagesDown;
+            internal bool ImageServer = true;
+
+            public bool HasImages => ImageServer;
 
             public string TextModel => "fake-text";
             public string ImageModel => "fake-image";
@@ -61,7 +65,7 @@ namespace Enforcer5.Tests.Harness
 
             public Task<float[][]> EmbedImagesAsync(IReadOnlyList<MlImage> images, CancellationToken cancel)
             {
-                if (Down) throw new System.Net.Http.HttpRequestException("Infinity answered 503: down");
+                if (Down || ImagesDown) throw new System.Net.Http.HttpRequestException("Infinity answered 503: down");
                 Images += images.Count;
                 return Task.FromResult(images.Select(i => Of(Encoding.UTF8.GetString(i.Bytes))).ToArray());
             }
@@ -212,6 +216,51 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             await chat.SettleAsync();
             Assert.AreEqual(3, models.Images);
             AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task WithoutAnImageServer_TextsWork_AndImagesAreNeitherSentNorOffered()
+        {
+            var (chat, models) = await StartAsync();
+            await using var _ = chat;
+            models.ImageServer = false;
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var scam = await chat.SendAsync(member, "Claim the airdrop at my channel right now friends");
+            var poster = await chat.PostAsync(Photo(chat, member, "ad", "poster"));
+            await chat.SendAsync(admin, "/ban scam", replyTo: scam);
+            await chat.SendAsync(admin, "/block", replyTo: poster);
+            await chat.AdvanceAsync(SimilarToBanned.RefreshEvery + TimeSpan.FromMinutes(1));
+
+            var newcomer = chat.Add("Newcomer");
+            await chat.SendAsync(newcomer, "The giveaway is live, tokens for everyone who writes me");
+            await chat.PostAsync(Photo(chat, newcomer, "ad2", "poster edited"));
+
+            var hits = await Hits(chat);
+            Assert.AreEqual(1, hits.Length, string.Join(", ", hits));
+            Assert.AreEqual((newcomer.Id, "text"), (hits[0].User, hits[0].Kind));
+            Assert.AreEqual(0, models.Images, "no image is sent without a server for them");
+            var lang = Methods.GetGroupLanguage(chat.ChatId).Doc;
+            Assert.IsFalse(Commands.GenAiMenu(chat.ChatId, lang).InlineKeyboard.SelectMany(r => r)
+                .Any(b => b.CallbackData == $"aitoggle:{chat.ChatId}:image"), "images not offered");
+            StringAssert.Contains(Embeddings.Describe(), "images off (MlImageServiceUrl not set)");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheImageServerDown_NeverHoldsUpTexts()
+        {
+            var (chat, models) = await StartAsync();
+            await using var _ = chat;
+            models.ImagesDown = true;
+            await chat.PostAsync(Photo(chat, chat.Add("First"), "cat", "a cat"));
+            await chat.SettleAsync();
+            Assert.AreEqual(1, chat.Errors.Count, string.Join("\n", chat.Errors));
+            StringAssert.Contains(chat.Errors.Single(), "image server is left alone");
+
+            await chat.SendAsync(chat.Add("Second"), "Claim the airdrop at my channel right now friends");
+            Assert.AreEqual(1, (await Vectors(chat)).Length, "texts are embedded while the image server is paused");
+            Assert.AreEqual(1, models.Texts.Count);
         }
 
         [TestMethod]

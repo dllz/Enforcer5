@@ -15,6 +15,16 @@ Environment=RedisConnection=
 Environment=RedisPassword=
 # Optional. Empty keeps PostgreSQL features off; both editions share one database.
 Environment=PostgresConnection=
+# Optional. The NSFW models' folder (vit-nsfw-int8.onnx, nudenet-320n.onnx); empty turns the NSFW check off.
+Environment=NsfwModelPath=
+# Optional. Empty looks for ffmpeg on the PATH; without it videos are judged by their preview.
+Environment=FfmpegPath=
+# Optional. The model service (Infinity) for similar_to_banned: texts here (the CPU container, e.g. http://host:7998);
+# empty turns it off. Images only when MlImageServiceUrl is set too (the GPU container); its key is MlServiceKey unless
+# MlImageServiceKey is set. The startup notice in the error chat says what is on.
+Environment=MlServiceUrl=
+Environment=MlServiceKey=
+Environment=MlImageServiceUrl=
 Environment=PaymentProviderToken=
 Environment=ErrorChatId=
 Environment=DisplayTimeZone=Europe/Amsterdam
