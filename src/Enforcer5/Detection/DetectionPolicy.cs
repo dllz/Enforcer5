@@ -257,7 +257,8 @@ namespace Enforcer5.Detection
 
         /// <summary>
         /// What the group does with texts like ones that got someone removed (build step 15; <see cref="SimilarToBanned"/>):
-        /// <see cref="AiModes.Watch"/> unless it chose otherwise (Daniel, 2026-11-05: watching from the start, so data builds up).
+        /// <see cref="AiModes.Watch"/> unless it chose otherwise (Daniel, 2026-11-05: watching from the start, so data builds up),
+        /// <see cref="AiModes.Live"/> once live is allowed (Daniel, 2026-12-09).
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
         internal string TextSimilarity => AiModes.Of(AiText);
@@ -284,8 +285,12 @@ namespace Enforcer5.Detection
         internal const string Live = "live";
         internal static readonly string[] All = { Off, Watch, Live };
 
-        /// <summary>The stored mode, <see cref="Watch"/> when none or not one of these.</summary>
-        internal static string Of(string stored) => stored is Off or Watch or Live ? stored : Watch;
+        /// <summary>
+        /// The stored mode; when none, <see cref="Live"/> where live is allowed (<c>MlLive</c>; Daniel, 2026-12-09: the pilot's
+        /// groups act), else <see cref="Watch"/>.
+        /// </summary>
+        internal static string Of(string stored) =>
+            stored is Off or Watch or Live ? stored : SimilarToBanned.LiveAllowed ? Live : Watch;
 
         /// <summary>The mode after <paramref name="mode"/> in the menu; live only when allowed.</summary>
         internal static string Next(string mode, bool liveAllowed) => Of(mode) switch

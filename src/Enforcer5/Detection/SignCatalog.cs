@@ -73,7 +73,19 @@ namespace Enforcer5.Detection
         // A file an admin banned (step 12): for everyone but admins and approved members, live from day one.
         internal static readonly SignDefinition BannedMedia = Add("banned_media", SignPhase.Inline, 3, "delete", newcomersOnly: false,
             delete: true, liveFromDayOne: true);
-        internal static readonly SignDefinition SimilarToBanned = Add("similar_to_banned", SignPhase.Enriched, 2, "score");
+        // A live match reports on its own, whatever the score; nothing is deleted (Daniel, 2026-12-09).
+        internal static readonly SignDefinition SimilarToBanned = Add("similar_to_banned", SignPhase.Enriched, 2, "report", report: true);
+
+        /// <summary>
+        /// The signs about what a message says, not about who posted it or when: a removal decided on a report (with no message
+        /// of its own) makes the messages these were about references for <see cref="Detection.SimilarToBanned"/>. Timing,
+        /// profile and name signs are left out, so a raider's "hi all" never becomes one (Daniel, 2026-12-09).
+        /// </summary>
+        internal static readonly string[] AboutTheText =
+        {
+            "link_outside", "mention_outside", "forward_channel", "same_as_newcomers", "similar_to_banned", "raid_link",
+            "edit_late", "edit_reported", "filter:invite_link", "filter:phone", "filter:crypto"
+        };
         internal static readonly SignDefinition JoinedDuringRaid = Add("joined_during_raid", SignPhase.Inline, 1, "score");
 
         // Bots brought in by a member who is not an admin (BotGuard): for everyone but admins and approved members,

@@ -23,6 +23,9 @@ namespace Enforcer5.Data
     /// <param name="Ref">For a text the embedding's id, for an image its file's unique id.</param>
     internal sealed record EmbeddingReference(string Kind, long ChatId, bool Global, long? UserId, string Ref, float[] Vector);
 
+    /// <summary>A removed message whose text is still kept (<c>detections.message_text</c>), to embed as a reference once.</summary>
+    internal sealed record SeedText(long ChatId, long UserId, long MessageId, string Text);
+
     /// <summary>What the nightly retention did to the vectors.</summary>
     internal sealed record EmbeddingRetention(int MessagesDeleted, int MessagesAnonymised, int MediaDeleted)
     {
@@ -60,12 +63,38 @@ namespace Enforcer5.Data
         /// are deleted after <paramref name="mediaDays"/>.
         /// </summary>
         Task<EmbeddingRetention> ApplyRetentionAsync(DateTimeOffset now, int defaultDays, int referenceDays, int mediaDays);
+
+        /// <summary>
+        /// The removed messages since <paramref name="since"/> that would be references (as <see cref="ReferencesAsync"/> counts
+        /// them) and whose text is still kept for the reports, without a vector of <paramref name="textModel"/> yet: one each.
+        /// </summary>
+        Task<IReadOnlyList<SeedText>> SeedTextsAsync(string textModel, DateTimeOffset since);
     }
 
     internal sealed class PostgresEmbeddingRepository : IEmbeddingRepository
     {
         /// <summary>The decisions whose message or file is a reference.</summary>
         internal const string RemovingActions = "('ban', 'tempban', 'kick', 'delete')";
+
+        /// <summary>A label that makes what it was about a reference (with <c>@Since</c>); a bot's own only about abuse.</summary>
+        private const string Counts = "l.label = 'bad' AND l.undone_at IS NULL AND l.action IN " + RemovingActions +
+                                      " AND (l.category = 'abuse' OR l.source <> 'auto') AND l.decided_at >= @Since";
+
+        /// <summary>
+        /// The messages a removal was about, as (label, group, message): the one it replied to, or, decided on a report and so
+        /// without a message of its own, those its detections were about by a sign about the text
+        /// (<see cref="Detection.SignCatalog.AboutTheText"/>; Daniel, 2026-12-09: report decisions taught nothing before).
+        /// From the labels, through indexes, never a scan of the detections. Needs <c>@Since</c> and <c>@AboutTheText</c>.
+        /// </summary>
+        private const string RemovedMessages = @"
+SELECT l.label_id, l.group_id, l.message_id, l.category, l.decided_at FROM member_labels l
+WHERE l.message_id IS NOT NULL AND " + Counts + @"
+UNION
+SELECT l.label_id, d.group_id, d.message_id, l.category, l.decided_at FROM member_labels l
+JOIN detections d ON d.label_id = l.label_id
+WHERE l.message_id IS NULL AND d.message_id IS NOT NULL AND d.sign = ANY(@AboutTheText) AND " + Counts;
+
+        private static readonly string[] AboutTheText = Detection.SignCatalog.AboutTheText;
 
         private readonly Func<PostgresDatabase> _database;
 
@@ -147,20 +176,20 @@ VALUES (@Id, @Model, @Kind, CAST(@Vector AS real[])::{schema}.halfvec, @At) ON C
         {
             await using var connection = await Database.OpenConnectionAsync();
             // A bot's own decisions count only about abuse: its flood or length bans say nothing about the words.
-            const string counts = "l.label = 'bad' AND l.undone_at IS NULL AND l.action IN " + RemovingActions +
-                                  " AND (l.category = 'abuse' OR l.source <> 'auto') AND l.decided_at >= @Since";
+            const string counts = Counts;
             var texts = await connection.QueryAsync<ReferenceRow>($@"
+WITH removed AS ({RemovedMessages})
 SELECT chat_id AS ChatId, is_global AS Global, user_id AS UserId, ref AS Ref, vector AS Vector FROM (
     SELECT DISTINCT ON (e.embedding_id) c.telegram_chat_id AS chat_id, coalesce(l.category = 'abuse', false) AS is_global,
            a.telegram_user_id AS user_id, e.embedding_id::text AS ref, e.embedding::real[] AS vector, l.decided_at
-    FROM message_embeddings e
-    JOIN member_labels l ON l.group_id = e.group_id AND l.message_id = e.message_id
+    FROM removed l
+    JOIN message_embeddings e ON e.group_id = l.group_id AND e.message_id = l.message_id
     JOIN groups g ON g.group_id = e.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
     LEFT JOIN telegram_accounts a ON a.account_id = e.account_id
-    WHERE e.model = @TextModel AND {counts}
+    WHERE e.model = @TextModel
     ORDER BY e.embedding_id, coalesce(l.category = 'abuse', false) DESC, l.decided_at DESC) x
 ORDER BY decided_at DESC LIMIT @Limit",
-                new { TextModel = textModel, Since = since.UtcDateTime, Limit = limit });
+                new { TextModel = textModel, Since = since.UtcDateTime, Limit = limit, AboutTheText });
             var images = await connection.QueryAsync<ReferenceRow>($@"
 SELECT chat_id AS ChatId, is_global AS Global, NULL::bigint AS UserId, ref AS Ref, vector AS Vector FROM ((
     SELECT DISTINCT ON (v.media_unique_id, c.telegram_chat_id) c.telegram_chat_id AS chat_id, coalesce(l.category = 'abuse', false) AS is_global,
@@ -193,8 +222,12 @@ SELECT g.group_id, @Now - make_interval(days => COALESCE(
     CASE WHEN (p.settings ->> 'retention_days') ~ '^[0-9]+$' THEN (p.settings ->> 'retention_days')::int END, @Default)) AS cut
 FROM groups g LEFT JOIN detection_policies p ON p.group_id = g.group_id AND p.check_key = 'engine'",
                 new { Now = now.UtcDateTime, Default = defaultDays }, transaction));
-            const string referenced = "EXISTS (SELECT 1 FROM member_labels l WHERE l.group_id = e.group_id AND l.message_id = e.message_id " +
-                                      "AND l.label = 'bad' AND l.undone_at IS NULL AND l.action IN " + RemovingActions + ")";
+            // The messages any removal was about, whenever (as the references count them, the bot's own included).
+            await connection.ExecuteAsync(new CommandDefinition($@"
+CREATE TEMP TABLE removed_messages ON COMMIT DROP AS
+SELECT DISTINCT group_id, message_id FROM ({RemovedMessages.Replace(" AND (l.category = 'abuse' OR l.source <> 'auto')", "")}) r",
+                new { Since = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), AboutTheText }, transaction));
+            const string referenced = "EXISTS (SELECT 1 FROM removed_messages r WHERE r.group_id = e.group_id AND r.message_id = e.message_id)";
             var deleted = await connection.ExecuteAsync(new CommandDefinition($@"
 DELETE FROM message_embeddings e USING kept_vectors k
 WHERE e.group_id = k.group_id AND e.embedded_at < k.cut AND (NOT {referenced} OR e.embedded_at < @ReferenceCut)",
@@ -210,6 +243,22 @@ DELETE FROM media_vectors v WHERE v.embedded_at < @Cut
                 new { Cut = (now - TimeSpan.FromDays(mediaDays)).UtcDateTime }, transaction));
             await transaction.CommitAsync();
             return new EmbeddingRetention(deleted, anonymised, media);
+        }
+
+        public async Task<IReadOnlyList<SeedText>> SeedTextsAsync(string textModel, DateTimeOffset since)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            return (await connection.QueryAsync<SeedText>($@"
+WITH removed AS ({RemovedMessages})
+SELECT DISTINCT ON (r.group_id, r.message_id) c.telegram_chat_id AS ChatId, a.telegram_user_id AS UserId, r.message_id AS MessageId,
+       d.message_text AS Text
+FROM removed r
+JOIN detections d ON d.group_id = r.group_id AND d.message_id = r.message_id AND d.message_text IS NOT NULL
+JOIN telegram_accounts a ON a.account_id = d.account_id
+JOIN groups g ON g.group_id = r.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
+WHERE NOT EXISTS (SELECT 1 FROM message_embeddings e WHERE e.group_id = r.group_id AND e.message_id = r.message_id AND e.model = @TextModel)
+ORDER BY r.group_id, r.message_id, d.detection_id",
+                new { TextModel = textModel, Since = since.UtcDateTime, AboutTheText })).ToList();
         }
     }
 }

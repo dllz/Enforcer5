@@ -305,6 +305,7 @@ namespace Enforcer5.Detection
         private static IReadOnlyList<EmbeddingReference> _images = Array.Empty<EmbeddingReference>();
         private static DateTime _freshUntil;
         private static Task _loading;
+        private static bool _seeded;
 
         /// <summary>The text references in memory, for /simtest.</summary>
         internal static IReadOnlyList<EmbeddingReference> TextReferences
@@ -342,6 +343,11 @@ namespace Enforcer5.Detection
                 var client = Embeddings.Client;
                 if (client != null && await Embeddings.StorageAsync())
                 {
+                    if (!_seeded)
+                    {
+                        _seeded = true;
+                        await SeedAsync(client);
+                    }
                     var all = await Repositories.Embeddings.ReferencesAsync(client.TextModel, client.ImageModel,
                         new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero) - TimeSpan.FromDays(ReferenceDays), MaxReferences);
                     lock (Lock)
@@ -365,6 +371,35 @@ namespace Enforcer5.Detection
             }
         }
 
+        /// <summary>
+        /// Once per start, before the first read of the references: the removed messages whose text is still kept for the reports
+        /// (<c>detections.message_text</c>) but that have no vector yet are embedded as references (Daniel, 2026-12-09: the
+        /// service was never switched on until then, so a month of removals had taught it nothing). Only the vector is added; the
+        /// text was kept anyway. Later starts find nothing new or only what the service missed.
+        /// </summary>
+        private static async Task SeedAsync(IMlClient client)
+        {
+            try
+            {
+                var now = new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero);
+                var texts = await Repositories.Embeddings.SeedTextsAsync(client.TextModel, now - TimeSpan.FromDays(ReferenceDays));
+                var embedded = 0;
+                foreach (var seed in texts)
+                {
+                    if (MessageFingerprint.Normalize(seed.Text).Length < MinLetters) continue;
+                    if (await Embeddings.AwaitAsync(Embeddings.TextAsync(seed.Text)) is not { } vector) continue;
+                    await Repositories.Embeddings.SaveMessageAsync(new MessageEmbeddingRow(seed.ChatId, seed.UserId, seed.MessageId,
+                        client.TextModel, "decision", vector, now));
+                    embedded++;
+                }
+                if (texts.Count > 0) LogHelper.Info($"similar_to_banned: {embedded} of {texts.Count} removed messages with kept text embedded.");
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, "Embedding the removed messages whose text is kept");
+            }
+        }
+
         /// <summary>The next comparison reads the references again (tests, and /simtest after a decision).</summary>
         internal static void Reload()
         {
@@ -379,6 +414,7 @@ namespace Enforcer5.Detection
                 _images = Array.Empty<EmbeddingReference>();
                 _freshUntil = default;
                 _loading = null;
+                _seeded = false;
                 _liveAllowed = null;
                 RefreshEvery = TimeSpan.FromMinutes(10);
             }

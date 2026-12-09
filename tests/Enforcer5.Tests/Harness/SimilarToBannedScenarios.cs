@@ -218,6 +218,88 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             AssertNoErrors(chat);
         }
 
+        private static Message WithLink(HarnessChat chat, HarnessUser from, string text)
+        {
+            var message = chat.Text(from, text);
+            var at = text.IndexOf("https://", StringComparison.Ordinal);
+            message.Entities = new[] { new MessageEntity { Type = Telegram.Bot.Types.Enums.MessageEntityType.Url, Offset = at, Length = text.IndexOf(' ', at) - at } };
+            return message;
+        }
+
+        private static Message[] ReportsTo(HarnessChat chat, long to) =>
+            chat.Telegram.SentMessages.Where(m => m.Chat.Id == to && m.Text?.StartsWith("🛡") == true).ToArray();
+
+        private static Task SetEngine(HarnessChat chat, int reportAt) =>
+            chat.ChangeSettingsAsync(p => p with
+            {
+                Engine = p.Engine with { ObserveUntil = chat.Clock.GetUtcNow().AddMinutes(-1), ReportAt = reportAt }
+            });
+
+        [TestMethod]
+        public async Task ABan_FromADetectionReport_TeachesIt_AndOnceLiveIsAllowed_AMatchReportsOnItsOwn_WithoutDeleting()
+        {
+            // Daniel, 2026-12-09: a ban pressed on a report has no message of its own, so it taught nothing; and live means a report.
+            var (chat, _) = await StartAsync();
+            await using var __ = chat;
+            SimilarToBanned.LiveAllowed = true;
+            Assert.AreEqual(AiModes.Live, DetectionSettings.For(chat.ChatId).Engine.TextSimilarity, "live by default once allowed");
+            await SetEngine(chat, reportAt: 2);
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var spammer = chat.Add("Spammer");
+            await chat.PostAsync(WithLink(chat, spammer, "Claim the airdrop at https://shop.example right now friends"));
+            var report = ReportsTo(chat, admin.Id).Single();
+            await chat.PressDataAsync(admin, report, report.ReplyMarkup.InlineKeyboard.SelectMany(r => r)
+                .Single(b => b.CallbackData?.EndsWith(":ban") == true).CallbackData);
+            await using (var connection = await chat.Database.OpenConnectionAsync())
+                Assert.IsNull(await connection.QuerySingleAsync<long?>("SELECT message_id FROM member_labels WHERE label = 'bad'"),
+                    "a report's ban has no message of its own");
+
+            await SetEngine(chat, reportAt: 10); // so only the sign itself can report
+            await chat.AdvanceAsync(SimilarToBanned.RefreshEvery + TimeSpan.FromMinutes(1));
+            var newcomer = chat.Add("Newcomer");
+            var reworded = await chat.SendAsync(newcomer, "The giveaway is live, tokens for everyone who writes me");
+
+            var hits = await Hits(chat);
+            Assert.AreEqual(1, hits.Length, string.Join(", ", hits));
+            Assert.AreEqual((newcomer.Id, "live", "text"), (hits[0].User, hits[0].Mode, hits[0].Kind));
+            Assert.AreEqual(1, SimilarToBanned.Counts.Texts, "the reported message is a reference");
+            Assert.AreEqual(2, ReportsTo(chat, admin.Id).Length, "reported on its own, below the group's report level");
+            Assert.IsFalse(chat.Telegram.WasDeleted(chat.ChatId, reworded.MessageId), "never deleted");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task RemovedMessages_WhoseTextIsKept_AreEmbeddedOnce_WhenTheServiceComesOn()
+        {
+            // Daniel, 2026-12-09: the service was off for a month; what was removed meanwhile teaches it once it is on.
+            var (chat, models) = await StartAsync();
+            await using var __ = chat;
+            Embeddings.Client = null;
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var spammer = chat.Add("Spammer");
+            var spam = await chat.PostAsync(WithLink(chat, spammer, "Claim the airdrop at https://shop.example right now friends"));
+            await chat.SendAsync(admin, "/ban spam", replyTo: spam);
+            await chat.SettleAsync();
+            await DetectionRecorder.FlushAsync();
+            Assert.AreEqual(0, (await Vectors(chat)).Length, "off: nothing embedded");
+
+            Embeddings.Client = models;
+            SimilarToBanned.Reload();
+            var newcomer = chat.Add("Newcomer");
+            await chat.SendAsync(newcomer, "The giveaway is live, tokens for everyone who writes me");
+
+            var hits = await Hits(chat);
+            Assert.AreEqual(1, hits.Length, string.Join(", ", hits));
+            Assert.AreEqual((newcomer.Id, "trial"), (hits[0].User, hits[0].Mode));
+            CollectionAssert.Contains(await Vectors(chat), $"{spammer.Id}:decision:fake-text:5");
+            var sent = models.Texts.Count;
+
+            SimilarToBanned.ResetForTests(); // a restart: nothing new to embed
+            await SimilarToBanned.EnsureLoadedAsync();
+            Assert.AreEqual(sent, models.Texts.Count, "embedded once");
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public async Task WithoutAnImageServer_TextsWork_AndImagesAreNeitherSentNorOffered()
         {
