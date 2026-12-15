@@ -129,6 +129,10 @@ namespace Enforcer5.Data
         internal static PostgresGroupConfigRepository GroupConfigTable { get; set; } =
             new(() => Storage.PostgresStorage.Database, Enforcer5.Helpers.BanHistory.Edition);
 
+        // PostgreSQL. Where this edition hid a group's / menu (Helpers/GroupCommandMenus).
+        internal static PostgresCommandMenuRepository CommandMenus { get; set; } =
+            new(() => Storage.PostgresStorage.Database, Enforcer5.Helpers.BanHistory.Edition);
+
         // Redis. Why a member is banned, for /status.
         internal static IBanListRepository BanList { get; set; } = new RedisBanListRepository(() => Redis.db);
 

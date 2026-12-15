@@ -2824,4 +2824,10 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="botLeavingMuted">
     <value>👋 Ich habe {0} verlassen: Ich kann dort keine Nachrichten senden und bin kein Admin, also kann ich nichts für die Gruppe tun. Wenn du mich zurück willst, füge mich wieder hinzu und mach mich zum Admin.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Befehlsmenü</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ zeigt die Befehle von Enforcer im /-Menü der Gruppe, 🚫 blendet sie dort für Mitglieder und Admins aus. Eingetippte Befehle funktionieren weiterhin.</value>
+  </string>
 </strings>

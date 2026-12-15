@@ -33,7 +33,12 @@ namespace Enforcer5.Data
         AboutPrivate,
         ModlistPrivate,
         ExtraPrivate,
-        HelpPrivate
+        HelpPrivate,
+        /// <summary>
+        /// Enforcer's commands show in the group's / menu (Daniel, 2026-12-15). Off: each edition gives the group an
+        /// empty menu (Helpers/CommandMenus). New, so not in the old hash: on for every group.
+        /// </summary>
+        CommandMenu
     }
 
     /// <summary>
@@ -117,7 +122,8 @@ namespace Enforcer5.Data
             [ConfigFlag.AboutPrivate] = true,
             [ConfigFlag.ModlistPrivate] = true,
             [ConfigFlag.ExtraPrivate] = true,
-            [ConfigFlag.HelpPrivate] = true
+            [ConfigFlag.HelpPrivate] = true,
+            [ConfigFlag.CommandMenu] = true
         }.ToImmutableDictionary();
 
         internal static readonly GroupConfig NewGroup = new();

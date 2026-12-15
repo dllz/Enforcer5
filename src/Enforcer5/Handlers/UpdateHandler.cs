@@ -81,6 +81,10 @@ namespace Enforcer5.Handlers
                         // Removed, muted, or let post again (Helpers/BotRights).
                         BotRights.OnMyChatMember(update.MyChatMember);
                         AdminDirectory.Forget(changed.Id);
+                        // Added to the group (again): its / menu is hidden there if the group turned it off.
+                        if (update.MyChatMember.OldChatMember is ChatMemberLeft or ChatMemberBanned &&
+                            update.MyChatMember.NewChatMember is not (ChatMemberLeft or ChatMemberBanned))
+                            GroupCommandMenus.Added(changed.Id);
                         if (update.MyChatMember.NewChatMember is ChatMemberAdministrator { CanRestrictMembers: true })
                             Enforcement.EnforcementQueue.RightsChanged(changed.Id);
                     }

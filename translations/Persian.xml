@@ -2771,4 +2771,10 @@ exaple: /{0}
   <string key="botLeavingMuted">
     <value>👋 من {0} را ترک کردم: آنجا نمی‌توانم پیام بفرستم و ادمین هم نیستم، پس هیچ کاری برای گروه از دستم برنمی‌آید. اگر می‌خواهید برگردم، دوباره مرا اضافه کنید و ادمین کنید.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>منوی دستورها</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ دستورهای Enforcer را در منوی / گروه نشان می‌دهد، 🚫 آن‌ها را آنجا برای اعضا و مدیران پنهان می‌کند. دستورهایی که تایپ شوند همچنان کار می‌کنند.</value>
+  </string>
 </strings>

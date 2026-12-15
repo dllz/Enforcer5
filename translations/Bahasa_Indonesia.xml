@@ -3004,4 +3004,10 @@
   <string key="botLeavingMuted">
     <value>👋 Saya telah keluar dari {0}: saya tidak bisa mengirim pesan di sana dan saya bukan admin, jadi saya tidak bisa melakukan apa pun untuk grup itu. Jika Anda ingin saya kembali, tambahkan saya lagi dan jadikan saya admin.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Menu perintah</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ menampilkan perintah Enforcer di menu / grup, 🚫 menyembunyikannya di sana untuk anggota dan admin. Perintah yang diketik tetap berfungsi.</value>
+  </string>
 </strings>

@@ -204,6 +204,16 @@ namespace Enforcer5.Storage
                 entity.HasIndex(x => x.LabelId, "detections_label_idx").HasFilter("label_id IS NOT NULL");
             });
 
+            modelBuilder.Entity<GroupCommandMenuEntity>(entity =>
+            {
+                entity.ToTable("group_command_menus", table =>
+                    table.HasCheckConstraint("group_command_menus_edition_check", "edition IN ('normal', 'premium')"));
+                entity.HasKey(x => new { x.GroupId, x.Edition });
+                entity.Property(x => x.Edition).IsRequired();
+                entity.Property(x => x.HiddenAt).HasDefaultValueSql("now()");
+                entity.HasOne<GroupEntity>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<ReportAdminOptOutEntity>(entity =>
             {
                 entity.ToTable("report_admin_optouts");
@@ -368,6 +378,9 @@ namespace Enforcer5.Storage
                 entity.Property(x => x.ModlistPrivateOnly).HasDefaultValue(true);
                 entity.Property(x => x.ExtraPrivateOnly).HasDefaultValue(true);
                 entity.Property(x => x.HelpPrivateOnly).HasDefaultValue(true);
+                entity.Property(x => x.CommandMenuEnabled).HasDefaultValue(true);
+                // The few groups that turned their / menu off, read every few minutes (Helpers/GroupCommandMenus).
+                entity.HasIndex(x => x.GroupId, "group_settings_command_menu_off_idx").HasFilter("NOT command_menu_enabled");
                 entity.Property(x => x.WelcomeType).IsRequired().HasDefaultValue("composed");
                 entity.Property(x => x.WelcomeContent).HasDefaultValue("no");
                 entity.Property(x => x.ConfigVersion).HasDefaultValue(1L);

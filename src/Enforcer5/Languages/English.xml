@@ -3993,4 +3993,10 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="hcommandnsfwemoji">
     <value>Devs only. /{0} pack: whether a custom emoji pack is known NSFW in every group. /{0} pack mark marks it; /{0} pack clear clears it, so no group bans it for being NSFW again.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Command menu</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ shows Enforcer's commands in the group's / menu, 🚫 hides them there for members and admins. Typed commands still work.</value>
+  </string>
 </strings>

@@ -2760,4 +2760,10 @@
   <string key="botLeavingMuted">
     <value>👋 {0} grubundan ayrıldım: orada mesaj gönderemiyorum ve yönetici değilim, bu yüzden grup için hiçbir şey yapamıyorum. Beni geri istiyorsanız, tekrar ekleyin ve yönetici yapın.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Komut menüsü</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ Enforcer'ın komutlarını grubun / menüsünde gösterir, 🚫 orada üyelerden ve yöneticilerden gizler. Yazılan komutlar çalışmaya devam eder.</value>
+  </string>
 </strings>

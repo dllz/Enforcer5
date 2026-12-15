@@ -3795,4 +3795,10 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="botLeavingMuted">
     <value>👋 He salido de {0}: no puedo enviar mensajes allí y no soy admin, así que no puedo hacer nada por el grupo. Si quieres que vuelva, añádeme de nuevo y hazme admin.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Menú de comandos</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ muestra los comandos de Enforcer en el menú / del grupo, 🚫 los oculta ahí para miembros y admins. Los comandos escritos siguen funcionando.</value>
+  </string>
 </strings>

@@ -2354,4 +2354,10 @@ UPDATE LOG
   <string key="botLeavingMuted">
     <value>👋 我已經離開咗 {0}：我喺嗰度發唔到訊息，又唔係管理員，所以咩都幫唔到個群組。如果想我返嚟，請再加我入群並將我設為管理員。</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>指令選單</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ 喺群組嘅 / 選單顯示 Enforcer 嘅指令，🚫 對成員同管理員都收埋佢哋。自己打指令仍然用得。</value>
+  </string>
 </strings>

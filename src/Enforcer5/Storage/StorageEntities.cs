@@ -366,6 +366,8 @@ namespace Enforcer5.Storage
         public bool ModlistPrivateOnly { get; set; }
         public bool ExtraPrivateOnly { get; set; }
         public bool HelpPrivateOnly { get; set; }
+        /// <summary>Enforcer's commands show in the group's / menu (Daniel, 2026-12-15); off gives the group an empty one.</summary>
+        public bool CommandMenuEnabled { get; set; }
         public long? LogChatId { get; set; }
         public string WelcomeType { get; set; }
         public string WelcomeContent { get; set; }
@@ -447,6 +449,18 @@ namespace Enforcer5.Storage
 
         /// <summary>An admin's own rule: abuse (marked with /filter spam) or group, the default (step 7c).</summary>
         public string Category { get; set; }
+    }
+
+    /// <summary>
+    /// A group in which this edition's bot gave its / menu an empty list, because the group turned the menu off
+    /// (<c>group_settings.command_menu_enabled</c>; Helpers/CommandMenus). Telegram keeps a chat's menu until it is
+    /// removed, so the row says which edition has to remove it when the group turns it back on.
+    /// </summary>
+    internal sealed class GroupCommandMenuEntity
+    {
+        public long GroupId { get; set; }
+        public string Edition { get; set; }
+        public DateTimeOffset HiddenAt { get; set; }
     }
 
     /// <summary>

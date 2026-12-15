@@ -34,7 +34,8 @@ namespace Enforcer5.Data
             (ConfigFlag.Welcome, "welcome_enabled"), (ConfigFlag.DeleteLastWelcome, "delete_last_welcome"),
             (ConfigFlag.Reports, "reports_enabled"), (ConfigFlag.RulesPrivate, "rules_private_only"),
             (ConfigFlag.AboutPrivate, "about_private_only"), (ConfigFlag.ModlistPrivate, "modlist_private_only"),
-            (ConfigFlag.ExtraPrivate, "extra_private_only"), (ConfigFlag.HelpPrivate, "help_private_only")
+            (ConfigFlag.ExtraPrivate, "extra_private_only"), (ConfigFlag.HelpPrivate, "help_private_only"),
+            (ConfigFlag.CommandMenu, "command_menu_enabled")
         };
 
         private static string Column(ConfigFlag flag) => FlagColumns.Single(f => f.Flag == flag).Column;
@@ -84,7 +85,8 @@ SELECT trigger AS Trigger, content AS Content, media_type AS MediaType, file_id 
                 [ConfigFlag.Welcome] = row.Welcome, [ConfigFlag.DeleteLastWelcome] = row.DeleteLastWelcome,
                 [ConfigFlag.Reports] = row.Reports, [ConfigFlag.RulesPrivate] = row.RulesPrivate,
                 [ConfigFlag.AboutPrivate] = row.AboutPrivate, [ConfigFlag.ModlistPrivate] = row.ModlistPrivate,
-                [ConfigFlag.ExtraPrivate] = row.ExtraPrivate, [ConfigFlag.HelpPrivate] = row.HelpPrivate
+                [ConfigFlag.ExtraPrivate] = row.ExtraPrivate, [ConfigFlag.HelpPrivate] = row.HelpPrivate,
+                [ConfigFlag.CommandMenu] = row.CommandMenu
             };
             var texts = new Dictionary<ContentKind, string>();
             foreach (var (type, text) in content)
@@ -245,6 +247,7 @@ WHERE group_id = @GroupId",
             public bool ModlistPrivate { get; set; }
             public bool ExtraPrivate { get; set; }
             public bool HelpPrivate { get; set; }
+            public bool CommandMenu { get; set; }
             public long? LogChat { get; set; }
             public string WelcomeType { get; set; }
             public string WelcomeContent { get; set; }

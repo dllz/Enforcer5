@@ -2763,4 +2763,10 @@
   <string key="botLeavingMuted">
     <value>👋 Saí de {0}: não consigo enviar mensagens lá e não sou admin, então não posso fazer nada pelo grupo. Se quiser que eu volte, me adicione de novo e me torne admin.</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>Menu de comandos</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ mostra os comandos do Enforcer no menu / do grupo, 🚫 esconde-os lá para membros e admins. Os comandos digitados continuam funcionando.</value>
+  </string>
 </strings>

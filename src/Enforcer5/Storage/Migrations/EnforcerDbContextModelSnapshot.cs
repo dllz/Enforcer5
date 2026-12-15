@@ -1145,6 +1145,30 @@ namespace Enforcer5.Storage.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Enforcer5.Storage.GroupCommandMenuEntity", b =>
+                {
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("Edition")
+                        .HasColumnType("text")
+                        .HasColumnName("edition");
+
+                    b.Property<DateTimeOffset>("HiddenAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("GroupId", "Edition");
+
+                    b.ToTable("group_command_menus", null, t =>
+                        {
+                            t.HasCheckConstraint("group_command_menus_edition_check", "edition IN ('normal', 'premium')");
+                        });
+                });
+
             modelBuilder.Entity("Enforcer5.Storage.GroupContentItemEntity", b =>
                 {
                     b.Property<long>("GroupId")
@@ -1644,6 +1668,12 @@ namespace Enforcer5.Storage.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("about_private_only");
 
+                    b.Property<bool>("CommandMenuEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("command_menu_enabled");
+
                     b.Property<DateTimeOffset?>("ConfigImportedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("config_imported_at");
@@ -1778,6 +1808,9 @@ namespace Enforcer5.Storage.Migrations
                     b.HasKey("GroupId");
 
                     b.HasIndex("LogChatId");
+
+                    b.HasIndex(new[] { "GroupId" }, "group_settings_command_menu_off_idx")
+                        .HasFilter("NOT command_menu_enabled");
 
                     b.ToTable("group_settings", null, t =>
                         {
@@ -3772,6 +3805,15 @@ namespace Enforcer5.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("SetByAccountId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Enforcer5.Storage.GroupCommandMenuEntity", b =>
+                {
+                    b.HasOne("Enforcer5.Storage.GroupEntity", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Enforcer5.Storage.GroupContentItemEntity", b =>

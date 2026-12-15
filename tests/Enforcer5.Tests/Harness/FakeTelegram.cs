@@ -356,9 +356,13 @@ namespace Enforcer5.Tests.Harness
         private BotCommand[] GetCommands(BotCommandScope scope, string languageCode) =>
             _commandMenus.TryGetValue(MenuKey(scope, languageCode), out var commands) ? commands : Array.Empty<BotCommand>();
 
+        // null removes the menu (deleteMyCommands). An empty list is a menu of its own, as Telegram has it: the chat shows
+        // nothing rather than the wider menu (tried on a test bot, 2026-12-15).
         private bool SetCommands(BotCommandScope scope, string languageCode, BotCommand[] commands)
         {
-            if (commands == null || commands.Length == 0) _commandMenus.TryRemove(MenuKey(scope, languageCode), out _);
+            if (scope is BotCommandScopeChat { ChatId.Identifier: { } chat } && chat < 0 && _botRemoved.ContainsKey(chat))
+                throw new ApiRequestException("Bad Request: chat not found", 400);
+            if (commands == null) _commandMenus.TryRemove(MenuKey(scope, languageCode), out _);
             else _commandMenus[MenuKey(scope, languageCode)] = commands;
             return true;
         }

@@ -2489,4 +2489,10 @@ Example:
   <string key="botLeavingMuted">
     <value>👋 我已离开 {0}：我无法在那里发送消息，也不是管理员，所以无法为群组做任何事。如果想让我回来，请重新添加我并设为管理员。</value>
   </string>
+  <string key="CommandMenuButton">
+    <value>命令菜单</value>
+  </string>
+  <string key="menuInfo_CommandMenu">
+    <value>✅ 在群组的 / 菜单中显示 Enforcer 的命令，🚫 对成员和管理员都隐藏。手动输入的命令仍然有效。</value>
+  </string>
 </strings>
