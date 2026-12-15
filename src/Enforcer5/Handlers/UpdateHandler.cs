@@ -45,7 +45,7 @@ namespace Enforcer5.Handlers
                     var edited = update.EditedMessage;
                     if (edited?.From == null || edited.Chat.Type is not (ChatType.Group or ChatType.Supergroup)) return;
                     if (Detection.AdminChats.IsAdminChat(edited.Chat.Id)) return; // nothing is checked in an admin chat
-                    if (BotRights.IsAdmin(edited.Chat.Id) == false) return; // extra-only: nothing is moderated
+                    if (await BotRights.IsAdminAsync(edited.Chat.Id) == false) return; // extra-only: nothing is moderated
                     if (!BotSenderFilter.Accept(edited))
                     {
                         // Another bot's post edited: checked like a member's when its posts are (Detection/BotGuard).
@@ -204,8 +204,9 @@ namespace Enforcer5.Handlers
                     // Not an admin here, but may post: extra-only mode (Daniel, 2026-11-06). Nothing is moderated or
                     // detected (it could not act on it); members' commands, extras and welcomes still work; an admin
                     // command is answered botNotAdmin at most every 3 hours (ExecuteTextCommands). Muted as well, it
-                    // leaves (Helpers/MutedGroups).
-                    var extraOnly = ctx.IsGroup && BotRights.IsAdmin(update.Message.Chat.Id) == false;
+                    // leaves (Helpers/MutedGroups). Not known yet (after a restart, or an hour of quiet): it waits for
+                    // the admin list rather than taking itself for an admin (Daniel, 2026-12-15).
+                    var extraOnly = ctx.IsGroup && await BotRights.IsAdminAsync(update.Message.Chat.Id) == false;
 
                     // Joins and leaves first, so raid detection counts this join before anything acts on it.
                     if (ctx.IsGroup && (update.Message.NewChatMembers?.Length > 0 || update.Message.LeftChatMember != null))
@@ -325,7 +326,7 @@ namespace Enforcer5.Handlers
                         case MessageType.NewChatMembers:
                             if (update.Message.NewChatMembers != null && update.Message.NewChatMembers.Length > 0)
                             {
-                                Bot.DispatchAction(() => HandleNewChatMembers(ctx), "HandleNewChatMembers");
+                                Bot.DispatchAction(() => HandleNewChatMembers(ctx, extraOnly), "HandleNewChatMembers");
                             }
                             break;
                         case MessageType.Game:
@@ -601,7 +602,7 @@ namespace Enforcer5.Handlers
 #endif
 
         /// <summary>Join handling. Blocking throughout, so it runs on the bounded action pool.</summary>
-        private static void HandleNewChatMembers(MessageContext ctx)
+        private static void HandleNewChatMembers(MessageContext ctx, bool extraOnly)
         {
             var update = ctx.Update;
             try
@@ -611,8 +612,7 @@ namespace Enforcer5.Handlers
                 Log(update, "chatMember");
                 var chatId = update.Message.Chat.Id;
                 var joiners = update.Message.NewChatMembers ?? Array.Empty<User>();
-                // Extra-only (not an admin here): the welcome, nothing that would act on the newcomers.
-                var extraOnly = BotRights.IsAdmin(chatId) == false;
+                // Extra-only (not an admin here, as HandleUpdate found): the welcome, nothing that would act on the newcomers.
                 foreach (var joiner in joiners) ForgetTempban(chatId, joiner.Id);
                 if (!extraOnly)
                 {

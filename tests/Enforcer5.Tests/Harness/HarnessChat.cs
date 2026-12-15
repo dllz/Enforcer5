@@ -218,6 +218,7 @@ namespace Enforcer5.Tests.Harness
             _world.QueueStop.Cancel();
             Enforcer5.Enforcement.EnforcementQueue.CrashForTests();
             BotRights.ResetForTests();
+            AdminDirectory.ResetForTests(); // the admin lists are in memory only
             Enforcer5.Actions.Batches.ResetForTests();
             LogQueue.ResetForTests();
             Enforcer5.Raids.RaidGuard.ResetForTests();

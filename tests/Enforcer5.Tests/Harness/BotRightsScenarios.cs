@@ -123,6 +123,31 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task NotAnAdmin_NotKnownYet_TheFirstMessageIsExtraOnlyToo()
+        {
+            // A plain member with no member update since the start: after a restart and after an hour of quiet it must
+            // ask before acting, not take itself for an admin on the first message (Daniel, 2026-12-15).
+            await using var chat = await HarnessChat.StartAsync();
+            var owner = chat.Add("Owner", MemberState.Creator);
+            var spammer = chat.Add("Spammer");
+            chat.Telegram.SetBotMember(chat.ChatId);
+            var notAdmin = Methods.GetLocaleString(Methods.GetGroupLanguage(chat.ChatId).Doc, "botNotAdmin");
+
+            var spam = await chat.SendAsync(spammer, "spam");
+            await chat.CrashAndRestartAsync();
+            await chat.SendAsync(owner, "/ban", replyTo: spam);
+            Assert.AreEqual(1, chat.Telegram.SentMessages.Count(m => m.Chat.Id == chat.ChatId && m.Text == notAdmin), "after a restart");
+
+            await chat.AdvanceAsync(MutedGroups.NotAdminEvery + TimeSpan.FromHours(1));
+            await chat.SendAsync(owner, "/ban", replyTo: spam);
+            Assert.AreEqual(2, chat.Telegram.SentMessages.Count(m => m.Chat.Id == chat.ChatId && m.Text == notAdmin), "after a quiet spell");
+
+            Assert.IsFalse(chat.Telegram.Calls.Any(c => c.Method is "banChatMember" or "restrictChatMember" or "deleteMessage"),
+                "nothing is tried that needs an admin");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task AReplyToADeletedMessage_GoesOutWithoutTheReply()
         {
             await using var chat = await HarnessChat.StartAsync();

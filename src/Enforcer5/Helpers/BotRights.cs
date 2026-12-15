@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Threading.Tasks;
 using Telegram.Bot.Exceptions;
 using Telegram.Bot.Requests.Abstractions;
 using Telegram.Bot.Types;
@@ -108,6 +109,21 @@ namespace Enforcer5.Helpers
                 return null;
             }
             return admins.Any(a => a.User.Id == Bot.Me?.Id);
+        }
+
+        /// <summary>
+        /// <see cref="IsAdmin"/>, but when it does not know, it waits for the group's admin list instead of guessing. Null
+        /// only when Telegram does not answer: callers then act as if it were an admin, so a real admin bot never stops
+        /// enforcing. Before 2026-12-15 the message path took "unknown" as admin, and it is unknown after every restart
+        /// and after an hour without messages (<see cref="AdminDirectory.Prune"/>): in a quiet group a bot that was only
+        /// a member moderated and ran admin commands on the first message, extra-only only from the next (Daniel).
+        /// </summary>
+        internal static async Task<bool?> IsAdminAsync(long chatId)
+        {
+            if (chatId >= 0) return null;
+            if (States.TryGetValue(chatId, out var s) && s.IsAdmin is { } known) return known;
+            var admins = AdminDirectory.Known(chatId) ?? await AdminDirectory.GetAsync(chatId);
+            return admins?.Any(a => a.User.Id == Bot.Me?.Id);
         }
 
         /// <summary>The bot's own member update in <paramref name="update"/>'s chat.</summary>
