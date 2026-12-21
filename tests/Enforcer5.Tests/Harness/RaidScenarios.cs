@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Enforcer5.Raids;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Telegram.Bot.Requests;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace Enforcer5.Tests.Harness
 {
@@ -74,6 +75,11 @@ namespace Enforcer5.Tests.Harness
             StringAssert.Contains(alert.Text, $"tg://user?id={admin.Id}", "the admins are tagged");
             Assert.IsTrue(raiders.All(r => chat.Telegram.GetMember(chat.ChatId, r.Id) == MemberState.Member), "nothing done before they decide");
             Assert.IsFalse(Locked(chat));
+            var styles = alert.ReplyMarkup.InlineKeyboard.SelectMany(r => r).ToDictionary(b => b.CallbackData.Split(':')[2], b => b.Style);
+            Assert.AreEqual(KeyboardButtonStyle.Primary, styles["lock"]);
+            Assert.AreEqual(KeyboardButtonStyle.Danger, styles["ban"]);
+            Assert.IsNull(styles["mute"]);
+            Assert.IsNull(styles["ignore"]);
 
             await chat.PressAsync(admin, alert, $"raid:{chat.ChatId}:lock");
             await chat.AdvanceAsync(TimeSpan.FromSeconds(30));

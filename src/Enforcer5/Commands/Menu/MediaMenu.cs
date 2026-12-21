@@ -26,19 +26,19 @@ namespace Enforcer5
             foreach (var type in types)
             {
                 menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, $"{type}Button"), chatId, "mediaType", type));
-                menu.Buttons.Add(new InlineButton(media.IsBlocked(type) ? "❌" : "✅", $"media{type}:{chatId}"));
+                menu.Buttons.Add(new InlineButton(media.IsBlocked(type) ? "❌" : "✅", $"media{type}:{chatId}") { Style = ButtonStyles.On(!media.IsBlocked(type)) });
             }
             var warnTitle = new Menu(1);
             switch (media.Action)
             {
                 case "kick":
-                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⚡️ | {Methods.GetLocaleString(lang, "kick")}"), $"mediaaction:{chatId}"));
+                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⚡️ | {Methods.GetLocaleString(lang, "kick")}"), $"mediaaction:{chatId}") { Style = ButtonStyles.Action("kick") });
                     break;
                 case "ban":
-                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⛔ | {Methods.GetLocaleString(lang, "ban")}"), $"mediaaction:{chatId}"));
+                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⛔ | {Methods.GetLocaleString(lang, "ban")}"), $"mediaaction:{chatId}") { Style = ButtonStyles.Action("ban") });
                     break;
                 case "tempban":
-                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⏳ | {Methods.GetLocaleString(lang, "tempban")}"), $"mediaaction:{chatId}"));
+                    warnTitle.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "WarnsButton", $"⏳ | {Methods.GetLocaleString(lang, "tempban")}"), $"mediaaction:{chatId}") { Style = ButtonStyles.Action("tempban") });
                     break;
             }
             var editWarn = new Menu(3);

@@ -357,19 +357,19 @@ namespace Enforcer5
                                     Buttons = new List<InlineButton>
                                     {
                                         new InlineButton(Methods.GetLocaleString(lang, "ban"),
-                                            $"banflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
+                                            $"banflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}") { Style = ButtonStyles.Removes },
                                         new InlineButton(Methods.GetLocaleString(lang, "kick"),
-                                            $"kickflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
+                                            $"kickflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}") { Style = ButtonStyles.Removes },
                                         new InlineButton(Methods.GetLocaleString(lang, "Warn"),
                                             $"warnflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
                                         new InlineButton(Methods.GetLocaleString(lang, "markSolved"),
-                                            $"solveflag:{updateMessage.Chat.Id}:{repId}"),
+                                            $"solveflag:{updateMessage.Chat.Id}:{repId}") { Style = ButtonStyles.Positive },
                                         new InlineButton(Methods.GetLocaleString(lang, "goToMessage"))
                                         {
                                             Url = Methods.GetChatMessageLink(updateMessage.Chat.Id, repId.ToString(), username: username)
                                         },
                                         new InlineButton(Methods.GetLocaleString(lang, "delete"),
-                                            $"delflag:{updateMessage.Chat.Id}:{currentMsgId}:{repId}:{updateMessage.ReplyToMessage.From.Id}")
+                                            $"delflag:{updateMessage.Chat.Id}:{currentMsgId}:{repId}:{updateMessage.ReplyToMessage.From.Id}") { Style = ButtonStyles.Removes }
                                     }
                                 };
                                 result = Bot.Send(Methods.GetLocaleString(lang, "reportAdminReply", shownReporter, chatTitle, repId, updateMessage.Text),
@@ -383,7 +383,7 @@ namespace Enforcer5
                                     Buttons = new List<InlineButton>
                                     {
                                         new InlineButton(Methods.GetLocaleString(lang, "markSolved"),
-                                            $"solveflag:{updateMessage.Chat.Id}:{repId}"),
+                                            $"solveflag:{updateMessage.Chat.Id}:{repId}") { Style = ButtonStyles.Positive },
                                         new InlineButton(Methods.GetLocaleString(lang, "goToMessage"))
                                         {
                                             Url = Methods.GetChatMessageLink(updateMessage.Chat.Id, repId.ToString(), username: username)
@@ -408,14 +408,14 @@ namespace Enforcer5
                                     Buttons = new List<InlineButton>
                                     {
                                         new InlineButton(Methods.GetLocaleString(lang, "ban"),
-                                            $"banflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
+                                            $"banflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}") { Style = ButtonStyles.Removes },
                                         new InlineButton(Methods.GetLocaleString(lang, "kick"),
-                                            $"kickflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
+                                            $"kickflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}") { Style = ButtonStyles.Removes },
                                         new InlineButton(Methods.GetLocaleString(lang, "Warn"),
                                             $"warnflag:{updateMessage.Chat.Id}:{updateMessage.ReplyToMessage.From.Id}:{repId}"),
                                         new InlineButton(Methods.GetLocaleString(lang, "markSolved"),
-                                            $"solveflag:{updateMessage.Chat.Id}:{repId}"),
-                                        new InlineButton(Methods.GetLocaleString(lang, "delete"),$"delflag:{updateMessage.Chat.Id}:{currentMsgId}:{repId}:{updateMessage.ReplyToMessage.From.Id}"),
+                                            $"solveflag:{updateMessage.Chat.Id}:{repId}") { Style = ButtonStyles.Positive },
+                                        new InlineButton(Methods.GetLocaleString(lang, "delete"),$"delflag:{updateMessage.Chat.Id}:{currentMsgId}:{repId}:{updateMessage.ReplyToMessage.From.Id}") { Style = ButtonStyles.Removes },
                                         !string.IsNullOrEmpty(groupLink) && !groupLink.ToLower().Equals("no")
                                             ? new InlineButton(Methods.GetLocaleString(lang, "goToChat"))
                                             {
@@ -436,7 +436,7 @@ namespace Enforcer5
                                     Buttons = new List<InlineButton>
                                     {
                                         new InlineButton(Methods.GetLocaleString(lang, "markSolved"),
-                                            $"solveflag:{updateMessage.Chat.Id}:{repId}"),
+                                            $"solveflag:{updateMessage.Chat.Id}:{repId}") { Style = ButtonStyles.Positive },
                                         !string.IsNullOrEmpty(groupLink) && !groupLink.ToLower().Equals("no")
                                             ? new InlineButton(Methods.GetLocaleString(lang, "goToChat"))
                                             {

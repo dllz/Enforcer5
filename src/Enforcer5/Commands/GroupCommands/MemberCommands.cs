@@ -98,7 +98,7 @@ namespace Enforcer5
                             Buttons = new List<InlineButton>
                             {
                                 new InlineButton(Methods.GetLocaleString(lang, "StartMe"),
-                                    url: $"https://t.me/{Bot.Me.Username}")
+                                    url: $"https://t.me/{Bot.Me.Username}") { Style = ButtonStyles.Forward }
                             }
                         };
                         Bot.SendReply(Methods.GetLocaleString(lang, "botNotStarted"), chat, update.Message.MessageId, Key.CreateMarkupFromMenu(startMe));

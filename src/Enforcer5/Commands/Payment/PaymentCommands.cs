@@ -21,7 +21,7 @@ namespace Enforcer5
             {
                 Buttons = new List<InlineButton>
                 {
-                    new InlineButton(Methods.GetLocaleString(lang, "Purchase"), url:$"https://t.me/{Constants.premiumUsername}?start=getpremium")
+                    new InlineButton(Methods.GetLocaleString(lang, "Purchase"), url:$"https://t.me/{Constants.premiumUsername}?start=getpremium") { Style = ButtonStyles.Forward }
                 }
             };
             Bot.Send(Methods.GetLocaleString(lang, "clickToGetPremium"), update, Key.CreateMarkupFromMenu(startMe));

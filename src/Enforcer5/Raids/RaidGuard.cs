@@ -1245,7 +1245,20 @@ namespace Enforcer5.Raids
         // raid:{chat}:{action}:{incident}, so a button from an earlier raid does nothing to this one.
         private static InlineKeyboardMarkup Buttons(XDocument lang, RaidIncident incident, params (string Key, string Action)[] buttons) =>
             new InlineKeyboardMarkup(buttons.Select(b =>
-                new[] { InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, b.Key), $"raid:{incident.ChatId}:{b.Action}:{incident.ShortId}") }));
+                new[] { new InlineKeyboardButton(Methods.GetLocaleString(lang, b.Key), $"raid:{incident.ChatId}:{b.Action}:{incident.ShortId}")
+                    { Style = ButtonStyle(b.Action) } }));
+
+        /// <summary>
+        /// In a raid only the way forward (Lock) and what removes people (Ban) stand out; ending raid mode and
+        /// releasing the held members are green. Mute joiners and Ignore stay plain (Daniel, 2026-12-21).
+        /// </summary>
+        internal static KeyboardButtonStyle? ButtonStyle(string action) => action switch
+        {
+            "lock" => ButtonStyles.Forward,
+            "ban" => ButtonStyles.Removes,
+            "end" or "release" => ButtonStyles.Positive,
+            _ => null
+        };
 
         // An untrusted member posted nothing but a link: the admins decide.
         private static void ReportLink(MessageContext ctx)
@@ -1273,7 +1286,7 @@ namespace Enforcer5.Raids
                 {
                     new[]
                     {
-                        InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "raidBanButton"), $"raidlink:{chatId}:ban:{user}:{message.MessageId}"),
+                        new InlineKeyboardButton(Methods.GetLocaleString(lang, "raidBanButton"), $"raidlink:{chatId}:ban:{user}:{message.MessageId}") { Style = ButtonStyles.Removes },
                         InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "raidIgnoreButton"), $"raidlink:{chatId}:ignore:{user}:{message.MessageId}")
                     }
                 });

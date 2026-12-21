@@ -125,7 +125,9 @@ namespace Enforcer5.Actions
                 ? null
                 : new InlineKeyboardMarkup(new[]
                 {
-                    InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "batchRun"), $"{Trigger}:{chatId}:run:{token}"),
+                    // Red when the command removes people, otherwise the way forward.
+                    new InlineKeyboardButton(Methods.GetLocaleString(lang, "batchRun"), $"{Trigger}:{chatId}:run:{token}")
+                        { Style = ButtonStyles.Action(order.Command.Trigger) == ButtonStyles.Removes ? ButtonStyles.Removes : ButtonStyles.Forward },
                     InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "batchCancel"), $"{Trigger}:{chatId}:cancel:{token}")
                 });
             var sent = Bot.SendReply(text, update, buttons);
@@ -277,7 +279,7 @@ namespace Enforcer5.Actions
         }
 
         private static InlineKeyboardMarkup StopButton(XDocument lang, long chatId, long batchId) =>
-            new(InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "batchStop"), $"{Trigger}:{chatId}:stop:{batchId}"));
+            new(new InlineKeyboardButton(Methods.GetLocaleString(lang, "batchStop"), $"{Trigger}:{chatId}:stop:{batchId}") { Style = ButtonStyles.Removes });
 
         private static void Edit(long chatId, int messageId, string text, InlineKeyboardMarkup markup)
         {

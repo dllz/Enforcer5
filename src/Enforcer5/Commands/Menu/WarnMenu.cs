@@ -26,7 +26,7 @@ namespace Enforcer5
             var editWarn = new Menu(3);
                      
             editWarn.Buttons.Add(new InlineButton("➖", $"menuDimWarn:{chatId}"));
-            editWarn.Buttons.Add(new InlineButton($"📍 {max} 🔨 {action}", $"menuActionWarn:{chatId}"));
+            editWarn.Buttons.Add(new InlineButton($"📍 {max} 🔨 {action}", $"menuActionWarn:{chatId}") { Style = ButtonStyles.Action(action) });
             editWarn.Buttons.Add(new InlineButton("➕", $"menuRaiseWarn:{chatId}"));
             // What a prewarn is here (Daniel, 2026-11-06): turned into a warn at the next warn, or half a warn.
             var prewarns = new Models.Menu(1);

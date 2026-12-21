@@ -859,7 +859,7 @@ namespace Enforcer5.Detection
             // Whatever was decided: an admin who banned the member may still want the bot.
             if (report.Via is { } via && !BotGuard.IsKnown(via.AsUser()) && !BotGuard.IsChosenHere(key.ChatId, via.Id) &&
                 !BotGuard.IsBlockedHere(key.ChatId, via.Id))
-                menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportTrustBot", via.Name), $"{data}:trustbot"));
+                menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportTrustBot", via.Name), $"{data}:trustbot") { Style = ButtonStyles.Positive });
             return menu.Buttons.Count == 0 ? null : Key.CreateMarkupFromMenu(menu);
         }
 

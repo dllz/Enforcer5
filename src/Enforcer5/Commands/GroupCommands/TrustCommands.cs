@@ -139,7 +139,7 @@ namespace Enforcer5
             var engine = DetectionSettings.For(chatId).Engine;
             var menu = new Menu(1);
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "learnToggleButton", Methods.GetLocaleString(lang, engine.Learn ? "on" : "off")),
-                $"learntoggle:{chatId}") { Style = engine.Learn ? KeyboardButtonStyle.Success : null });
+                $"learntoggle:{chatId}") { Style = ButtonStyles.On(engine.Learn) });
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "learnUndoAllButton"), $"learnreset:{chatId}") { Style = KeyboardButtonStyle.Danger });
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"detectionmenu:{chatId}"));
             return Key.CreateMarkupFromMenu(menu);

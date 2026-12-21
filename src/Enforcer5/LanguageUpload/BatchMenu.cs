@@ -58,7 +58,7 @@ namespace Enforcer5.LanguageUpload
         internal static Screen Public(LanguageBatch b) => new Screen
         {
             Text = Header(b) + "\n" + Counts(b) + "\nA language admin taps Review to choose what goes live.",
-            Markup = Keyboard(new[] { Button("🔍 Review", b, Ops.Open) })
+            Markup = Keyboard(new[] { Button("🔍 Review", b, Ops.Open, style: KeyboardButtonStyle.Primary) })
         };
 
         /// <summary>The public message once decided: what went live and what did not, and who decided.</summary>

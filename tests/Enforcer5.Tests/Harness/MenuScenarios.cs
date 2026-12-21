@@ -220,6 +220,34 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task FloodMenu_IsColoured_OnGreen_ARemovingActionRed_BackPlain()
+        {
+            // Daniel, 2026-12-21: colour in every menu, by one rule (ButtonStyles).
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            await chat.SendAsync(admin, "/menu");
+            await chat.PressDataAsync(admin, LastPrivate(chat, admin), $"openFloodMenu:{chat.ChatId}");
+            // A new group's flood check only deletes; one press sets the first action.
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+            await chat.PressDataAsync(admin, PrivateMenu(chat, admin), $"floodaction:{chat.ChatId}");
+            var edit = chat.Telegram.Accepted.Last(c => c.Method == "editMessageText" && c.ChatId == admin.Id);
+            var buttons = ((InlineKeyboardMarkup)((Telegram.Bot.Requests.EditMessageTextRequest)edit.Request).ReplyMarkup)
+                .InlineKeyboard.SelectMany(r => r).ToArray();
+            var flood = DetectionSettings.For(chat.ChatId).Flood;
+            Assert.IsNotNull(flood.Action);
+
+            var status = buttons.Single(b => b.CallbackData == $"floodstatus:{chat.ChatId}");
+            Assert.AreEqual(flood.Enabled ? KeyboardButtonStyle.Success : null, status.Style);
+            var action = buttons.Single(b => b.CallbackData == $"floodaction:{chat.ChatId}");
+            Assert.AreEqual(ButtonStyles.Action(flood.Action), action.Style);
+            foreach (var type in buttons.Where(b => b.Text is "✅" or "❌"))
+                Assert.AreEqual(type.Text == "✅" ? KeyboardButtonStyle.Success : null, type.Style, type.CallbackData);
+            Assert.IsNull(buttons.Single(b => b.CallbackData == $"back:{chat.ChatId}").Style, "navigation stays plain");
+            Assert.IsNull(buttons.Single(b => b.CallbackData == $"flooddim:{chat.ChatId}").Style, "counters stay plain");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task Privacy_WorksInGroupsAndInPrivate_AndDashboardIsGone()
         {
             await using var chat = await HarnessChat.StartAsync();

@@ -27,7 +27,7 @@ namespace Enforcer5
             {
                 menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, label), chatId, label.Replace("Button", "")));
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, on ? "on" : "off"), $"editstoggle:{chatId}:{what}")
-                    { Style = on ? KeyboardButtonStyle.Success : null });
+                    { Style = ButtonStyles.On(on) });
             }
             // Daniel, 2026-11-30: what happens after an edit (EditWatch), and swaps in older posts (EditCheck.Decide).
             Toggle("editsReportedButton", engine.For(SignCatalog.EditReported.Name).Delete, "reported");

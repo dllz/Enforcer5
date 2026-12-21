@@ -19,21 +19,21 @@ namespace Enforcer5
             var flood = Detection.DetectionSettings.For(chatId).Flood;
             var oneRow = new Menu(2);
             oneRow.Buttons.Add(flood.Enabled
-                ? new InlineButton($"✅ | {Methods.GetLocaleString(lang, "on")}", $"floodstatus:{chatId}")
+                ? new InlineButton($"✅ | {Methods.GetLocaleString(lang, "on")}", $"floodstatus:{chatId}") { Style = ButtonStyles.Positive }
                 : new InlineButton($"❌ | {Methods.GetLocaleString(lang, "off")}", $"floodstatus:{chatId}"));
             switch (flood.Action)
             {
                 case "kick":
-                    oneRow.Buttons.Add(new InlineButton($"⚡️ | {Methods.GetLocaleString(lang, "kick")}", $"floodaction:{chatId}"));
+                    oneRow.Buttons.Add(new InlineButton($"⚡️ | {Methods.GetLocaleString(lang, "kick")}", $"floodaction:{chatId}") { Style = ButtonStyles.Action("kick") });
                     break;
                 case "ban":
-                    oneRow.Buttons.Add(new InlineButton($"⛔ | {Methods.GetLocaleString(lang, "ban")}", $"floodaction:{chatId}"));
+                    oneRow.Buttons.Add(new InlineButton($"⛔ | {Methods.GetLocaleString(lang, "ban")}", $"floodaction:{chatId}") { Style = ButtonStyles.Action("ban") });
                     break;
                 case "warn":
-                    oneRow.Buttons.Add(new InlineButton($"⚠️ | {Methods.GetLocaleString(lang, "Warn")}", $"floodaction:{chatId}"));
+                    oneRow.Buttons.Add(new InlineButton($"⚠️ | {Methods.GetLocaleString(lang, "Warn")}", $"floodaction:{chatId}") { Style = ButtonStyles.Action("warn") });
                     break;
                 case "tempban":
-                    oneRow.Buttons.Add(new InlineButton($"⏳ | {Methods.GetLocaleString(lang, "tempban")}", $"floodaction:{chatId}"));
+                    oneRow.Buttons.Add(new InlineButton($"⏳ | {Methods.GetLocaleString(lang, "tempban")}", $"floodaction:{chatId}") { Style = ButtonStyles.Action("tempban") });
                     break;
             }
             var twoRow = new Menu(3);
@@ -48,8 +48,8 @@ namespace Enforcer5
             foreach (var type in types)
             {
                 exeMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, $"{type}Button"), chatId, "floodType", type));
-                exeMenu.Buttons.Add(new InlineButton(flood.IsExempt(type) || type == "text" && !flood.Counted.ContainsKey(type) ? "❌" : "✅",
-                    $"flood{type}:{chatId}"));
+                var counted = !(flood.IsExempt(type) || type == "text" && !flood.Counted.ContainsKey(type));
+                exeMenu.Buttons.Add(new InlineButton(counted ? "✅" : "❌", $"flood{type}:{chatId}") { Style = ButtonStyles.On(counted) });
             }
             var close = new Menu(1);
             close.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"back:{chatId}"));

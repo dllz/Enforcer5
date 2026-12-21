@@ -95,7 +95,7 @@ namespace Enforcer5.Recovery
             try
             {
                 var link = $"https://t.me/{Bot.Me.Username}?start={StartPrefix}{chatId}";
-                var menu = new Menu(1) { Buttons = { new InlineButton(Methods.GetLocaleString(lang, "recoveryReview")) { Url = link } } };
+                var menu = new Menu(1) { Buttons = { new InlineButton(Methods.GetLocaleString(lang, "recoveryReview")) { Url = link, Style = ButtonStyles.Forward } } };
                 await Bot.Api.SendMessage(chatId, Methods.GetLocaleString(lang, "recoveryGroupNotice"), replyMarkup: Key.CreateMarkupFromMenu(menu));
             }
             catch (Exception e)

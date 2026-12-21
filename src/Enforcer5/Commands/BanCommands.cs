@@ -172,9 +172,9 @@ namespace Enforcer5
                     Buttons = new List<InlineButton>
                     {
                         new InlineButton(Methods.GetLocaleString(lang.Doc, "resetPreWarn"),
-                            $"resetPrewarns:{chatId}:{warnedId}"),
+                            $"resetPrewarns:{chatId}:{warnedId}") { Style = ButtonStyles.Positive },
                         new InlineButton(Methods.GetLocaleString(lang.Doc, "removePreWarn"),
-                            $"removePrewarn:{chatId}:{warnedId}"),
+                            $"removePrewarn:{chatId}:{warnedId}") { Style = ButtonStyles.Positive },
                     }
                 };
                 if (update != null) Bot.SendReply(text, update, Key.CreateMarkupFromMenu(solvedMenu));
@@ -235,8 +235,8 @@ namespace Enforcer5
         {
             Buttons = new List<InlineButton>
             {
-                new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"resetwarns:{chatId}:{userId}"),
-                new InlineButton(Methods.GetLocaleString(lang, "removeWarn"), $"removewarn:{chatId}:{userId}"),
+                new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"resetwarns:{chatId}:{userId}") { Style = ButtonStyles.Positive },
+                new InlineButton(Methods.GetLocaleString(lang, "removeWarn"), $"removewarn:{chatId}:{userId}") { Style = ButtonStyles.Positive },
             }
         };
 

@@ -37,21 +37,21 @@ namespace Enforcer5
         private static void AddLengthButtons(Menu menu, XDocument lang, Detection.LengthSettings length, string toggle, string cycle)
         {
             menu.Buttons.Add(length.Enabled
-                ? new InlineButton($"✅ | {Methods.GetLocaleString(lang, "on")}", toggle)
+                ? new InlineButton($"✅ | {Methods.GetLocaleString(lang, "on")}", toggle) { Style = ButtonStyles.Positive }
                 : new InlineButton($"❌ | {Methods.GetLocaleString(lang, "off")}", toggle));
             switch (length.Action)
             {
                 case "kick":
-                    menu.Buttons.Add(new InlineButton($"⚡️ | {Methods.GetLocaleString(lang, "kick")}", cycle));
+                    menu.Buttons.Add(new InlineButton($"⚡️ | {Methods.GetLocaleString(lang, "kick")}", cycle) { Style = ButtonStyles.Action("kick") });
                     break;
                 case "ban":
-                    menu.Buttons.Add(new InlineButton($"⛔ | {Methods.GetLocaleString(lang, "ban")}", cycle));
+                    menu.Buttons.Add(new InlineButton($"⛔ | {Methods.GetLocaleString(lang, "ban")}", cycle) { Style = ButtonStyles.Action("ban") });
                     break;
                 case "warn":
-                    menu.Buttons.Add(new InlineButton($"⚠️ | {Methods.GetLocaleString(lang, "Warn")}", cycle));
+                    menu.Buttons.Add(new InlineButton($"⚠️ | {Methods.GetLocaleString(lang, "Warn")}", cycle) { Style = ButtonStyles.Action("warn") });
                     break;
                 case "tempban":
-                    menu.Buttons.Add(new InlineButton($"⏳ | {Methods.GetLocaleString(lang, "tempban")}", cycle));
+                    menu.Buttons.Add(new InlineButton($"⏳ | {Methods.GetLocaleString(lang, "tempban")}", cycle) { Style = ButtonStyles.Action("tempban") });
                     break;
             }
         }

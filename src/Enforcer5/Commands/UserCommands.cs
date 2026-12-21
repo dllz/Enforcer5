@@ -262,7 +262,7 @@ namespace Enforcer5
             {
                 Buttons = new List<InlineButton>
                 {
-                    new InlineButton(Methods.GetLocaleString(lang, "donateWord"), url:$"https://paypal.me/stubbornrobot")
+                    new InlineButton(Methods.GetLocaleString(lang, "donateWord"), url:$"https://paypal.me/stubbornrobot") { Style = ButtonStyles.Forward }
                 }
             };
             Bot.SendReply(Methods.GetLocaleString(lang, "donate", "paypal.me/stubbornrobot or Bitcoin: 13QvBKfAattcSxSsW274fbgnKU5ASpnK3A"), update, keyboard:Key.CreateMarkupFromMenu(startMe));
@@ -288,10 +288,10 @@ namespace Enforcer5
                 Buttons = new List<InlineButton>(1)
                 {
 #if PREMIUM
-                    new InlineButton("Register", url:$"t.me/enforcedbot?start=pingme_{chatId}")
+                    new InlineButton("Register", url:$"t.me/enforcedbot?start=pingme_{chatId}") { Style = ButtonStyles.Forward }
 #endif
 #if NORMAL
-                    new InlineButton("Register", url:$"t.me/enforcerbot?start=pingme_{chatId}")
+                    new InlineButton("Register", url:$"t.me/enforcerbot?start=pingme_{chatId}") { Style = ButtonStyles.Forward }
 #endif
                 }
             };

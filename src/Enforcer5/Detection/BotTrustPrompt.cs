@@ -67,7 +67,7 @@ namespace Enforcer5.Detection
                 var data = $"{Trigger}:{chatId}:{bot.Id}";
                 var keyboard = new InlineKeyboardMarkup(new[]
                 {
-                    InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "botTrustAskYes"), $"{data}:yes"),
+                    new InlineKeyboardButton(Methods.GetLocaleString(lang, "botTrustAskYes"), $"{data}:yes") { Style = ButtonStyles.Positive },
                     InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "botTrustAskNo"), $"{data}:no"),
                 });
                 Bot.SendReply(Methods.GetLocaleString(lang, "botTrustAsk", name), chatId, replyTo, keyboard);

@@ -895,7 +895,7 @@ namespace Enforcer5.Helpers
             {
                 Buttons = new List<InlineButton>
                 {
-                    new InlineButton(Methods.GetLocaleString(lang, "StartMe"), url:$"https://t.me/{Bot.Me.Username}")
+                    new InlineButton(Methods.GetLocaleString(lang, "StartMe"), url:$"https://t.me/{Bot.Me.Username}") { Style = ButtonStyles.Forward }
                 }
             };
             if (messageId <= 0)

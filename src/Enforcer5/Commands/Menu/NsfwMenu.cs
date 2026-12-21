@@ -30,16 +30,16 @@ namespace Enforcer5
             var images = engine.For(SignCatalog.ImageNsfw.Name);
             var profile = engine.For(SignCatalog.ProfileNsfw.Name);
             var menu = new Menu(2);
-            void Row(string label, string value, bool? on, string what)
+            void Row(string label, string value, KeyboardButtonStyle? style, string what)
             {
                 menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, label), chatId, label.Replace("Button", "")));
-                menu.Buttons.Add(new InlineButton(value, $"nsfwtoggle:{chatId}:{what}") { Style = on == true ? KeyboardButtonStyle.Success : null });
+                menu.Buttons.Add(new InlineButton(value, $"nsfwtoggle:{chatId}:{what}") { Style = style });
             }
             string OnOff(bool on) => Methods.GetLocaleString(lang, on ? "on" : "off");
-            Row("nsfwImagesButton", OnOff(images.Enabled), images.Enabled, "images");
-            Row("nsfwProfileButton", OnOff(profile.Enabled), profile.Enabled, "profile");
+            Row("nsfwImagesButton", OnOff(images.Enabled), ButtonStyles.On(images.Enabled), "images");
+            Row("nsfwProfileButton", OnOff(profile.Enabled), ButtonStyles.On(profile.Enabled), "profile");
             if (profile.Enabled)
-                Row("nsfwProfileActionButton", Methods.GetLocaleString(lang, $"filterAction_{profile.Action}"), null, "action");
+                Row("nsfwProfileActionButton", Methods.GetLocaleString(lang, $"filterAction_{profile.Action}"), ButtonStyles.Action(profile.Action), "action");
             if (images.Enabled || profile.Enabled)
                 Row("nsfwToleranceButton", Methods.GetLocaleString(lang, $"nsfwLevel_{NsfwLevels.Of(engine.NsfwLevel)}"), null, "tolerance");
             var back = new Menu(1);
