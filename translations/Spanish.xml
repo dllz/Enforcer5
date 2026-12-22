@@ -3978,4 +3978,34 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Personas añadidas por miembros&lt;/b&gt;\nTambién se saltan el captcha. Para evitarlo, desactiva añadir miembros en los permisos del grupo.\n\n&lt;b&gt;4. Pruébalo&lt;/b&gt;\nAbre el enlace con otra cuenta. Si pide solicitar la entrada, funciona. Si puedes entrar directamente, ese enlace se salta el captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Historial</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Historial de {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Entradas&lt;/b&gt; (últimos 180 días)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Nombres&lt;/b&gt; (desde que los vi por primera vez)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Nada registrado.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…y {0} anteriores</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>añadido por {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>pidió entrar y fue aprobado</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>con un enlace de invitación</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Última salida: {0}</value>
+  </string>
 </strings>

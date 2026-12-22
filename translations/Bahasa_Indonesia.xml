@@ -3187,4 +3187,34 @@
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Orang yang ditambahkan anggota&lt;/b&gt;\nMereka juga melewati captcha. Untuk mencegahnya, matikan tambah anggota di izin grup.\n\n&lt;b&gt;4. Uji&lt;/b&gt;\nBuka tautannya dengan akun lain. Jika harus minta bergabung, berarti berhasil. Jika bisa langsung bergabung, tautan itu melewati captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Riwayat</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Riwayat {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Bergabung&lt;/b&gt; (180 hari terakhir)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Nama&lt;/b&gt; (sejak pertama kali aku melihatnya)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Tidak ada catatan.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…dan {0} yang lebih lama</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>ditambahkan oleh {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>minta bergabung dan disetujui</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>dengan tautan undangan</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Terakhir keluar: {0}</value>
+  </string>
 </strings>

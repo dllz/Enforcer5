@@ -2672,4 +2672,34 @@ Example:
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. 由成员添加的人&lt;/b&gt;\n他们也会跳过验证。要避免这种情况，请在群组权限中关闭添加成员。\n\n&lt;b&gt;4. 测试&lt;/b&gt;\n用另一个账号打开链接。如果需要申请加入，就设置好了。如果可以直接加入，说明该链接会跳过验证。</value>
   </string>
+  <string key="userHistoryButton">
+    <value>历史记录</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;{0} 的历史记录&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;加入记录&lt;/b&gt;（最近 180 天）</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;用过的名字&lt;/b&gt;（从我首次看到时算起）</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>没有记录。</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…还有更早的 {0} 条</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>由 {0} 添加</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>申请加入并获批准</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>通过邀请链接</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>最近一次离开：{0}</value>
+  </string>
 </strings>

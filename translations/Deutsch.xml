@@ -3007,4 +3007,34 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Von Mitgliedern hinzugefügte Leute&lt;/b&gt;\nAuch sie umgehen das Captcha. Schalte in den Berechtigungen der Gruppe das Hinzufügen von Mitgliedern aus, um das zu verhindern.\n\n&lt;b&gt;4. Testen&lt;/b&gt;\nÖffne den Link mit einem anderen Konto. Fragt er den Beitritt an, klappt es. Kannst du direkt beitreten, umgeht dieser Link das Captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Verlauf</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Verlauf von {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Beitritte&lt;/b&gt; (letzte 180 Tage)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Namen&lt;/b&gt; (ab wann ich sie zuerst gesehen habe)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Nichts gespeichert.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…und {0} frühere</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>hinzugefügt von {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>hat angefragt und wurde bestätigt</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>mit einem Einladungslink</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Zuletzt verlassen: {0}</value>
+  </string>
 </strings>

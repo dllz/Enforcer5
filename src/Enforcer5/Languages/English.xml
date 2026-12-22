@@ -4176,4 +4176,34 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. People added by members&lt;/b&gt;\nThey skip the captcha too. Turn off Add Members in the group's permissions to stop that.\n\n&lt;b&gt;4. Test it&lt;/b&gt;\nOpen the link with another account. Request to Join: it works. Join: that link skips the captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>History</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;History of {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Joins&lt;/b&gt; (last 180 days)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Names&lt;/b&gt; (from when I first saw them)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Nothing recorded.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…and {0} earlier</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>added by {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>asked to join and was approved</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>with an invite link</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Last left: {0}</value>
+  </string>
 </strings>

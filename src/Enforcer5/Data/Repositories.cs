@@ -60,6 +60,9 @@ namespace Enforcer5.Data
             new PostgresPrincipalRepository(() => Storage.PostgresStorage.Database);
 
         // PostgreSQL. Fed by Helpers/RaidCapture once PostgresStorage is ready.
+        internal static PostgresMemberHistoryRepository MemberHistory { get; set; } =
+            new(() => Storage.PostgresStorage.Database);
+
         internal static IRaidCaptureRepository RaidCapture { get; set; } =
             new PostgresRaidCaptureRepository(() => Storage.PostgresStorage.Database);
 

@@ -2946,4 +2946,34 @@
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Pessoas adicionadas por membros&lt;/b&gt;\nElas também pulam o captcha. Para evitar isso, desative a adição de membros nas permissões do grupo.\n\n&lt;b&gt;4. Teste&lt;/b&gt;\nAbra o link com outra conta. Se for preciso pedir para entrar, funciona. Se der para entrar direto, esse link pula o captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Histórico</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Histórico de {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Entradas&lt;/b&gt; (últimos 180 dias)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Nomes&lt;/b&gt; (desde que os vi pela primeira vez)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Nada registrado.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…e {0} anteriores</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>adicionado por {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>pediu para entrar e foi aprovado</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>com um link de convite</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Última saída: {0}</value>
+  </string>
 </strings>

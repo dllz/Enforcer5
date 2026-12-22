@@ -2689,4 +2689,34 @@ $title - заменяется названием группы.
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Люди, которых добавляют участники&lt;/b&gt;\nОни тоже обходят капчу. Чтобы этого не было, выключи добавление участников в разрешениях группы.\n\n&lt;b&gt;4. Проверка&lt;/b&gt;\nОткрой ссылку с другого аккаунта. Если нужно подать заявку, всё работает. Если можно вступить сразу, эта ссылка обходит капчу.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>История</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;История: {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Вступления&lt;/b&gt; (последние 180 дней)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Имена&lt;/b&gt; (с момента, когда я впервые их увидел)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Ничего не записано.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…и ещё {0} более ранних</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>добавлен пользователем {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>заявка на вступление одобрена</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>по ссылке-приглашению</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Последний выход: {0}</value>
+  </string>
 </strings>

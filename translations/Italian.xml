@@ -2961,4 +2961,34 @@
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Persone aggiunte dai membri&lt;/b&gt;\nAnche loro saltano il captcha. Per evitarlo, disattiva l'aggiunta di membri nei permessi del gruppo.\n\n&lt;b&gt;4. Prova&lt;/b&gt;\nApri il link con un altro account. Se chiede di entrare, funziona. Se puoi entrare subito, quel link salta il captcha.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Cronologia</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Cronologia di {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Ingressi&lt;/b&gt; (ultimi 180 giorni)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Nomi&lt;/b&gt; (da quando li ho visti per la prima volta)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Niente di registrato.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…e {0} precedenti</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>aggiunto da {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>ha chiesto di entrare ed è stato approvato</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>con un link d'invito</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Ultima uscita: {0}</value>
+  </string>
 </strings>

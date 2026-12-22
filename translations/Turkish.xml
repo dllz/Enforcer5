@@ -2943,4 +2943,34 @@
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. Üyelerin eklediği kişiler&lt;/b&gt;\nOnlar da captcha'yı atlar. Bunu önlemek için grubun izinlerinde üye eklemeyi kapat.\n\n&lt;b&gt;4. Dene&lt;/b&gt;\nBağlantıyı başka bir hesapla aç. Katılma isteği istiyorsa çalışıyor. Doğrudan katılabiliyorsan o bağlantı captcha'yı atlıyor.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>Geçmiş</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;Geçmiş: {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;Katılmalar&lt;/b&gt; (son 180 gün)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;Adlar&lt;/b&gt; (ilk gördüğüm zamandan itibaren)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>Kayıt yok.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…ve {0} tane daha eski</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>ekleyen: {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>katılma isteği gönderdi ve onaylandı</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>davet bağlantısıyla</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>Son ayrılma: {0}</value>
+  </string>
 </strings>

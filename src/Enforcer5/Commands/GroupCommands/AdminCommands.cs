@@ -173,6 +173,7 @@ namespace Enforcer5
                     Detection.TrustOverrides.IsSet(update.Message.Chat.Id, userid)
                         ? new InlineButton(Methods.GetLocaleString(lang, "userTrustButton"), $"userbuttontrust:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive }
                         : new InlineButton(Methods.GetLocaleString(lang, "userUntrustButton"), $"userbuttonuntrust:{update.Message.Chat.Id}:{userid}"),
+                    new InlineButton(Methods.GetLocaleString(lang, "userHistoryButton"), $"userhistory:{update.Message.Chat.Id}:{userid}"),
                 };
 
                 var text = Methods.GetUserInfo(userid, update.Message.Chat.Id, update.Message.Chat.Title, lang)

@@ -2954,4 +2954,34 @@ exaple: /{0}
   <string key="captchaGuideTest">
     <value>&lt;b&gt;۳. کسانی که اعضا اضافه می‌کنند&lt;/b&gt;\nآن‌ها هم کپچا را رد می‌کنند. برای جلوگیری، افزودن اعضا را در مجوزهای گروه خاموش کنید.\n\n&lt;b&gt;۴. آزمایش&lt;/b&gt;\nلینک را با حساب دیگری باز کنید. اگر درخواست عضویت می‌خواهد، درست کار می‌کند. اگر مستقیم وارد می‌شوید، آن لینک کپچا را رد می‌کند.</value>
   </string>
+  <string key="userHistoryButton">
+    <value>تاریخچه</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;تاریخچه {0}&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;ورودها&lt;/b&gt; (۱۸۰ روز گذشته)</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;نام‌ها&lt;/b&gt; (از زمانی که اولین بار دیدم)</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>چیزی ثبت نشده است.</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…و {0} مورد قدیمی‌تر</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>اضافه‌شده توسط {0}</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>درخواست عضویت داد و تأیید شد</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>با لینک دعوت</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>آخرین خروج: {0}</value>
+  </string>
 </strings>

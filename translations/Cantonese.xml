@@ -2537,4 +2537,34 @@ UPDATE LOG
   <string key="captchaGuideTest">
     <value>&lt;b&gt;3. 成員加入嚟嘅人&lt;/b&gt;\n佢哋都會跳過驗證。唔想咁就喺群組權限度閂咗新增成員。\n\n&lt;b&gt;4. 測試&lt;/b&gt;\n用另一個帳號開條連結。如果要申請加入，就搞掂。如果直接入到，嗰條連結就會跳過驗證。</value>
   </string>
+  <string key="userHistoryButton">
+    <value>歷史記錄</value>
+  </string>
+  <string key="userHistoryTitle">
+    <value>&lt;b&gt;{0} 嘅歷史記錄&lt;/b&gt;\n{1}</value>
+  </string>
+  <string key="userHistoryJoins">
+    <value>&lt;b&gt;入群記錄&lt;/b&gt;（最近 180 日）</value>
+  </string>
+  <string key="userHistoryNames">
+    <value>&lt;b&gt;用過嘅名&lt;/b&gt;（由我第一次見到開始計）</value>
+  </string>
+  <string key="userHistoryNone">
+    <value>冇記錄。</value>
+  </string>
+  <string key="userHistoryMore">
+    <value>…仲有更早嘅 {0} 條</value>
+  </string>
+  <string key="userHistoryAdded">
+    <value>由 {0} 加入</value>
+  </string>
+  <string key="userHistoryRequest">
+    <value>申請加入並獲批准</value>
+  </string>
+  <string key="userHistoryLink">
+    <value>用邀請連結</value>
+  </string>
+  <string key="userHistoryLeft">
+    <value>最近一次離開：{0}</value>
+  </string>
 </strings>
