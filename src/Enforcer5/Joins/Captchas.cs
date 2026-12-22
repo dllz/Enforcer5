@@ -11,17 +11,35 @@ namespace Enforcer5.Joins
     /// One captcha as it is shown: <see cref="Ask"/> (HTML) and the buttons under it, of which number
     /// <see cref="Right"/> is the answer.
     /// </summary>
-    internal sealed record Captcha(string Ask, IReadOnlyList<string> Choices, int Right);
+    internal sealed record Captcha(string Ask, IReadOnlyList<string> Choices, int Right)
+    {
+        /// <summary>The code in the image, which they type; null for one with buttons.</summary>
+        internal string Code { get; init; }
+
+        /// <summary>The group's rules as this captcha needs them shown (with a word hidden in them); null when it does not.</summary>
+        internal string Rules { get; init; }
+    }
 
     /// <summary>The captcha types a group picks from, by the names stored in <c>group_settings</c>.</summary>
     internal static class CaptchaTypes
     {
-        internal const string Button = "button", Sum = "sum", Emoji = "emoji";
+        internal const string Button = "button", Sum = "sum", Emoji = "emoji", Image = "image", Quiz = "quiz", Random = "random";
+
+        /// <summary>Longer rules leave no room for the hidden word in one message (4096).</summary>
+        internal const int MaxQuizRules = 4000;
 
         /// <summary>In the menu's order.</summary>
-        private static readonly string[] All = { Button, Sum, Emoji };
+        private static readonly string[] All = { Button, Sum, Emoji, Image, Quiz, Random };
 
-        internal static IReadOnlyList<string> For(GroupConfig config) => All;
+        /// <summary>What random picks from.</summary>
+        private static readonly string[] Mixed = { Sum, Emoji, Image };
+
+        /// <summary>The types the group can have: the rules quiz needs rules.</summary>
+        internal static IReadOnlyList<string> For(GroupConfig config) =>
+            HasQuiz(config) ? All : All.Where(t => t != Quiz).ToArray();
+
+        private static bool HasQuiz(GroupConfig config) =>
+            config.Text(ContentKind.Rules) is { } rules && !string.IsNullOrWhiteSpace(rules) && rules.Length <= MaxQuizRules;
 
         /// <summary>The type itself, or the sum when the group cannot have it.</summary>
         internal static string Usable(string type, GroupConfig config) => For(config).Contains(type) ? type : Sum;
@@ -35,6 +53,7 @@ namespace Enforcer5.Joins
         /// <summary>Builds a captcha. Pure but for <paramref name="random"/>, for tests.</summary>
         internal static Captcha Create(string type, GroupConfig config, XDocument lang, Random random)
         {
+            if (type == Random) type = Mixed[random.Next(Mixed.Length)];
             switch (Usable(type, config))
             {
                 case Button:
@@ -43,6 +62,15 @@ namespace Enforcer5.Joins
                     var emojis = Pick(Emojis, 8, random);
                     var wanted = random.Next(emojis.Count);
                     return new Captcha(Methods.GetLocaleString(lang, "captchaAskEmoji", emojis[wanted]), emojis, wanted);
+                case Image:
+                    return new Captcha(Methods.GetLocaleString(lang, "captchaAskImage"), Array.Empty<string>(), -1) { Code = CaptchaImage.NewCode(random) };
+                case Quiz:
+                    var words = Pick(Words, 6, random);
+                    var hidden = random.Next(words.Count);
+                    return new Captcha(Methods.GetLocaleString(lang, "captchaAskQuiz"), words, hidden)
+                    {
+                        Rules = Hide(config.Text(ContentKind.Rules), Methods.GetLocaleString(lang, "captchaQuizLine", words[hidden]), random)
+                    };
                 default:
                     int a = random.Next(1, 10), b = random.Next(1, 10);
                     var sums = Pick(Enumerable.Range(2, 17).Where(n => n != a + b), 5, random);
@@ -51,6 +79,23 @@ namespace Enforcer5.Joins
                     return new Captcha(Methods.GetLocaleString(lang, "captchaAskSum", $"{a} + {b}"), sums.Select(s => s.ToString()).ToList(), right);
             }
         }
+
+        /// <summary>
+        /// The rules with <paramref name="line"/> as a line of its own somewhere in them, not before the first. Plain text,
+        /// so it may stand inside any formatting that spans lines.
+        /// </summary>
+        internal static string Hide(string rules, string line, Random random)
+        {
+            var lines = rules.Trim().Split('\n').ToList();
+            lines.Insert(random.Next(1, lines.Count + 1), line);
+            return string.Join('\n', lines);
+        }
+
+        private static readonly string[] Words =
+        {
+            "maple", "river", "candle", "window", "silver", "garden", "pepper", "bridge", "violin", "marble", "lemon", "rocket",
+            "castle", "button", "winter", "copper", "island", "carpet", "mirror", "tiger"
+        };
 
         private static readonly string[] Emojis =
         {

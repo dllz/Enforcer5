@@ -4077,4 +4077,22 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="captchaWrong">
     <value>❌ Not right. One more try:</value>
   </string>
+  <string key="captchaType_image">
+    <value>Image</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>Rules quiz</value>
+  </string>
+  <string key="captchaType_random">
+    <value>Random</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>Type the 5 digits in the image.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>The word to join is: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>Read the rules above. Which word is hidden in them?</value>
+  </string>
 </strings>

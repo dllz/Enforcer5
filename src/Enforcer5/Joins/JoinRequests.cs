@@ -41,9 +41,11 @@ namespace Enforcer5.Joins
         private static readonly LinkPreviewOptions NoPreview = new() { IsDisabled = true };
 
         /// <summary>An open captcha. <see cref="Token"/> ties the buttons to it: those of an earlier one do nothing.</summary>
-        internal sealed record Open(string Token, string Type, int Right, int Tries, string Title);
+        internal sealed record Open(string Token, string Type, int Right, int Tries, string Title, string Code = null);
 
         internal static string OpenKey(long chatId, long userId) => $"joincaptcha:{BanHistory.Edition}:{chatId}:{userId}";
+        /// <summary>The group whose image captcha the person last got: they type its code in private, which names no group.</summary>
+        internal static string TypingKey(long userId) => $"joincaptcha:{BanHistory.Edition}:typing:{userId}";
         // Shared by both editions, so a group with both bots gets one captcha.
         internal static string ClaimKey(long chatId, long userId) => $"joinclaim:{chatId}:{userId}";
         internal static string FailsKey(long chatId, long userId) => $"joinfails:{chatId}:{userId}";
@@ -135,29 +137,46 @@ namespace Enforcer5.Joins
             long chatId = request.Chat.Id, userId = request.From.Id;
             var lang = LanguageOf(request.From, chatId);
             var captcha = CaptchaTypes.Create(type, config, lang, Random.Shared);
-            var open = new Open(NewToken(), type, captcha.Right, 0, request.Chat.Title ?? "");
+            var open = new Open(NewToken(), type, captcha.Right, 0, request.Chat.Title ?? "", captcha.Code);
             await SaveAsync(chatId, userId, open);
-            var text = Methods.GetLocaleString(lang, "captchaIntro", open.Title);
+            var rules = captcha.Rules ?? (config.Captcha.ShowRules ? config.Text(ContentKind.Rules) : null);
+            if (await SendAsync(request.UserChatId, chatId, userId, open, captcha, Methods.GetLocaleString(lang, "captchaIntro", open.Title), rules))
+                LogHelper.Info($"Join request in {chatId}: captcha {type} sent");
+        }
+
+        /// <summary>
+        /// Sends the captcha under <paramref name="lead"/> and the rules, in a message of their own when they are long or an
+        /// image follows. False when it could not be sent: there is nothing to answer then, and the admins decide.
+        /// </summary>
+        private static async Task<bool> SendAsync(long to, long chatId, long userId, Open open, Captcha captcha, string lead, string rules)
+        {
             try
             {
-                var rules = config.Captcha.ShowRules ? config.Text(ContentKind.Rules) : null;
+                var text = lead;
                 if (!string.IsNullOrWhiteSpace(rules))
                 {
-                    if (rules.Length > MaxTogether)
-                        await Bot.Api.SendMessage(request.UserChatId, rules, ParseMode.Html, linkPreviewOptions: NoPreview);
+                    if (rules.Length > MaxTogether || captcha.Code != null)
+                        await Bot.Api.SendMessage(to, rules, ParseMode.Html, linkPreviewOptions: NoPreview);
                     else
                         text += $"\n\n{rules}";
                 }
-                await Bot.Api.SendMessage(request.UserChatId, WithAsk(text, captcha), ParseMode.Html, linkPreviewOptions: NoPreview,
-                    replyMarkup: Buttons(chatId, open, captcha));
-                LogHelper.Info($"Join request in {chatId}: captcha {type} sent");
+                if (captcha.Code != null)
+                {
+                    using var image = new System.IO.MemoryStream(CaptchaImage.Draw(captcha.Code, Random.Shared));
+                    await Bot.Api.SendPhoto(to, InputFile.FromStream(image, "captcha.png"), WithAsk(text, captcha), ParseMode.Html);
+                }
+                else
+                    await Bot.Api.SendMessage(to, WithAsk(text, captcha), ParseMode.Html, linkPreviewOptions: NoPreview,
+                        replyMarkup: Buttons(chatId, open, captcha));
+                return true;
             }
             catch (Exception e)
             {
-                // They blocked the bot, say. Nothing to answer: the admins decide.
+                // They blocked the bot, say.
                 await Redis.db.KeyDeleteAsync(OpenKey(chatId, userId));
                 if (TelegramErrors.IsExpected(e)) LogHelper.Info($"Join request in {chatId} left for the admins: no captcha could be sent");
                 else ErrorReporter.Report(e, "Sending a join captcha");
+                return false;
             }
         }
 
@@ -183,30 +202,63 @@ namespace Enforcer5.Joins
             if (open == null)
             {
                 // Too late, or answered already: what the message says then stays, or says the admins decide.
-                await ShowAsync(call.Message, Methods.GetLocaleString(lang, "captchaLeft"));
+                await ShowAsync(call.Message, userId, Methods.GetLocaleString(lang, "captchaLeft"));
                 return;
             }
-            if (choice == open.Right)
+            await AnsweredAsync(chatId, call.From, open, choice == open.Right, call.Message, lang);
+        }
+
+        /// <summary>Whether a private message may be the code of an image captcha; a cheap test before <see cref="OnTypedAsync"/>.</summary>
+        internal static bool MayBeCode(Message message) =>
+            message.Chat.Type == ChatType.Private && CaptchaImage.Typed(message.Text) != null;
+
+        /// <summary>The code of an image captcha, typed in private.</summary>
+        internal static async Task OnTypedAsync(Message message)
+        {
+            var userId = message.From.Id;
+            var group = await Redis.db.StringGetAsync(TypingKey(userId));
+            if (!group.TryParse(out long chatId)) return;
+            var open = await TakeAsync(chatId, userId, token: null);
+            if (open == null) return;
+            await AnsweredAsync(chatId, message.From, open, CaptchaImage.Typed(message.Text) == open.Code, null, LanguageOf(message.From, chatId));
+        }
+
+        /// <param name="shown">The captcha's message, changed into what comes next; null for an image, which gets a new message.</param>
+        private static async Task AnsweredAsync(long chatId, User user, Open open, bool right, Message shown, XDocument lang)
+        {
+            var userId = user.Id;
+            Task Say(string key) => ShowAsync(shown, userId, Methods.GetLocaleString(lang, key));
+            if (right)
             {
-                await SolvedAsync(chatId, userId, call.Message, lang);
+                // Raid mode came on while they were answering: the admins decide.
+                var approved = !Raids.RaidGuard.IsActive(chatId) && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
+                await Say(approved ? "captchaApproved" : "captchaLeft");
                 return;
             }
             var config = await GroupConfigs.GetAsync(chatId);
             if (open.Tries + 1 >= MaxTries)
             {
-                await FailedAsync(chatId, userId, config, call.Message, lang);
+                await Say(await FailedAsync(chatId, userId, config) ? "captchaDeclined" : "captchaLeft");
                 return;
             }
             // A new one, not the same with one answer less.
             var captcha = CaptchaTypes.Create(open.Type, config, lang, Random.Shared);
-            var again = open with { Token = NewToken(), Right = captcha.Right, Tries = open.Tries + 1 };
+            var again = open with { Token = NewToken(), Right = captcha.Right, Tries = open.Tries + 1, Code = captcha.Code };
             await SaveAsync(chatId, userId, again);
-            await ShowAsync(call.Message, WithAsk(Methods.GetLocaleString(lang, "captchaWrong"), captcha), Buttons(chatId, again, captcha));
+            var wrong = Methods.GetLocaleString(lang, "captchaWrong");
+            if (shown != null && captcha.Code == null && (captcha.Rules?.Length ?? 0) <= MaxTogether)
+            {
+                if (captcha.Rules != null) wrong += $"\n\n{captcha.Rules}";
+                await ShowAsync(shown, userId, WithAsk(wrong, captcha), Buttons(chatId, again, captcha));
+                return;
+            }
+            if (shown != null) await ShowAsync(shown, userId, wrong); // its buttons go
+            await SendAsync(userId, chatId, userId, again, captcha, wrong, captcha.Rules);
         }
 
         /// <summary>
         /// The open captcha, taken out so only one of two answers pressed at once counts. Null when there is none, or
-        /// <paramref name="token"/> is an older one's.
+        /// <paramref name="token"/> is an older one's; a null token is a typed code, for an image only.
         /// </summary>
         private static async Task<Open> TakeAsync(long chatId, long userId, string token)
         {
@@ -214,28 +266,25 @@ namespace Enforcer5.Joins
             var stored = await Redis.db.StringGetAsync(key);
             if (stored.IsNullOrEmpty) return null;
             var open = JsonConvert.DeserializeObject<Open>(stored.ToString());
-            if (open == null || open.Token != token) return null;
+            if (open == null || (token == null ? open.Code == null : open.Token != token)) return null;
             return await Redis.db.KeyDeleteAsync(key) ? open : null;
         }
 
-        private static async Task SaveAsync(long chatId, long userId, Open open) =>
-            await Redis.db.StringSetAsync(OpenKey(chatId, userId), JsonConvert.SerializeObject(open), AnswerWithin, When.Always);
-
-        private static async Task SolvedAsync(long chatId, long userId, Message message, XDocument lang)
+        private static async Task SaveAsync(long chatId, long userId, Open open)
         {
-            // Raid mode came on while they were answering: the admins decide.
-            var approved = !Raids.RaidGuard.IsActive(chatId) && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
-            await ShowAsync(message, Methods.GetLocaleString(lang, approved ? "captchaApproved" : "captchaLeft"));
+            await Redis.db.StringSetAsync(OpenKey(chatId, userId), JsonConvert.SerializeObject(open), AnswerWithin, When.Always);
+            if (open.Code != null) await Redis.db.StringSetAsync(TypingKey(userId), chatId, AnswerWithin, When.Always);
         }
 
-        private static async Task FailedAsync(long chatId, long userId, GroupConfig config, Message message, XDocument lang)
+        /// <summary>Counts the failure; true when the request was declined, false when it is left for the admins.</summary>
+        private static async Task<bool> FailedAsync(long chatId, long userId, GroupConfig config)
         {
             var fails = FailsKey(chatId, userId);
             await Redis.db.StringIncrementAsync(fails);
             await Redis.db.KeyExpireAsync(fails, FailMemory);
-            var declined = config.Captcha.FailDeclines && await AnswerAsync(chatId, userId, approve: false, "captcha failed");
-            if (!declined) LogHelper.Info($"Join request in {chatId} left for the admins: captcha failed");
-            await ShowAsync(message, Methods.GetLocaleString(lang, declined ? "captchaDeclined" : "captchaLeft"));
+            if (config.Captcha.FailDeclines && await AnswerAsync(chatId, userId, approve: false, "captcha failed")) return true;
+            LogHelper.Info($"Join request in {chatId} left for the admins: captcha failed");
+            return false;
         }
 
         /// <summary>
@@ -266,11 +315,15 @@ namespace Enforcer5.Joins
             }
         }
 
-        private static async Task ShowAsync(Message message, string text, InlineKeyboardMarkup buttons = null)
+        private static async Task ShowAsync(Message message, long userId, string text, InlineKeyboardMarkup buttons = null)
         {
-            if (message == null) return;
             try
             {
+                if (message == null)
+                {
+                    await Bot.Api.SendMessage(userId, text, ParseMode.Html);
+                    return;
+                }
                 await Bot.Api.EditMessageText(message.Chat.Id, message.MessageId, text, ParseMode.Html, replyMarkup: buttons);
             }
             catch (Exception e) when (Bot.AsApiError(e)?.ErrorCode is 400 or 403)

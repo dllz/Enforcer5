@@ -302,6 +302,13 @@ namespace Enforcer5.Handlers
                             // Another bot runs no commands and answers nothing (BotSenderFilter).
                             if (fromBot) break;
 
+                            // The code of a join captcha's image, typed in private (Joins/JoinRequests).
+                            if (Joins.JoinRequests.MayBeCode(update.Message))
+                            {
+                                var typed = update.Message;
+                                Bot.Dispatch(() => Joins.JoinRequests.OnTypedAsync(typed), "JoinCaptchaCode");
+                            }
+
                             // A typed warn removal reason. The cheap test runs inline; the Redis
                             // lookup only for replies to the bot, and off the consumer.
                             if (ctx.IsGroup && WarnRemovals.MayBeReasonReply(update.Message, Bot.Me.Id))

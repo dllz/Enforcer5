@@ -70,10 +70,12 @@ namespace Enforcer5.Tests.Harness
         [DataRow("button")]
         [DataRow("sum")]
         [DataRow("emoji")]
+        [DataRow("quiz")]
         public async Task TheRightAnswer_LetsThemIn(string type)
         {
             await using var chat = await StartAsync(c => c with { Type = type });
             chat.Telegram.ParsesHtml = true;
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Rules, "<b>Rules</b>\nBe kind\n<i>No\nspam</i>"));
             var user = Stranger(chat);
             await chat.AskToJoinAsync(user);
             Assert.IsTrue(Waits(chat, user), "not before they answered");
@@ -83,6 +85,97 @@ namespace Enforcer5.Tests.Harness
             StringAssert.Contains(message.Text, "You are in");
             Assert.IsNull(message.ReplyMarkup);
             AssertNoErrors(chat);
+        }
+
+        private static Message Typed(HarnessUser user, HarnessChat chat, string text) => new Message
+        {
+            Id = chat.Telegram.NextMessageId(), Chat = new Chat { Id = user.Id, Type = ChatType.Private }, From = user.ToUser(),
+            Date = chat.Clock.UtcNow, Text = text
+        };
+
+        [TestMethod]
+        public async Task TheImage_IsAnsweredByTypingItsCode_WithOneMoreTry()
+        {
+            await using var chat = await StartAsync(c => c with { Type = "image", ShowRules = true });
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Rules, "Be kind"));
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            Assert.AreEqual(1, chat.Telegram.Accepted.Count(c => c.Method == "sendPhoto" && c.ChatId == user.Id));
+            Assert.AreEqual("Be kind", chat.Telegram.LastMessageTo(user.Id).Text);
+            await chat.PostAsync(Typed(user, chat, "hello?"));
+            Assert.AreEqual(0, (await OpenAsync(chat, user)).Tries, "not a code");
+
+            var first = await OpenAsync(chat, user);
+            await chat.PostAsync(Typed(user, chat, first.Code == "11111" ? "22222" : "11111"));
+            var second = await OpenAsync(chat, user);
+            Assert.AreEqual(1, second.Tries);
+            Assert.AreEqual(2, chat.Telegram.Accepted.Count(c => c.Method == "sendPhoto" && c.ChatId == user.Id));
+            // Persian digits, with spaces.
+            await chat.PostAsync(Typed(user, chat, string.Join(" ", second.Code.Select(c => (char)('\u06F0' + c - '0')))));
+            Assert.IsTrue(IsIn(chat, user));
+            StringAssert.Contains(chat.Telegram.LastMessageTo(user.Id).Text, "You are in");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(100)]
+        [DataRow(3800)]
+        public async Task TheQuiz_HidesANewWordInTheRules_ForEachTry(int length)
+        {
+            await using var chat = await StartAsync(c => c with { Type = "quiz" });
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Rules, "Be kind\n" + new string('x', length)));
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            string Shown() => string.Join("\n", chat.Telegram.SentMessages.Where(m => m.Chat.Id == user.Id).Select(m => m.Text));
+            async Task<string> Word()
+            {
+                var open = await OpenAsync(chat, user);
+                return chat.Telegram.LastMessageTo(user.Id).ReplyMarkup.InlineKeyboard.SelectMany(r => r).ElementAt(open.Right).Text;
+            }
+            StringAssert.Contains(Shown(), $"The word to join is: {await Word()}");
+            await AnswerAsync(chat, user, right: false);
+            StringAssert.Contains(Shown(), $"The word to join is: {await Word()}");
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheQuiz_WithoutRules_IsASum()
+        {
+            await using var chat = await StartAsync(c => c with { Type = "quiz" });
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            StringAssert.Contains(chat.Telegram.LastMessageTo(user.Id).Text, "What is");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public void EveryCaptcha_HasOneRightAnswerAmongDifferentOnes()
+        {
+            if (!Program.LangaugeList.Any()) Methods.IntialiseLanguages();
+            var lang = Program.LangaugeList.First(l => l.Name == "English").Doc;
+            var config = GroupConfig.NewGroup with { Content = GroupConfig.NewGroup.Content.Add(ContentKind.Rules, "One\nTwo") };
+            var random = new Random(1);
+            var images = 0;
+            foreach (var type in CaptchaTypes.For(config))
+                for (var i = 0; i < 200; i++)
+                {
+                    var captcha = CaptchaTypes.Create(type, config, lang, random);
+                    if (captcha.Code != null)
+                    {
+                        Assert.AreEqual(CaptchaImage.Length, captcha.Code.Length);
+                        images++;
+                        continue;
+                    }
+                    Assert.IsTrue(captcha.Right >= 0 && captcha.Right < captcha.Choices.Count);
+                    Assert.AreEqual(captcha.Choices.Count, captcha.Choices.Distinct().Count());
+                }
+            Assert.IsTrue(images > 200, "random picks images too");
+            Assert.IsTrue(CaptchaImage.Draw("0123456789"[..5], random).Length > 1000);
+            if (Environment.GetEnvironmentVariable("CAPTCHA_SAMPLES") is { } folder)
+                for (var i = 0; i < 6; i++)
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"captcha{i}.png"), CaptchaImage.Draw(new[] { "01234", "56789", "83690", "17425", "66899", "35271" }[i], random));
         }
 
         [TestMethod]
