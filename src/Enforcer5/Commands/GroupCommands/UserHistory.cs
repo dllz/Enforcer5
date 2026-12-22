@@ -17,6 +17,38 @@ namespace Enforcer5
         private const int HistoryLines = 15;
         private const int HistoryNameLength = 40;
 
+        /// <summary>/history by reply, id or @username: the same as History under /user.</summary>
+        [Command(Trigger = "history", InGroupOnly = true, GroupAdminOnly = true)]
+        public static void History(Update update, string[] args)
+        {
+            var chat = update.Message.Chat;
+            var lang = Methods.GetGroupLanguage(update.Message, true).Doc;
+            long userId;
+            try
+            {
+                userId = Methods.GetUserId(update, args);
+            }
+            catch (Exception e) when (e.Message is "UnableToResolveId" or "UnableToResolveUsername")
+            {
+                // Someone the bot has never seen, or a typo.
+                Bot.SendReply(Methods.GetLocaleString(lang, "UnableToGetID"), update);
+                return;
+            }
+            string text;
+            try
+            {
+                text = UserHistoryText(Repositories.MemberHistory.GetAsync(chat.Id, userId).GetAwaiter().GetResult(), userId, chat.Title, lang);
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, "Showing a member's history");
+                Bot.SendReply(Methods.GetLocaleString(lang, "failed"), update);
+                return;
+            }
+            Bot.SendPrivately(update, lang, text);
+            Service.LogCommand(update, update.Message.Text);
+        }
+
         /// <summary>When someone joined the group and what they were called (Daniel, 2026-12-22), as an admin gets it in private.</summary>
         internal static string UserHistoryText(MemberHistory history, long userId, string title, XDocument lang)
         {

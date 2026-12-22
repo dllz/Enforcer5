@@ -4206,4 +4206,10 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="userHistoryLeft">
     <value>Last left: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Shows when a member joined this group and the names and usernames they had, sent to you in private.\n\nExample:\n/{0} while replying to a user\n/{0} [User ID]\n/{0} [Username]</value>
+  </string>
+  <string key="cmdhistory">
+    <value>When a member joined, and their names</value>
+  </string>
 </strings>

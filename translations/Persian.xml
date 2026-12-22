@@ -2984,4 +2984,7 @@ exaple: /{0}
   <string key="userHistoryLeft">
     <value>آخرین خروج: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>در چت خصوصی به شما نشان می‌دهد یک عضو چه زمانی وارد این گروه شده و چه نام‌ها و نام‌های کاربری داشته است.\n\nمثال:\n/{0} در پاسخ به یک کاربر\n/{0} [شناسه کاربر]\n/{0} [نام کاربری]</value>
+  </string>
 </strings>

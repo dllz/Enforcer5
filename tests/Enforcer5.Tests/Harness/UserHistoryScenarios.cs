@@ -54,6 +54,32 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task TheCommand_TakesAReplyAnIdOrAUsername_AndAnswersInPrivate()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Boss", MemberState.Administrator);
+            var member = chat.Add("Alex", username: "alexname");
+            await chat.JoinAsync(member);
+            var said = await chat.SendAsync(member, "hello");
+            await PrincipalObserver.FlushAsync();
+            foreach (var (command, replyTo) in new[] { ("/history", said), ($"/history {member.Id}", null), ("/history @alexname", null) })
+            {
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(30));
+                var before = chat.Telegram.SentMessages.Count(m => m.Chat.Id == admin.Id);
+                await chat.SendAsync(admin, command, replyTo: replyTo);
+                Assert.AreEqual(before + 1, chat.Telegram.SentMessages.Count(m => m.Chat.Id == admin.Id), command);
+                StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, "Alex (@alexname)");
+                Assert.IsFalse(chat.LastBotMessage.Text.Contains("alexname"), "not in the group");
+            }
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(30));
+            await chat.SendAsync(admin, "/history @nobodyknows");
+            StringAssert.Contains(chat.LastBotMessage.Text, "Unable to get the users ID");
+            await chat.SendAsync(member, $"/history {admin.Id}");
+            Assert.IsFalse(chat.Telegram.SentMessages.Any(m => m.Chat.Id == member.Id), "admins only");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task SomeoneNeverSeenHere_ShowsNothing_ThoughKnownElsewhere()
         {
             await using var chat = await HarnessChat.StartAsync();

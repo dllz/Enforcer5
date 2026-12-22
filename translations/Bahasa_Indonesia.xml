@@ -3217,4 +3217,7 @@
   <string key="userHistoryLeft">
     <value>Terakhir keluar: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Menampilkan kepadamu di chat pribadi kapan seorang anggota bergabung ke grup ini serta nama dan username yang pernah dipakainya.\n\nContoh:\n/{0} sambil membalas pengguna\n/{0} [ID pengguna]\n/{0} [Username]</value>
+  </string>
 </strings>

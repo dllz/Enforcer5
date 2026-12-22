@@ -3037,4 +3037,7 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="userHistoryLeft">
     <value>Zuletzt verlassen: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Zeigt dir privat, wann ein Mitglied dieser Gruppe beigetreten ist und welche Namen und Benutzernamen es hatte.\n\nBeispiel:\n/{0} mit Antwort auf einen Benutzer\n/{0} [Benutzer-ID]\n/{0} [Benutzername]</value>
+  </string>
 </strings>

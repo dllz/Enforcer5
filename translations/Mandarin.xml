@@ -2702,4 +2702,7 @@ Example:
   <string key="userHistoryLeft">
     <value>最近一次离开：{0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>在私聊中向你显示某位成员何时加入本群，以及用过的名字和用户名。\n\n例子:\n/{0} 回复用户\n/{0} [用户ID]\n/{0} [用户名]</value>
+  </string>
 </strings>

@@ -2567,4 +2567,7 @@ UPDATE LOG
   <string key="userHistoryLeft">
     <value>最近一次離開：{0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>喺私訊話你知一個成員幾時入群，同埋佢用過嘅名同用戶名。\n\n例子:\n/{0} 回覆其他人時使用\n/{0} [User ID]\n/{0} [用戶名]</value>
+  </string>
 </strings>

@@ -2976,4 +2976,7 @@
   <string key="userHistoryLeft">
     <value>Última saída: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Mostra no privado quando um membro entrou neste grupo e os nomes e usernames que teve.\n\nExemplo:\n/{0} enquanto responde a um usuário\n/{0} [ID do usuário]\n/{0} [Username]</value>
+  </string>
 </strings>

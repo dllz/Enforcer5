@@ -2973,4 +2973,7 @@
   <string key="userHistoryLeft">
     <value>Son ayrılma: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Bir üyenin bu gruba ne zaman katıldığını ve kullandığı adları ve kullanıcı adlarını sana özelden gösterir.\n\nÖrnek:\n/{0} bir kullanıcıyı yanıtlayarak\n/{0} [Kullanıcı kimliği]\n/{0} [Kullanıcı adı]</value>
+  </string>
 </strings>

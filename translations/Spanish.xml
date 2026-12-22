@@ -4008,4 +4008,10 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="userHistoryLeft">
     <value>Última salida: {0}</value>
   </string>
+  <string key="hcommandhistory">
+    <value>Te muestra en privado cuándo entró un miembro en este grupo y los nombres y usuarios que tuvo.\n\nEjemplo:\n/{0} respondiendo a un usuario\n/{0} [ID de usuario]\n/{0} [Nombre de usuario]</value>
+  </string>
+  <string key="cmdhistory">
+    <value>Cuándo entró un miembro y sus nombres</value>
+  </string>
 </strings>
