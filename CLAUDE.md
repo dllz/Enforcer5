@@ -246,7 +246,8 @@ that branch wholesale: it was one large migration, which is what the staged roll
 ## Deployment
 
 Docker is **artifact transport, not runtime**. CI builds `enforcer-normal` and
-`enforcer-premium`, pushes to `registry.kayotech.nl`, and notifies the deploy chat.
+`enforcer-premium`, pushes to `registry.kayotech.nl`, and notifies the deploy chat
+with deploy buttons (the DeployBot's `BuildDeploy.cs` handles the taps; they do what `/upgradeenforcer` does).
 blackwolf's DeployBot then extracts the image to disk and restarts the systemd unit.
 Nothing runs in a container in production.
 

@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.result }}
+      configs: ${{ steps.matrix.outputs.configs }}
     steps:
       - name: Build matrix
         id: matrix
@@ -32,6 +33,7 @@ jobs:
           fi
 
           ITEMS="["
+          BUILT=""
           FIRST=true
           for cfg in $(echo "$CONFIGS" | tr ',' ' '); do
             case "$cfg" in
@@ -39,12 +41,14 @@ jobs:
               premium) DOTNET_CFG="Premium"; TAG_SUFFIX="premium" ;;
               *) continue ;;
             esac
+            BUILT="${BUILT:+$BUILT,}$TAG_SUFFIX"
             [ "$FIRST" = true ] && FIRST=false || ITEMS="$ITEMS,"
             ITEMS="$ITEMS{\"config\":\"$DOTNET_CFG\",\"tag\":\"enforcer-$TAG_SUFFIX\"}"
           done
           ITEMS="$ITEMS]"
 
           echo "result=$ITEMS" >> $GITHUB_OUTPUT
+          echo "configs=$BUILT" >> $GITHUB_OUTPUT
 
   build:
     needs: resolve
@@ -70,18 +74,33 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ matrix.tag }}:latest
             ${{ env.REGISTRY }}/${{ matrix.tag }}:${{ github.sha }}
+          # Which commit the image holds: the DeployBot's buttons check it before deploying.
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.tag }}
           cache-to: type=gha,mode=max,scope=${{ matrix.tag }}
 
   notify:
-    needs: build
+    needs: [resolve, build]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      # Sent with the DeployBot's token, so the deploy buttons' taps go to the DeployBot
+      # (blackwolf, DeployBot/BuildDeploy.cs). Button data: b:<sha>:e:<configs>, at most 64 bytes.
       - name: Send Telegram notification
+        env:
+          CONFIGS: ${{ needs.resolve.outputs.configs }}
+          TOKEN: ${{ secrets.NOTIFY_BOT_TOKEN }}
+          CHAT: ${{ secrets.NOTIFY_CHAT_ID }}
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
-          MSG="Enforcer build ${SHORT_SHA} pushed to registry%0A%0ABranch: ${GITHUB_REF_NAME}%0A%0AUse /upgradeenforcer <config> to apply."
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.NOTIFY_BOT_TOKEN }}/sendMessage" \
-            -d "chat_id=${{ secrets.NOTIFY_CHAT_ID }}" \
-            -d "text=${MSG}"
+          TEXT=$(printf 'Enforcer build %s pushed to registry\n\nBuilt: %s\nBranch: %s\n\nDeploy with the buttons, or /upgradeenforcer <config>.' \
+            "$SHORT_SHA" "${CONFIGS//,/, }" "$GITHUB_REF_NAME")
+          # One "all built" button, then one per config side by side.
+          BODY=$(jq -n --arg chat "$CHAT" --arg text "$TEXT" --arg sha "$SHORT_SHA" --arg configs "$CONFIGS" '
+            ($configs | split(",")) as $list |
+            {chat_id: $chat, text: $text, reply_markup: {inline_keyboard: (
+              (if ($list | length) > 1 then [[{text: "Deploy Enforcer: all built", callback_data: "b:\($sha):e:\($configs)"}]] else [] end)
+              + [[$list[] | {text: ., callback_data: "b:\($sha):e:\(.)"}]])}}')
+          curl -s -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            -H "Content-Type: application/json" -d "$BODY"
