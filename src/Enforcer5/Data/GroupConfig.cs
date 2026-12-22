@@ -110,6 +110,8 @@ namespace Enforcer5.Data
         public ImmutableList<string> WarnReasons { get; init; }
         /// <summary>Recently used reasons, newest first, at most <see cref="Models.WarnReasons.MaxRecent"/>.</summary>
         public ImmutableList<string> RecentWarnReasons { get; init; } = ImmutableList<string>.Empty;
+        /// <summary>The captcha for join requests (/menu, Join captcha).</summary>
+        public JoinCaptchaConfig Captcha { get; init; } = JoinCaptchaConfig.Default;
         public long Version { get; init; }
 
         /// <summary>What a new group gets (as <c>Service.GenerateSettings</c> and <c>NewSetting3</c> wrote to Redis).</summary>
@@ -136,7 +138,7 @@ namespace Enforcer5.Data
 
         /// <summary>The same settings, whatever the version.</summary>
         internal bool SameAs(GroupConfig other) =>
-            other != null && Welcome == other.Welcome && LogChat == other.LogChat &&
+            other != null && Welcome == other.Welcome && Captcha == other.Captcha && LogChat == other.LogChat &&
             Enum.GetValues<ConfigFlag>().All(f => Flag(f) == other.Flag(f)) &&
             Content.Count == other.Content.Count && Content.All(c => other.Text(c.Key) == c.Value) &&
             Extras.Count == other.Extras.Count && Extras.All(e => other.Extra(e.Key) == e.Value) &&
@@ -164,6 +166,7 @@ namespace Enforcer5.Data
         /// <summary>The saved warn reasons; null brings back the defaults (only the data recovery does).</summary>
         public string[] Reasons { get; init; }
         public string Reason { get; init; }
+        public JoinCaptchaConfig Captcha { get; init; }
 
         internal static ConfigChange SetFlag(ConfigFlag flag, bool on) => new() { Kind = "flag", Flag = flag, On = on };
         internal static ConfigChange SetContent(ContentKind kind, string text) => new() { Kind = "content", Content = kind, Text = text };
@@ -171,6 +174,7 @@ namespace Enforcer5.Data
         internal static ConfigChange SetWelcome(WelcomeConfig welcome) => new() { Kind = "welcome", Welcome = welcome };
         internal static ConfigChange SetLogChat(long? chat) => new() { Kind = "logchat", LogChat = chat };
         internal static ConfigChange SetWarnReasonMode(WarnReasonMode mode) => new() { Kind = "warnreasonmode", ReasonMode = mode };
+        internal static ConfigChange SetCaptcha(JoinCaptchaConfig captcha) => new() { Kind = "captcha", Captcha = captcha };
         internal static ConfigChange SetWarnReasons(IReadOnlyList<string> reasons) =>
             new() { Kind = "warnreasons", Reasons = reasons?.ToArray() };
         /// <summary>Moves <paramref name="reason"/> to the front of the recent reasons (idempotent when repeated).</summary>
@@ -181,7 +185,7 @@ namespace Enforcer5.Data
             new[] { reason }.Concat((recent ?? Enumerable.Empty<string>()).Where(r => r != reason))
                 .Take(WarnReasons.MaxRecent).ToImmutableList();
 
-        /// <summary>The settings and welcome back to a new group's (/resetSettings, the bot added); texts, extras and warn reasons stay.</summary>
+        /// <summary>The settings and welcome back to a new group's (/resetSettings, the bot added); the join captcha too, but for its questions; texts, extras and warn reasons stay.</summary>
         internal static ConfigChange Reset() => new() { Kind = "reset" };
 
         internal GroupConfig ApplyTo(GroupConfig config) => Kind switch
@@ -191,7 +195,9 @@ namespace Enforcer5.Data
             "extra" => config with { Extras = Extra == null ? config.Extras.Remove(Trigger) : config.Extras.SetItem(Trigger, Extra) },
             "welcome" => config with { Welcome = Welcome ?? WelcomeConfig.Default },
             "logchat" => config with { LogChat = LogChat },
-            "reset" => config with { Flags = GroupConfig.Defaults, Welcome = WelcomeConfig.Default },
+            "reset" => config with { Flags = GroupConfig.Defaults, Welcome = WelcomeConfig.Default,
+                Captcha = JoinCaptchaConfig.Default with { Questions = config.Captcha.Questions } },
+            "captcha" => config with { Captcha = Captcha ?? JoinCaptchaConfig.Default },
             "warnreasonmode" => config with { WarnReasonMode = ReasonMode },
             "warnreasons" => config with { WarnReasons = Reasons?.ToImmutableList() },
             "recentwarnreason" => config with { RecentWarnReasons = Recent(config.RecentWarnReasons, Reason) },

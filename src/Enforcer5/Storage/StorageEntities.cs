@@ -381,6 +381,17 @@ namespace Enforcer5.Storage
         public short WarnReasonMode { get; set; }
         public string[] WarnReasons { get; set; }
         public string[] RecentWarnReasons { get; set; }
+
+        // The captcha for join requests (Daniel, 2026-12-22; Data/JoinCaptchaConfig, Joins/JoinRequests).
+        public bool JoinCaptchaEnabled { get; set; }
+        public string JoinCaptchaType { get; set; }
+        public string JoinCaptchaLowType { get; set; }
+        public int JoinCaptchaLowGames { get; set; }
+        public int JoinCaptchaSkipGames { get; set; }
+        public bool JoinCaptchaShowRules { get; set; }
+        public bool JoinCaptchaFailDeclines { get; set; }
+        /// <summary>The admins' own questions, as JSON; null for none.</summary>
+        public string JoinCaptchaQuestions { get; set; }
     }
 
     /// <summary>A group's rules, about text, language or link (the approved design).</summary>

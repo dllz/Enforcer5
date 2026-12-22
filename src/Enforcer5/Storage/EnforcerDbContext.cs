@@ -368,6 +368,8 @@ namespace Enforcer5.Storage
                         "(welcome_media_file_id IS NULL) = (welcome_media_file_owner_edition IS NULL) AND (welcome_media_file_owner_edition IS NULL OR welcome_media_file_owner_edition IN ('normal', 'premium', 'legacy_unknown'))");
                     table.HasCheckConstraint("group_settings_config_version_check", "config_version > 0");
                     table.HasCheckConstraint("group_settings_warn_reason_mode_check", "warn_reason_mode BETWEEN 0 AND 3");
+                    table.HasCheckConstraint("group_settings_join_captcha_check",
+                        "join_captcha_type IN ('button', 'sum', 'emoji', 'image', 'quiz', 'random') AND join_captcha_low_type IN ('button', 'sum', 'emoji', 'image', 'quiz', 'random') AND join_captcha_low_games >= 0 AND join_captcha_skip_games >= 0");
                 });
                 entity.HasKey(x => x.GroupId);
                 entity.Property(x => x.WelcomeEnabled).HasDefaultValue(false);
@@ -385,6 +387,14 @@ namespace Enforcer5.Storage
                 entity.Property(x => x.WelcomeContent).HasDefaultValue("no");
                 entity.Property(x => x.ConfigVersion).HasDefaultValue(1L);
                 entity.Property(x => x.WarnReasonMode).HasDefaultValue((short)0);
+                entity.Property(x => x.JoinCaptchaEnabled).HasDefaultValue(false);
+                entity.Property(x => x.JoinCaptchaType).IsRequired().HasDefaultValue("sum");
+                entity.Property(x => x.JoinCaptchaLowType).IsRequired().HasDefaultValue("image");
+                entity.Property(x => x.JoinCaptchaLowGames).HasDefaultValue(1);
+                entity.Property(x => x.JoinCaptchaSkipGames).HasDefaultValue(50);
+                entity.Property(x => x.JoinCaptchaShowRules).HasDefaultValue(false);
+                entity.Property(x => x.JoinCaptchaFailDeclines).HasDefaultValue(true);
+                entity.Property(x => x.JoinCaptchaQuestions).HasColumnType("jsonb");
                 entity.Property(x => x.RecentWarnReasons).IsRequired().HasDefaultValueSql("'{}'::text[]");
                 entity.HasOne<TelegramChatEntity>().WithMany().HasForeignKey(x => x.LogChatId).OnDelete(DeleteBehavior.SetNull);
                 entity.Property(x => x.WarningAction).IsRequired();

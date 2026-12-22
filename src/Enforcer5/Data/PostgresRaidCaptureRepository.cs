@@ -32,6 +32,12 @@ namespace Enforcer5.Data
         Task CleanUpAsync(DateTimeOffset now);
 
         /// <summary>
+        /// Whether the member is established in another group by that group's own level (<c>group_stats</c>), and neither
+        /// banned nor set back to new there. For join requests (Joins/JoinRequests).
+        /// </summary>
+        Task<bool> EstablishedElsewhereAsync(long telegramChatId, long telegramUserId);
+
+        /// <summary>
         /// Members of <paramref name="telegramChatId"/> active or joined since <paramref name="since"/>
         /// that resemble <paramref name="seedTelegramUserIds"/>, most alike first: same invite link or
         /// adder, joined close to them, silent before joining, an account id close to theirs, same
@@ -51,6 +57,25 @@ namespace Enforcer5.Data
         }
 
         private PostgresDatabase Database => _database() ?? throw new InvalidOperationException("PostgreSQL is not ready.");
+
+        public async Task<bool> EstablishedElsewhereAsync(long telegramChatId, long telegramUserId)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            return await connection.ExecuteScalarAsync<bool>(@"
+SELECT EXISTS (
+    SELECT 1 FROM telegram_accounts a
+    JOIN group_members m ON m.account_id = a.account_id
+    JOIN group_stats s ON s.group_id = m.group_id
+    JOIN groups g ON g.group_id = m.group_id
+    JOIN telegram_chats c ON c.chat_id = g.chat_id
+    WHERE a.telegram_user_id = @UserId AND c.telegram_chat_id <> @ChatId
+      AND m.message_count >= s.established_messages
+      AND m.first_seen_at <= @Now - make_interval(days => s.established_days)
+      AND NOT EXISTS (SELECT 1 FROM sanctions b WHERE b.group_id = m.group_id AND b.account_id = m.account_id
+                      AND b.kind IN ('ban', 'tempban') AND b.status IN ('active', 'due'))
+      AND NOT EXISTS (SELECT 1 FROM member_trust_overrides o WHERE o.group_id = m.group_id AND o.account_id = m.account_id))",
+                new { ChatId = telegramChatId, UserId = telegramUserId, Now = Helpers.Clock.UtcNow });
+        }
 
         public async Task ApplyAsync(CaptureBatch batch, DateTimeOffset now)
         {

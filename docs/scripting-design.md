@@ -211,9 +211,8 @@ scripts (`block("...")`, `say("...")`) are the admins' own and are not translate
 - **Schedules.** `schedule(when, handler, data)` from a rule, and `/schedule`. Durable jobs in
   PostgreSQL. A handler runs as a fresh event; nothing waits in memory. A scheduled action is an
   action request with source `schedule`.
-- **Joins.** An `onJoin` event (and join requests: Enforcer does not handle `chat_join_request`
-  today) with `ctx.joins` from `group_joins`, answering approve, decline, mute or captcha.
-  Captcha is a new feature of its own.
+- **Joins.** An `onJoin` event (and join requests, which `Joins/JoinRequests` handles since 2026-12-22) with `ctx.joins` from `group_joins`, answering approve, decline, mute or captcha.
+  The captcha exists (`Joins/`); a rule would only choose it.
 - **Werewolf data.** A `blackwolf` module, loaded *before* the run like the rest of `ctx` (no I/O
   inside scripts): `/player/{id}/stats` gives global games played, won and rank. Games per group
   for a player would need a new blackwolf_api endpoint and Enforcer needs its own API key.

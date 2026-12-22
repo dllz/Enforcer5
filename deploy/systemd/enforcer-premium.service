@@ -25,6 +25,9 @@ Environment=FfmpegPath=
 Environment=MlServiceUrl=
 Environment=MlServiceKey=
 Environment=MlImageServiceUrl=
+# Werewolf games of people asking to join (join captcha): a key from blackwerewolf.com/developers. Empty: games are not
+# known, and everyone not trusted already gets the captcha.
+Environment=WerewolfApiKey=
 Environment=PaymentProviderToken=
 Environment=ErrorChatId=
 Environment=DisplayTimeZone=Europe/Amsterdam

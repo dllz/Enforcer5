@@ -171,7 +171,8 @@ namespace Enforcer5.Raids
             {
                 var chatId = join.ChatId;
                 bool quarantine;
-                var vetted = join.Source == "request" || join.AddedBy is { } adder && IsKnownAdmin(chatId, adder);
+                // A join request the bot approved itself was seen by no admin: raiders can solve a captcha too.
+                var vetted = join.Source == "request" && !join.ApprovedByBot || join.AddedBy is { } adder && IsKnownAdmin(chatId, adder);
                 lock (Lock)
                 {
                     var signs = SignsFor(chatId);

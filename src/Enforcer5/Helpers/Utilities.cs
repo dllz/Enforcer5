@@ -728,6 +728,8 @@ namespace Enforcer5.Helpers
                     UpdateType.ChatMember,
                     // The bot's own status and rights, to know at once when an admin fixes them.
                     UpdateType.MyChatMember,
+                    // People asking to join; only sent when the bot may invite users (Joins/JoinRequests).
+                    UpdateType.ChatJoinRequest,
                     UpdateType.CallbackQuery,
                     UpdateType.InlineQuery,
                     UpdateType.PreCheckoutQuery,

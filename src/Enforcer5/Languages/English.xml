@@ -3999,4 +3999,82 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="menuInfo_CommandMenu">
     <value>✅ shows Enforcer's commands in the group's / menu, 🚫 hides them there for members and admins. Typed commands still work.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>Join captcha</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;Join captcha&lt;/b&gt;\nFor groups that approve new members, or links that ask to join. Enforcer needs the right to invite users.\n\nPeople already trusted here or in another group, or with enough Werewolf games, are let in at once. Everyone else first answers a captcha in private. No answer within 5 minutes: you decide.\n\nWhile raid mode is on, Enforcer lets nobody in.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>Captcha</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>No captcha from (games)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>Harder below (games)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>Harder captcha</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>Show rules first</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>Wrong answers</value>
+  </string>
+  <string key="captchaType_button">
+    <value>Button</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>Sum</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>Emoji</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>Decline</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>Ask admins</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>People asking to join are let in when Enforcer trusts them, and get a captcha when it does not. Off: you decide on every request.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>What people have to answer in private before they are let in. Tap the value for the next kind.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>Werewolf games played. Enough of them: no captcha. Very few: the harder one. When the number is not known, they get the normal captcha.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>Your group's rules are shown above the captcha.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>After two wrong answers the request is declined, or left for the admins to decide.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 You asked to join &lt;b&gt;{0}&lt;/b&gt;. Answer this within 5 minutes and you are in.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>I'm human</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>What is {0}?</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>Tap the {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ Right! You are in.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ That was wrong again, so your request was declined.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ The group's admins will decide on your request.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ Not right. One more try:</value>
+  </string>
 </strings>

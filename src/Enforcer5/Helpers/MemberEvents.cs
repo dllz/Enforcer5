@@ -103,7 +103,10 @@ namespace Enforcer5.Helpers
                         : addedBy.HasValue ? "added"
                         : "unknown";
                     Detection.MemberData.Joined(update.Chat.Id, user, at, source, update.InviteLink?.Name, addedBy.HasValue);
-                    Join(new JoinEvent(update.Chat.Id, user.Id, at, source, update.InviteLink?.InviteLink, update.InviteLink?.Name, addedBy), true);
+                    Join(new JoinEvent(update.Chat.Id, user.Id, at, source, update.InviteLink?.InviteLink, update.InviteLink?.Name, addedBy)
+                    {
+                        ApprovedByBot = update.ViaJoinRequest && update.From?.Id == Bot.Me?.Id
+                    }, true);
                 }
                 else if (wasIn && !isIn)
                 {
@@ -136,7 +139,7 @@ namespace Enforcer5.Helpers
                 join.AddedBy);
             if (seenBefore)
             {
-                if (detailed && !seen.Detailed && join.Source == "request")
+                if (detailed && !seen.Detailed && join.Source == "request" && !join.ApprovedByBot)
                 {
                     try { Vetted?.Invoke(join); }
                     catch (Exception e) { ErrorReporter.Report(e, "Join listener"); }

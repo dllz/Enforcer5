@@ -328,6 +328,8 @@ namespace Enforcer5.Tests.Harness
                 case SetChatPermissionsRequest r: return Limited("setChatPermissions", r.ChatId, null, null, r, () => SetPermissions(Id(r.ChatId), r.Permissions));
                 case BanChatSenderChatRequest r: return Limited("banChatSenderChat", r.ChatId, r.SenderChatId, null, r, () => BanSenderChat(Id(r.ChatId), r.SenderChatId, true));
                 case UnbanChatSenderChatRequest r: return Limited("unbanChatSenderChat", r.ChatId, r.SenderChatId, null, r, () => BanSenderChat(Id(r.ChatId), r.SenderChatId, false));
+                case ApproveChatJoinRequestRequest r: return Limited("approveChatJoinRequest", r.ChatId, r.UserId, null, r, () => AnswerJoin(Id(r.ChatId), r.UserId, true));
+                case DeclineChatJoinRequestRequest r: return Limited("declineChatJoinRequest", r.ChatId, r.UserId, null, r, () => AnswerJoin(Id(r.ChatId), r.UserId, false));
                 case LeaveChatRequest r: return Limited("leaveChat", r.ChatId, null, null, r, () => true);
                 case GetMyCommandsRequest r: return Limited("getMyCommands", null, null, null, r, () => GetCommands(r.Scope, r.LanguageCode));
                 case SetMyCommandsRequest r: return Limited("setMyCommands", null, null, null, r, () => SetCommands(r.Scope, r.LanguageCode, r.Commands.ToArray()));
@@ -335,6 +337,22 @@ namespace Enforcer5.Tests.Harness
                 default:
                     throw new ApiRequestException($"Harness: FakeTelegram does not answer {request.GetType().Name} yet", 400);
             }
+        }
+
+        private readonly ConcurrentDictionary<(long Chat, long User), byte> _joinRequests = new();
+
+        /// <summary>Someone asked to join and waits; approving lets them in, declining does not.</summary>
+        internal void AskedToJoin(long chatId, long userId) => _joinRequests[(chatId, userId)] = 0;
+
+        /// <summary>Whether their request still waits for an answer.</summary>
+        internal bool WaitsToJoin(long chatId, long userId) => _joinRequests.ContainsKey((chatId, userId));
+
+        private bool AnswerJoin(long chatId, long userId, bool approve)
+        {
+            if (!_joinRequests.TryRemove((chatId, userId), out _))
+                throw new ApiRequestException("Bad Request: HIDE_REQUESTER_MISSING", 400);
+            if (approve) SetMember(chatId, userId, MemberState.Member);
+            return true;
         }
 
         private static long Id(ChatId chat) => chat?.Identifier ?? 0;
@@ -373,7 +391,7 @@ namespace Enforcer5.Tests.Harness
 
         internal static bool IsModeration(string method) => method is "banChatMember" or "unbanChatMember"
             or "restrictChatMember" or "setChatPermissions" or "deleteMessage" or "deleteMessages"
-            or "banChatSenderChat" or "unbanChatSenderChat";
+            or "banChatSenderChat" or "unbanChatSenderChat" or "approveChatJoinRequest" or "declineChatJoinRequest";
 
         // Records the call, answers 429 when a storm or a limit says so, otherwise runs the answer.
         private T Limited<T>(string method, ChatId chat, long? user, string text, object request, Func<T> answer)

@@ -1,0 +1,391 @@
+using System;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Dapper;
+using Enforcer5.Data;
+using Enforcer5.Helpers;
+using Enforcer5.Joins;
+using Enforcer5.Raids;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types.ReplyMarkups;
+
+namespace Enforcer5.Tests.Harness
+{
+    /// <summary>
+    /// People asking to join a group with the join captcha on (Joins/JoinRequests; Daniel, 2026-12-22). Needs the test
+    /// database.
+    /// </summary>
+    [TestClass]
+    [TestCategory("Harness")]
+    [DoNotParallelize] // the harness takes over Bot.Api, Redis.db and PostgresStorage
+    public class JoinCaptchaScenarios
+    {
+        private static void AssertNoErrors(HarnessChat chat) =>
+            Assert.AreEqual(0, chat.Errors.Count, "Errors reported:\n" + string.Join("\n", chat.Errors));
+
+        private static async Task<HarnessChat> StartAsync(Func<JoinCaptchaConfig, JoinCaptchaConfig> change = null)
+        {
+            var chat = await HarnessChat.StartAsync();
+            var member = chat.Add("Regular");
+            await chat.SendAsync(member, "hello"); // the group's settings are imported on its first use
+            var captcha = new JoinCaptchaConfig { Enabled = true, LowType = "sum" };
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetCaptcha(change?.Invoke(captcha) ?? captcha));
+            return chat;
+        }
+
+        private static HarnessUser Stranger(HarnessChat chat) => chat.Add("Stranger", MemberState.Left);
+
+        private static bool IsIn(HarnessChat chat, HarnessUser user) => chat.Telegram.GetMember(chat.ChatId, user.Id) == MemberState.Member;
+        private static bool Waits(HarnessChat chat, HarnessUser user) => chat.Telegram.WaitsToJoin(chat.ChatId, user.Id);
+        private static bool GotCaptcha(HarnessChat chat, HarnessUser user) => chat.Telegram.SentMessages.Any(m => m.Chat.Id == user.Id);
+
+        private static async Task<JoinRequests.Open> OpenAsync(HarnessChat chat, HarnessUser user) =>
+            Newtonsoft.Json.JsonConvert.DeserializeObject<JoinRequests.Open>(
+                (await Redis.db.StringGetAsync(JoinRequests.OpenKey(chat.ChatId, user.Id))).ToString());
+
+        private static async Task AnswerAsync(HarnessChat chat, HarnessUser user, bool right)
+        {
+            var open = await OpenAsync(chat, user);
+            var choice = right ? open.Right : open.Right == 0 ? 1 : 0;
+            await chat.PressAsync(user, chat.Telegram.LastMessageTo(user.Id), $"joincaptcha:{chat.ChatId}:{open.Token}:{choice}");
+        }
+
+        [TestMethod]
+        public async Task Off_TheRequestIsLeftAlone()
+        {
+            await using var chat = await StartAsync(c => c with { Enabled = false });
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            Assert.IsTrue(Waits(chat, user));
+            Assert.IsFalse(GotCaptcha(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow("button")]
+        [DataRow("sum")]
+        [DataRow("emoji")]
+        public async Task TheRightAnswer_LetsThemIn(string type)
+        {
+            await using var chat = await StartAsync(c => c with { Type = type });
+            chat.Telegram.ParsesHtml = true;
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            Assert.IsTrue(Waits(chat, user), "not before they answered");
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            var message = chat.Telegram.LastMessageTo(user.Id);
+            StringAssert.Contains(message.Text, "You are in");
+            Assert.IsNull(message.ReplyMarkup);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TwoWrongAnswers_Decline_AndTheFirstOneGetsANewCaptcha()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var first = await OpenAsync(chat, user);
+            await AnswerAsync(chat, user, right: false);
+            Assert.IsTrue(Waits(chat, user));
+            var second = await OpenAsync(chat, user);
+            Assert.AreNotEqual(first.Token, second.Token);
+            await AnswerAsync(chat, user, right: false);
+            Assert.IsFalse(Waits(chat, user));
+            Assert.IsFalse(IsIn(chat, user));
+            Assert.IsTrue(chat.Telegram.Accepted.Any(c => c.Method == "declineChatJoinRequest"));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task WrongAnswers_AreLeftForTheAdmins_WhenTheGroupChoseThat()
+        {
+            await using var chat = await StartAsync(c => c with { FailDeclines = false });
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AnswerAsync(chat, user, right: false);
+            await AnswerAsync(chat, user, right: false);
+            Assert.IsTrue(Waits(chat, user));
+            StringAssert.Contains(chat.Telegram.LastMessageTo(user.Id).Text, "admins will decide");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AskingAgainAndAgain_StopsGettingCaptchas()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            for (var i = 0; i < JoinRequests.MaxFails; i++)
+            {
+                await chat.AskToJoinAsync(user);
+                await AnswerAsync(chat, user, right: false);
+                await AnswerAsync(chat, user, right: false);
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(10));
+            }
+            var sent = chat.Telegram.SentMessages.Count(m => m.Chat.Id == user.Id);
+            await chat.AskToJoinAsync(user);
+            Assert.AreEqual(sent, chat.Telegram.SentMessages.Count(m => m.Chat.Id == user.Id));
+            Assert.IsTrue(Waits(chat, user), "the admins decide");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TooLate_ARightAnswerLetsNobodyIn()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var open = await OpenAsync(chat, user);
+            await chat.AdvanceAsync(JoinRequests.AnswerWithin + TimeSpan.FromSeconds(1));
+            await chat.PressAsync(user, chat.Telegram.LastMessageTo(user.Id), $"joincaptcha:{chat.ChatId}:{open.Token}:{open.Right}");
+            Assert.IsTrue(Waits(chat, user));
+            StringAssert.Contains(chat.Telegram.LastMessageTo(user.Id).Text, "admins will decide");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task SomeoneElsesPress_DoesNothing()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var open = await OpenAsync(chat, user);
+            var other = Stranger(chat);
+            await chat.PressDataAsync(other, chat.Telegram.LastMessageTo(user.Id), $"joincaptcha:{chat.ChatId}:{open.Token}:{open.Right}");
+            Assert.IsTrue(Waits(chat, user));
+            Assert.IsNotNull(await OpenAsync(chat, user));
+        }
+
+        [TestMethod]
+        public async Task WerewolfGames_SkipTheCaptcha_OrMakeItHarder()
+        {
+            await using var chat = await StartAsync(c => c with { Type = "button", LowType = "emoji", LowGames = 5, SkipGames = 50 });
+            var games = 50;
+            WerewolfStats.Source = (_, _) => Task.FromResult(games);
+            var veteran = Stranger(chat);
+            await chat.AskToJoinAsync(veteran);
+            Assert.IsTrue(IsIn(chat, veteran));
+            Assert.IsFalse(GotCaptcha(chat, veteran));
+
+            games = 49;
+            var player = Stranger(chat);
+            await chat.AskToJoinAsync(player);
+            Assert.AreEqual("button", (await OpenAsync(chat, player)).Type);
+
+            games = 4;
+            var newcomer = Stranger(chat);
+            await chat.AskToJoinAsync(newcomer);
+            Assert.AreEqual("emoji", (await OpenAsync(chat, newcomer)).Type);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheApiDown_TheyGetTheUsualCaptcha()
+        {
+            await using var chat = await StartAsync(c => c with { Type = "button", LowType = "emoji" });
+            WerewolfStats.Source = (_, _) => throw new HttpRequestException("down");
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            Assert.AreEqual("button", (await OpenAsync(chat, user)).Type);
+            Assert.IsTrue(chat.Errors.Single().Contains("Werewolf API"));
+        }
+
+        [TestMethod]
+        public async Task TrustedHere_IsLetInAtOnce()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.RoleAsync(RoleList.Authorized, user.Id);
+            await chat.AskToJoinAsync(user);
+            Assert.IsTrue(IsIn(chat, user));
+            Assert.IsFalse(GotCaptcha(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task EstablishedInAnotherGroup_IsLetInAtOnce_UnlessBannedThere(bool banned)
+        {
+            await using var chat = await StartAsync();
+            var other = chat.Group(-1009990001);
+            var user = other.Add("Veteran");
+            await other.SendAsync(user, "hello");
+            await using (var connection = await chat.Database.OpenConnectionAsync())
+            {
+                var changed = await connection.ExecuteAsync(@"
+UPDATE group_members m SET message_count = 500, first_seen_at = now() - interval '90 days'
+FROM telegram_accounts a WHERE a.account_id = m.account_id AND a.telegram_user_id = @Id;
+INSERT INTO group_stats (group_id, computed_at, active_members, median_messages, median_tenure_days, established_messages, established_days, joins_per_hour)
+SELECT m.group_id, now(), 20, 100, 30, 100, 30, 0 FROM group_members m JOIN telegram_accounts a USING (account_id) WHERE a.telegram_user_id = @Id;",
+                    new { user.Id });
+                Assert.AreEqual(2, changed);
+                if (banned)
+                    await connection.ExecuteAsync(@"
+INSERT INTO sanctions (group_id, account_id, kind, status, imposed_at, edition)
+SELECT m.group_id, m.account_id, 'ban', 'active', now(), 'normal' FROM group_members m JOIN telegram_accounts a USING (account_id)
+WHERE a.telegram_user_id = @Id", new { user.Id });
+            }
+            await chat.AskToJoinAsync(user);
+            Assert.AreEqual(!banned, IsIn(chat, user));
+            Assert.AreEqual(banned, GotCaptcha(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task GloballyBanned_IsDeclined()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await GlobalBans.BanAsync(user.Id, "spam", 1);
+            await chat.AskToJoinAsync(user);
+            Assert.IsFalse(Waits(chat, user));
+            Assert.IsFalse(IsIn(chat, user));
+            Assert.IsFalse(GotCaptcha(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task RaidMode_LetsNobodyIn_NotEvenWithTheRightAnswer()
+        {
+            await using var chat = await StartAsync();
+            var early = Stranger(chat);
+            await chat.AskToJoinAsync(early);
+            RaidGuard.Activate(chat.ChatId, RaidActions.Quarantine, "test", null);
+            await chat.CompleteAsync();
+            await AnswerAsync(chat, early, right: true);
+            Assert.IsTrue(Waits(chat, early));
+
+            var late = Stranger(chat);
+            WerewolfStats.Source = (_, _) => Task.FromResult(1000);
+            await chat.AskToJoinAsync(late);
+            Assert.IsTrue(Waits(chat, late));
+            Assert.IsFalse(GotCaptcha(chat, late));
+        }
+
+        [TestMethod]
+        public async Task ApprovedByTheBot_IsNotVettedForRaids_ApprovedByAnAdminIs()
+        {
+            await using var chat = await StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var bot = new HarnessUser(HarnessChat.BotUser.Id, "Enforcer", IsBot: true);
+            RaidGuard.Activate(chat.ChatId, RaidActions.Quarantine, "test", null);
+            await chat.CompleteAsync();
+            var solver = Stranger(chat);
+            chat.Deliver(chat.MemberJoined(solver, addedBy: bot, viaRequest: true));
+            var vetted = Stranger(chat);
+            chat.Deliver(chat.MemberJoined(vetted, addedBy: admin, viaRequest: true));
+            await chat.CompleteAsync();
+            Assert.AreEqual(MemberState.Restricted, chat.Telegram.GetMember(chat.ChatId, solver.Id));
+            Assert.AreEqual(MemberState.Member, chat.Telegram.GetMember(chat.ChatId, vetted.Id));
+        }
+
+        [TestMethod]
+        public async Task ACaptchaThatCannotBeSent_LeavesItToTheAdmins()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            chat.Telegram.SetNotStarted(user.Id);
+            await chat.AskToJoinAsync(user);
+            Assert.IsTrue(Waits(chat, user));
+            Assert.IsFalse((await Redis.db.StringGetAsync(JoinRequests.OpenKey(chat.ChatId, user.Id))).HasValue);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task A429OnTheApproval_IsWaitedOut()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            chat.Telegram.StartStorm(c => c.Method == "approveChatJoinRequest", TimeSpan.FromSeconds(5), 5);
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ARestart_KeepsTheOpenCaptcha()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await chat.CrashAndRestartAsync();
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(100, 1)]
+        [DataRow(3800, 2)]
+        public async Task TheRulesComeFirst_LongOnesInAMessageOfTheirOwn(int length, int messages)
+        {
+            await using var chat = await StartAsync(c => c with { ShowRules = true });
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Rules, "Be kind" + new string('!', length)));
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var sent = chat.Telegram.SentMessages.Where(m => m.Chat.Id == user.Id).ToList();
+            Assert.AreEqual(messages, sent.Count);
+            StringAssert.Contains(sent[0].Text, "Be kind");
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheMenu_TurnsItOnAndChangesIt_AndPostgresKeepsIt()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            await chat.SendAsync(admin, "/menu");
+            var menu = chat.Telegram.LastMessageTo(admin.Id);
+            await chat.PressAsync(admin, menu, $"captchamenu:{chat.ChatId}");
+            await chat.PressAsync(admin, menu, $"captchaset:{chat.ChatId}:on");
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(10));
+            await chat.PressAsync(admin, menu, $"captchaset:{chat.ChatId}:type");
+            await chat.PressAsync(admin, menu, $"captchaset:{chat.ChatId}:skip");
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(10));
+            await chat.PressAsync(admin, menu, $"captchaset:{chat.ChatId}:low");
+            await chat.PressAsync(admin, menu, $"captchaset:{chat.ChatId}:fail");
+            GroupConfigs.ResetForTests();
+            var captcha = GroupConfigs.For(chat.ChatId).Captcha;
+            Assert.AreEqual(new JoinCaptchaConfig { Enabled = true, Type = "emoji", SkipGames = 100, LowGames = 5, FailDeclines = false }, captcha);
+
+            var member = chat.Add("Member");
+            await chat.PressAsync(member, menu, $"captchaset:{chat.ChatId}:on");
+            Assert.IsTrue(GroupConfigs.For(chat.ChatId).Captcha.Enabled, "admins only");
+            AssertNoErrors(chat);
+        }
+
+        private sealed class Answers : HttpMessageHandler
+        {
+            internal string Path, Key;
+            internal string Body = "";
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+            {
+                Path = request.RequestUri!.AbsolutePath;
+                Key = request.Headers.GetValues("X-API-Key").Single();
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Body) });
+            }
+        }
+
+        [TestMethod]
+        public async Task TheApiClient_AsksWithTheKey_AndReadsTheGames()
+        {
+            var api = new Answers { Body = "{\"gamesPlayed\":12,\"gamesWon\":3}" };
+            var ask = WerewolfStats.Client("https://api.example/", "key", api);
+            Assert.AreEqual(12, await ask(42, default));
+            Assert.AreEqual("/player/42/stats", api.Path);
+            Assert.AreEqual("key", api.Key);
+            api.Body = "";
+            Assert.AreEqual(0, await ask(42, default), "never played");
+        }
+    }
+}

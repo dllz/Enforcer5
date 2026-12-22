@@ -110,6 +110,9 @@ namespace Enforcer5
             // before Bot.Initialize, whose startup notice says what it found.
             Detection.Ml.Embeddings.Start();
 
+            // Werewolf games of people asking to join, when WerewolfApiKey is set (Joins).
+            Joins.WerewolfStats.Start();
+
             new Thread(() => Bot.Initialize().GetAwaiter().GetResult()) { IsBackground = true }.Start();
             new Thread(Bot.MonitorLanguageDirectory) { IsBackground = true }.Start();
             new Thread(Updater.MonitorUpdates) { IsBackground = true }.Start();

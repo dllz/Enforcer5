@@ -11,7 +11,11 @@ namespace Enforcer5.Data
 
     /// <summary>Someone joined: how (<c>link</c>, <c>added</c>, <c>request</c>, <c>unknown</c>), through which link, added by whom.</summary>
     internal sealed record JoinEvent(long ChatId, long UserId, DateTimeOffset At, string Source, string InviteLink,
-        string InviteLinkName, long? AddedBy);
+        string InviteLinkName, long? AddedBy)
+    {
+        /// <summary>The bot itself approved the join request (a captcha, Joins/JoinRequests): no admin vetted them.</summary>
+        internal bool ApprovedByBot { get; init; }
+    }
 
     internal sealed record LeaveEvent(long ChatId, long UserId, DateTimeOffset At);
 

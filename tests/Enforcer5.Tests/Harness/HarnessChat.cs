@@ -190,6 +190,7 @@ namespace Enforcer5.Tests.Harness
             Roles.ResetForTests();
             await Roles.LoadAsync();
             GroupConfigs.ResetForTests();
+            Enforcer5.Joins.WerewolfStats.ResetForTests();
 #if PREMIUM
             // The premium edition only serves groups on its list: every harness group is on it.
             await Roles.SetAsync(0, Enforcer5.Data.RoleList.Premium, ChatId, true);
@@ -405,6 +406,22 @@ namespace Enforcer5.Tests.Harness
                     ViaJoinRequest = viaRequest
                 }
             };
+        }
+
+        /// <summary>
+        /// <paramref name="user"/> asks to join; see <see cref="SendAsync"/>. The bot may write to them for 5 minutes
+        /// whether or not they started it.
+        /// </summary>
+        internal async Task AskToJoinAsync(HarnessUser user)
+        {
+            Telegram.SetMember(ChatId, user.Id, MemberState.Left);
+            Telegram.AskedToJoin(ChatId, user.Id);
+            Route(new Update
+            {
+                Id = _world.NextUpdateId++,
+                ChatJoinRequest = new ChatJoinRequest { Chat = ThisChat, From = user.ToUser(), UserChatId = user.Id, Date = Clock.UtcNow }
+            });
+            await CompleteAsync();
         }
 
         /// <summary>Hands any update to the bot without waiting.</summary>

@@ -167,6 +167,7 @@ namespace Enforcer5
             sections.Buttons.Add(Button("menuWarnButton", "openWarnMenu"));
             sections.Buttons.Add(Button("menuGroupButton", "openGroupMenu"));
             sections.Buttons.Add(Button("menuLanguageButton", "openLangMenu"));
+            sections.Buttons.Add(Button("joinCaptchaButton", "captchamenu"));
             var close = new Menu(1);
             close.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "closeButton"), "close"));
             return Key.CreateMarkupFromMenus(detection, sections, close);

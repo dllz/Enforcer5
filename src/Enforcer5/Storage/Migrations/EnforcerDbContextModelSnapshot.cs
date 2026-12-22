@@ -1702,6 +1702,54 @@ namespace Enforcer5.Storage.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("help_private_only");
 
+                    b.Property<bool>("JoinCaptchaEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("join_captcha_enabled");
+
+                    b.Property<bool>("JoinCaptchaFailDeclines")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("join_captcha_fail_declines");
+
+                    b.Property<int>("JoinCaptchaLowGames")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("join_captcha_low_games");
+
+                    b.Property<string>("JoinCaptchaLowType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("image")
+                        .HasColumnName("join_captcha_low_type");
+
+                    b.Property<string>("JoinCaptchaQuestions")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("join_captcha_questions");
+
+                    b.Property<bool>("JoinCaptchaShowRules")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("join_captcha_show_rules");
+
+                    b.Property<int>("JoinCaptchaSkipGames")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50)
+                        .HasColumnName("join_captcha_skip_games");
+
+                    b.Property<string>("JoinCaptchaType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("sum")
+                        .HasColumnName("join_captcha_type");
+
                     b.Property<long?>("LogChatId")
                         .HasColumnType("bigint")
                         .HasColumnName("log_chat_id");
@@ -1817,6 +1865,8 @@ namespace Enforcer5.Storage.Migrations
                             t.HasCheckConstraint("group_settings_actions_check", "warning_action IN ('none', 'kick', 'ban', 'mute', 'tempban', 'tempmute')");
 
                             t.HasCheckConstraint("group_settings_config_version_check", "config_version > 0");
+
+                            t.HasCheckConstraint("group_settings_join_captcha_check", "join_captcha_type IN ('button', 'sum', 'emoji', 'image', 'quiz', 'random') AND join_captcha_low_type IN ('button', 'sum', 'emoji', 'image', 'quiz', 'random') AND join_captcha_low_games >= 0 AND join_captcha_skip_games >= 0");
 
                             t.HasCheckConstraint("group_settings_limits_check", "maximum_warnings >= 0 AND tempban_minutes >= 0 AND tempmute_minutes >= 0");
 

@@ -70,7 +70,11 @@ namespace Enforcer5.Data
 SELECT {string.Join(", ", FlagColumns.Select(f => $"s.{f.Column} AS {f.Flag}"))},
        lc.telegram_chat_id AS LogChat, s.welcome_type AS WelcomeType, s.welcome_content AS WelcomeContent,
        s.welcome_media_file_id AS WelcomeFile, s.welcome_media_file_owner_edition AS WelcomeEdition, s.config_version AS Version,
-       s.warn_reason_mode AS WarnReasonMode, s.warn_reasons AS WarnReasons, s.recent_warn_reasons AS RecentWarnReasons
+       s.warn_reason_mode AS WarnReasonMode, s.warn_reasons AS WarnReasons, s.recent_warn_reasons AS RecentWarnReasons,
+       s.join_captcha_enabled AS CaptchaEnabled, s.join_captcha_type AS CaptchaType, s.join_captcha_low_type AS CaptchaLowType,
+       s.join_captcha_low_games AS CaptchaLowGames, s.join_captcha_skip_games AS CaptchaSkipGames,
+       s.join_captcha_show_rules AS CaptchaShowRules, s.join_captcha_fail_declines AS CaptchaFailDeclines,
+       s.join_captcha_questions::text AS CaptchaQuestions
 FROM group_settings s LEFT JOIN telegram_chats lc ON lc.chat_id = s.log_chat_id
 WHERE s.group_id = @GroupId AND s.config_imported_at IS NOT NULL", new { GroupId = groupId }, transaction));
             if (row == null) return null;
@@ -105,6 +109,12 @@ SELECT trigger AS Trigger, content AS Content, media_type AS MediaType, file_id 
                     ? (Models.WarnReasonMode)row.WarnReasonMode : Models.WarnReasonMode.Off,
                 WarnReasons = row.WarnReasons?.ToImmutableList(),
                 RecentWarnReasons = (row.RecentWarnReasons ?? Array.Empty<string>()).ToImmutableList(),
+                Captcha = new JoinCaptchaConfig
+                {
+                    Enabled = row.CaptchaEnabled, Type = row.CaptchaType, LowType = row.CaptchaLowType, LowGames = row.CaptchaLowGames,
+                    SkipGames = row.CaptchaSkipGames, ShowRules = row.CaptchaShowRules, FailDeclines = row.CaptchaFailDeclines,
+                    Questions = JoinCaptchaConfig.ParseQuestions(row.CaptchaQuestions)
+                },
                 Version = row.Version
             };
         }
@@ -165,6 +175,15 @@ WHERE group_id = @GroupId AND config_imported_at IS NOT NULL RETURNING config_ve
         private async Task WriteAsync(DbConnection connection, DbTransaction transaction, long groupId, ConfigChange change)
         {
             CommandDefinition Sql(string sql, object args) => new(sql, args, transaction);
+            Task WriteCaptchaAsync(JoinCaptchaConfig captcha, bool questions) => connection.ExecuteAsync(Sql($@"
+UPDATE group_settings SET join_captcha_enabled = @Enabled, join_captcha_type = @Type, join_captcha_low_type = @LowType, join_captcha_low_games = @LowGames,
+    join_captcha_skip_games = @SkipGames, join_captcha_show_rules = @ShowRules, join_captcha_fail_declines = @FailDeclines{(questions ? ", join_captcha_questions = @QuestionsJson::jsonb" : "")}
+WHERE group_id = @GroupId",
+                new
+                {
+                    captcha.Enabled, captcha.Type, captcha.LowType, captcha.LowGames, captcha.SkipGames, captcha.ShowRules,
+                    captcha.FailDeclines, captcha.QuestionsJson, GroupId = groupId
+                }));
             switch (change.Kind)
             {
                 case "flag":
@@ -175,6 +194,10 @@ WHERE group_id = @GroupId AND config_imported_at IS NOT NULL RETURNING config_ve
                     foreach (var flag in Enum.GetValues<ConfigFlag>())
                         await WriteAsync(connection, transaction, groupId, ConfigChange.SetFlag(flag, GroupConfig.Defaults[flag]));
                     await WriteAsync(connection, transaction, groupId, ConfigChange.SetWelcome(WelcomeConfig.Default));
+                    await WriteCaptchaAsync(JoinCaptchaConfig.Default, questions: false);
+                    break;
+                case "captcha":
+                    await WriteCaptchaAsync(change.Captcha ?? JoinCaptchaConfig.Default, questions: true);
                     break;
                 case "welcome":
                     var welcome = change.Welcome ?? WelcomeConfig.Default;
@@ -257,6 +280,14 @@ WHERE group_id = @GroupId",
             public short WarnReasonMode { get; set; }
             public string[] WarnReasons { get; set; }
             public string[] RecentWarnReasons { get; set; }
+            public bool CaptchaEnabled { get; set; }
+            public string CaptchaType { get; set; }
+            public string CaptchaLowType { get; set; }
+            public int CaptchaLowGames { get; set; }
+            public int CaptchaSkipGames { get; set; }
+            public bool CaptchaShowRules { get; set; }
+            public bool CaptchaFailDeclines { get; set; }
+            public string CaptchaQuestions { get; set; }
         }
 
         private sealed class ExtraRow

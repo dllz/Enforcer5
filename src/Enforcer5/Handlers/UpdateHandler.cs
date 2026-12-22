@@ -95,6 +95,10 @@ namespace Enforcer5.Handlers
                     if (update.ChatMember?.Chat is { } memberChat && Detection.AdminChats.IsAdminChat(memberChat.Id)) break;
                     MemberEvents.FromChatMember(update.ChatMember);
                     break;
+                case UpdateType.ChatJoinRequest:
+                    // Off the consumer: it asks the Werewolf API and Telegram.
+                    Bot.Dispatch(() => Joins.JoinRequests.OnRequestAsync(update.ChatJoinRequest), "JoinRequest");
+                    break;
                 default:
                     if (update.Message == null) return;
                     // A basic group upgraded to a supergroup: its data moves to the new id (Helpers/GroupMigration).
