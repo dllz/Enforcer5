@@ -21,7 +21,10 @@ namespace Enforcer5.Tests
                 ("floodType", "stickerButton"), ("mediaType", "stickerButton"),
                 ("nameLength", "nameSettingsHeader"), ("textLength", "textSettingsHeader"),
                 ("editsLate", "editsLateButton"), ("editsDeleteNew", "editsDeleteNewButton"), ("editsEstablished", "editsEstablishedButton"),
-                ("filterEstablished", "filterEstablishedButton"), ("filterGroupBots", "filterGroupBotsButton")
+                ("filterEstablished", "filterEstablishedButton"), ("filterGroupBots", "filterGroupBotsButton"),
+                ("captchaOn", "joinCaptchaButton"), ("captchaType", "captchaLowTypeButton"), ("captchaGames", "captchaSkipButton"),
+                ("captchaGames", "captchaLowGamesButton"), ("captchaRules", "captchaRulesButton"), ("captchaFail", "captchaFailButton"),
+                ("captchaQuestions", "captchaQuestionsButton")
             }.Concat(FilterPresets.All.Select(p => ($"filter_{p.Name}", $"filterPreset_{p.Name}")));
 
         private static Dictionary<string, string> Strings(string path) =>

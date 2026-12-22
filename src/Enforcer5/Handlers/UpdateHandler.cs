@@ -309,6 +309,13 @@ namespace Enforcer5.Handlers
                                 Bot.Dispatch(() => Joins.JoinRequests.OnTypedAsync(typed), "JoinCaptchaCode");
                             }
 
+                            // An admin's own captcha question, asked for by the menu (Commands/Menu/CaptchaMenu).
+                            if (update.Message.Chat.Type == ChatType.Private && !text.StartsWith("/"))
+                            {
+                                var question = update.Message;
+                                Bot.DispatchInteractive(() => Commands.CaptchaQuestionTyped(question), "CaptchaQuestion");
+                            }
+
                             // A typed warn removal reason. The cheap test runs inline; the Redis
                             // lookup only for replies to the bot, and off the consumer.
                             if (ctx.IsGroup && WarnRemovals.MayBeReasonReply(update.Message, Bot.Me.Id))

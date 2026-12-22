@@ -3801,4 +3801,118 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="menuInfo_CommandMenu">
     <value>✅ muestra los comandos de Enforcer en el menú / del grupo, 🚫 los oculta ahí para miembros y admins. Los comandos escritos siguen funcionando.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>Captcha de entrada</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;Captcha de entrada&lt;/b&gt;\nPara grupos que aprueban a los nuevos miembros, o enlaces con solicitud de entrada. Enforcer necesita el permiso de invitar usuarios.\n\nQuien ya es de confianza aquí o en otro grupo, o tiene suficientes partidas de Werewolf, entra al momento. Los demás responden antes un captcha en privado. Sin respuesta en 5 minutos: decides tú.\n\nMientras el modo raid esté activo, Enforcer no deja entrar a nadie.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>Captcha</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>Sin captcha desde (partidas)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>Más difícil por debajo de (partidas)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>Captcha más difícil</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>Mostrar antes las reglas</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>Respuestas incorrectas</value>
+  </string>
+  <string key="captchaType_button">
+    <value>Botón</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>Suma</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>Emoji</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>Rechazar</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>Preguntar a los admins</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>Quien pide entrar es aceptado si Enforcer confía en él; si no, recibe un captcha. Desactivado: tú decides sobre cada solicitud.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>Lo que hay que responder en privado antes de entrar. Toca el valor para el siguiente tipo.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>Partidas de Werewolf jugadas. Suficientes: sin captcha. Muy pocas: el más difícil. Si no se sabe, el normal.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>Las reglas de tu grupo se muestran encima del captcha.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>Tras dos respuestas incorrectas la solicitud se rechaza, o se deja a los admins.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 Has pedido entrar en &lt;b&gt;{0}&lt;/b&gt;. Responde en 5 minutos y estás dentro.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>Soy humano</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>¿Cuánto es {0}?</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>Toca {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ ¡Correcto! Ya estás dentro.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ Otra vez incorrecto, así que tu solicitud fue rechazada.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ Los admins del grupo decidirán sobre tu solicitud.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ No es correcto. Un intento más:</value>
+  </string>
+  <string key="captchaType_image">
+    <value>Imagen</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>Quiz de reglas</value>
+  </string>
+  <string key="captchaType_random">
+    <value>Aleatorio</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>Escribe los 5 dígitos de la imagen.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>La palabra para entrar es: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>Lee las reglas de arriba. ¿Qué palabra está escondida en ellas?</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>Preguntas del quiz</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>Tus propias preguntas para el quiz de reglas, una al azar. Si no hay, se esconde una palabra en las reglas.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;Preguntas del quiz&lt;/b&gt;\nEl quiz de reglas hace una de estas al azar, con tus reglas encima. ✅ es la respuesta correcta; las respuestas salen en orden aleatorio.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>Añadir una pregunta</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>Envíame la pregunta en un solo mensaje, cada parte en su línea:\n\nla pregunta\nla respuesta correcta\nuna respuesta incorrecta\nmás respuestas incorrectas, hasta 5</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>No ha funcionado. Envía un mensaje con la pregunta en la primera línea, la respuesta correcta en la segunda y debajo de 1 a 5 respuestas incorrectas distintas. Una pregunta puede tener 300 caracteres y una respuesta 40.</value>
+  </string>
 </strings>

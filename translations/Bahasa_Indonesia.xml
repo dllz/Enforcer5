@@ -3010,4 +3010,118 @@
   <string key="menuInfo_CommandMenu">
     <value>✅ menampilkan perintah Enforcer di menu / grup, 🚫 menyembunyikannya di sana untuk anggota dan admin. Perintah yang diketik tetap berfungsi.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>Captcha masuk</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;Captcha masuk&lt;/b&gt;\nUntuk grup yang menyetujui anggota baru, atau tautan dengan permintaan bergabung. Enforcer butuh izin mengundang pengguna.\n\nOrang yang sudah tepercaya di sini atau di grup lain, atau punya cukup banyak game Werewolf, langsung masuk. Yang lain menjawab captcha dulu di chat pribadi. Tidak ada jawaban dalam 5 menit: kamu yang memutuskan.\n\nSelama mode raid aktif, Enforcer tidak memasukkan siapa pun.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>Captcha</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>Tanpa captcha mulai (game)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>Lebih sulit di bawah (game)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>Captcha lebih sulit</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>Tampilkan aturan dulu</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>Jawaban salah</value>
+  </string>
+  <string key="captchaType_button">
+    <value>Tombol</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>Penjumlahan</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>Emoji</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>Tolak</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>Tanya admin</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>Yang minta bergabung dimasukkan jika Enforcer percaya, jika tidak mendapat captcha. Mati: kamu memutuskan setiap permintaan.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>Yang harus dijawab di chat pribadi sebelum masuk. Ketuk nilainya untuk jenis berikutnya.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>Game Werewolf yang dimainkan. Cukup banyak: tanpa captcha. Sangat sedikit: yang lebih sulit. Jika tidak diketahui: yang biasa.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>Aturan grupmu ditampilkan di atas captcha.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>Setelah dua jawaban salah, permintaan ditolak atau diserahkan kepada admin.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 Kamu minta bergabung ke &lt;b&gt;{0}&lt;/b&gt;. Jawab ini dalam 5 menit dan kamu masuk.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>Saya manusia</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>Berapa {0}?</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>Ketuk {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ Benar! Kamu sudah masuk.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ Salah lagi, jadi permintaanmu ditolak.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ Admin grup akan memutuskan permintaanmu.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ Belum benar. Coba sekali lagi:</value>
+  </string>
+  <string key="captchaType_image">
+    <value>Gambar</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>Kuis aturan</value>
+  </string>
+  <string key="captchaType_random">
+    <value>Acak</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>Ketik 5 angka di gambar.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>Kata untuk bergabung: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>Baca aturan di atas. Kata apa yang tersembunyi di dalamnya?</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>Pertanyaan kuis</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>Pertanyaanmu sendiri untuk kuis aturan, dipilih acak. Jika tidak ada, sebuah kata disembunyikan di dalam aturan.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;Pertanyaan kuis&lt;/b&gt;\nKuis aturan menanyakan salah satunya secara acak, dengan aturanmu di atasnya. ✅ adalah jawaban yang benar; jawaban tampil dalam urutan acak.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>Tambah pertanyaan</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>Kirim pertanyaannya dalam satu pesan, tiap bagian di baris sendiri:\n\npertanyaan\njawaban yang benar\nsatu jawaban salah\njawaban salah lainnya, sampai 5</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>Tidak berhasil. Kirim satu pesan dengan pertanyaan di baris pertama, jawaban benar di baris kedua, dan 1 sampai 5 jawaban salah yang berbeda di bawahnya. Pertanyaan maksimal 300 karakter, jawaban 40.</value>
+  </string>
 </strings>

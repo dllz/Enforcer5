@@ -2766,4 +2766,118 @@
   <string key="menuInfo_CommandMenu">
     <value>✅ Enforcer'ın komutlarını grubun / menüsünde gösterir, 🚫 orada üyelerden ve yöneticilerden gizler. Yazılan komutlar çalışmaya devam eder.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>Katılma captcha'sı</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;Katılma captcha'sı&lt;/b&gt;\nYeni üyeleri onaylayan gruplar veya katılma isteği gönderen bağlantılar için. Enforcer'ın kullanıcı davet etme yetkisi olmalı.\n\nBurada veya başka bir grupta zaten güvenilen ya da yeterince Werewolf oyunu olanlar hemen alınır. Diğer herkes önce özelden bir captcha yanıtlar. 5 dakika içinde yanıt yoksa sen karar verirsin.\n\nBaskın modu açıkken Enforcer kimseyi almaz.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>Captcha</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>Captcha yok, en az (oyun)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>Daha zor, altında (oyun)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>Daha zor captcha</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>Önce kuralları göster</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>Yanlış yanıtlar</value>
+  </string>
+  <string key="captchaType_button">
+    <value>Düğme</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>Toplama</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>Emoji</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>Reddet</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>Yöneticilere sor</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>Katılmak isteyenler Enforcer güveniyorsa alınır, güvenmiyorsa captcha alır. Kapalı: her isteğe sen karar verirsin.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>Alınmadan önce özelden yanıtlanması gereken şey. Sonraki tür için değere dokun.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>Oynanan Werewolf oyunları. Yeterliyse captcha yok. Çok azsa daha zor olanı. Sayı bilinmiyorsa normal captcha.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>Grubunun kuralları captcha'nın üstünde gösterilir.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>İki yanlış yanıttan sonra istek reddedilir ya da yöneticilere bırakılır.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 &lt;b&gt;{0}&lt;/b&gt; grubuna katılmak istedin. Bunu 5 dakika içinde yanıtla ve içeridesin.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>Ben insanım</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>{0} kaç eder?</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>Şuna dokun: {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ Doğru! İçeridesin.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ Yine yanlış, bu yüzden isteğin reddedildi.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ İsteğine grubun yöneticileri karar verecek.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ Doğru değil. Bir deneme daha:</value>
+  </string>
+  <string key="captchaType_image">
+    <value>Resim</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>Kural sınavı</value>
+  </string>
+  <string key="captchaType_random">
+    <value>Rastgele</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>Resimdeki 5 rakamı yaz.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>Katılmak için kelime: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>Yukarıdaki kuralları oku. İçlerinde hangi kelime saklı?</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>Sınav soruları</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>Kural sınavı için kendi soruların, biri rastgele seçilir. Hiç yoksa kuralların içine bulunacak bir kelime saklanır.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;Sınav soruları&lt;/b&gt;\nKural sınavı bunlardan birini rastgele sorar, üstünde kuralların durur. ✅ doğru yanıttır; yanıtlar rastgele sırayla görünür.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>Soru ekle</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>Soruyu tek mesajda gönder, her bölüm ayrı satırda:\n\nsoru\ndoğru yanıt\nyanlış bir yanıt\nen fazla 5 olmak üzere başka yanlış yanıtlar</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>Olmadı. İlk satırda soru, ikincide doğru yanıt, altında 1 ile 5 arası farklı yanlış yanıt olan tek bir mesaj gönder. Soru 300, yanıt 40 karakter olabilir.</value>
+  </string>
 </strings>

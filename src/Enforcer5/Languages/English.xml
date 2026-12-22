@@ -4095,4 +4095,22 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="captchaAskQuiz">
     <value>Read the rules above. Which word is hidden in them?</value>
   </string>
+  <string key="captchaQuestionsButton">
+    <value>Quiz questions</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>Your own questions for the rules quiz, one picked at random. Without any, a word is hidden in the rules to find.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;Quiz questions&lt;/b&gt;\nThe rules quiz asks one of these, picked at random, with your rules above it. ✅ is the right answer; people see the answers in random order.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>Add a question</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>Send me the question in one message, each part on its own line:\n\nthe question\nthe right answer\na wrong answer\nmore wrong answers, up to 5</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>That did not work. Send one message with the question on the first line, the right answer on the second and 1 to 5 different wrong answers below it. A question can have 300 characters, an answer 40.</value>
+  </string>
 </strings>

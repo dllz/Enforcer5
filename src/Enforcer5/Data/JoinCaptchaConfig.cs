@@ -6,8 +6,24 @@ using System.Text.Json;
 
 namespace Enforcer5.Data
 {
-    /// <summary>An admin's own captcha question (/captchaquestion): the first of <see cref="Answers"/> is right.</summary>
-    internal sealed record CaptchaQuestion(string Question, string[] Answers);
+    /// <summary>An admin's own captcha question (/menu, Join captcha, Questions): the first of <see cref="Answers"/> is right.</summary>
+    internal sealed record CaptchaQuestion(string Question, string[] Answers)
+    {
+        internal const int MaxQuestions = 5, MaxLength = 300, MaxAnswers = 6, MaxAnswerLength = 40;
+
+        /// <summary>
+        /// A question as an admin types it: the question, the right answer and the wrong ones, each on a line. Null when it
+        /// is not one (fewer than two answers, the same twice, too long).
+        /// </summary>
+        internal static CaptchaQuestion Parse(string text)
+        {
+            var lines = (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (lines.Length < 3 || lines.Length > MaxAnswers + 1 || lines[0].Length > MaxLength) return null;
+            var answers = lines.Skip(1).ToArray();
+            if (answers.Any(a => a.Length > MaxAnswerLength) || answers.Distinct(StringComparer.OrdinalIgnoreCase).Count() < answers.Length) return null;
+            return new CaptchaQuestion(lines[0], answers);
+        }
+    }
 
     /// <summary>
     /// A group's join captcha (Daniel, 2026-12-22; <see cref="Joins.JoinRequests"/>), in <c>group_settings</c>. Off until an

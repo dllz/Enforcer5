@@ -2495,4 +2495,118 @@ Example:
   <string key="menuInfo_CommandMenu">
     <value>✅ 在群组的 / 菜单中显示 Enforcer 的命令，🚫 对成员和管理员都隐藏。手动输入的命令仍然有效。</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>入群验证</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;入群验证&lt;/b&gt;\n适用于需要批准新成员的群组，或需要申请加入的链接。Enforcer 需要邀请用户的权限。\n\n在本群或其他群组已受信任，或玩过足够多狼人杀的人会直接通过。其他人要先在私聊中完成验证。5 分钟内没有回答：由你决定。\n\n突袭模式开启期间，Enforcer 不会让任何人加入。</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>验证方式</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>免验证（局数达到）</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>更难验证（局数低于）</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>更难的验证</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>先显示群规</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>回答错误</value>
+  </string>
+  <string key="captchaType_button">
+    <value>按钮</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>算术</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>表情</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>拒绝</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>交给管理员</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>申请加入的人，Enforcer 信任的直接通过，不信任的需要验证。关闭：每个申请都由你决定。</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>加入前需要在私聊中回答的内容。点按右侧的值切换到下一种。</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>玩过的狼人杀局数。足够多：无需验证。非常少：更难的验证。局数未知时使用普通验证。</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>在验证上方显示本群的群规。</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>答错两次后，申请会被拒绝，或交给管理员决定。</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 你申请加入 &lt;b&gt;{0}&lt;/b&gt;。请在 5 分钟内回答，答对即可加入。</value>
+  </string>
+  <string key="captchaHuman">
+    <value>我是真人</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>{0} 等于多少？</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>请点按 {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ 正确！你已加入。</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ 又答错了，你的申请已被拒绝。</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ 群组管理员会处理你的申请。</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ 不对。再试一次：</value>
+  </string>
+  <string key="captchaType_image">
+    <value>图片</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>群规问答</value>
+  </string>
+  <string key="captchaType_random">
+    <value>随机</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>请输入图片中的 5 个数字。</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>加入口令是：{0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>请阅读上面的群规。里面藏着哪个单词？</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>问答题目</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>群规问答使用你自己的题目，每次随机一道。没有题目时，会在群规中藏一个单词让人找。</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;问答题目&lt;/b&gt;\n群规问答会随机提问其中一道，上方显示群规。✅ 是正确答案；答案会以随机顺序显示。</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>添加题目</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>请用一条消息发送题目，每部分各占一行：\n\n题目\n正确答案\n一个错误答案\n更多错误答案，最多 5 个</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>没有成功。请发送一条消息：第一行是题目，第二行是正确答案，下面是 1 到 5 个不同的错误答案。题目最多 300 个字符，答案最多 40 个。</value>
+  </string>
 </strings>

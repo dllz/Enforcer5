@@ -141,6 +141,50 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task AnAdminsOwnQuestion_IsWrittenInPrivate_AskedInTheQuiz_AndRemoved()
+        {
+            await using var chat = await StartAsync(c => c with { Type = "quiz" });
+            chat.Telegram.ParsesHtml = true;
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Rules, "No links"));
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(61)); // the admin list is asked for again
+            await chat.SendAsync(admin, "/menu");
+            var menu = chat.Telegram.LastMessageTo(admin.Id);
+            await chat.PressAsync(admin, menu, $"captchamenu:{chat.ChatId}");
+            await chat.PressAsync(admin, menu, $"captchaquestions:{chat.ChatId}");
+            await chat.PressAsync(admin, menu, $"captchaquestions:{chat.ChatId}:add");
+            await chat.PostAsync(Typed(admin, chat, "Are links allowed?"));
+            StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, "did not work");
+            await chat.PostAsync(Typed(admin, chat, "Are <links> allowed?\nNo\nYes\nOnly & on Sunday"));
+            GroupConfigs.ResetForTests();
+            Assert.AreEqual("No", GroupConfigs.For(chat.ChatId).Captcha.Questions.Single().Answers[0]);
+            await chat.PostAsync(Typed(admin, chat, "Another?\nA\nB"));
+            Assert.AreEqual(1, GroupConfigs.For(chat.ChatId).Captcha.Questions.Count, "only when asked for");
+
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var shown = chat.Telegram.LastMessageTo(user.Id);
+            StringAssert.Contains(shown.Text, "No links");
+            StringAssert.Contains(shown.Text, "Are &lt;links&gt; allowed?");
+            var open = await OpenAsync(chat, user);
+            Assert.AreEqual("No", shown.ReplyMarkup.InlineKeyboard.SelectMany(r => r).ElementAt(open.Right).Text);
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+
+            await chat.PressAsync(admin, chat.Telegram.LastMessageTo(admin.Id), $"captchaquestions:{chat.ChatId}:del:0:1");
+            Assert.AreEqual(0, GroupConfigs.For(chat.ChatId).Captcha.Questions.Count);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow("Q\nA", false)]
+        [DataRow("Q\nA\na", false)]
+        [DataRow("Q\nA\nB\nC\nD\nE\nF\nG", false)]
+        [DataRow(" Q \n\nA\n B", true)]
+        public void AQuestion_NeedsTwoToSixDifferentAnswers(string text, bool good) =>
+            Assert.AreEqual(good, CaptchaQuestion.Parse(text) != null);
+
+        [TestMethod]
         public async Task TheQuiz_WithoutRules_IsASum()
         {
             await using var chat = await StartAsync(c => c with { Type = "quiz" });

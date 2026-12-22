@@ -2512,4 +2512,118 @@ $title - заменяется названием группы.
   <string key="menuInfo_CommandMenu">
     <value>✅ показывает команды Enforcer в меню / группы, 🚫 скрывает их там для участников и админов. Введённые вручную команды продолжают работать.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>Капча при вступлении</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;Капча при вступлении&lt;/b&gt;\nДля групп, где новых участников одобряют, или ссылок с заявкой на вступление. Enforcer нужно право приглашать пользователей.\n\nТе, кому уже доверяют здесь или в другой группе, и те, у кого достаточно игр в Werewolf, попадают сразу. Остальные сначала проходят капчу в личке. Нет ответа за 5 минут: решаешь ты.\n\nПока включён режим рейда, Enforcer никого не впускает.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>Капча</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>Без капчи от (игр)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>Сложнее до (игр)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>Сложная капча</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>Сначала правила</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>Неверные ответы</value>
+  </string>
+  <string key="captchaType_button">
+    <value>Кнопка</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>Сумма</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>Эмодзи</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>Отклонить</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>Спросить админов</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>Кто просит вступить, попадает в группу, если Enforcer ему доверяет, иначе получает капчу. Выключено: каждую заявку решаешь ты.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>На что нужно ответить в личке, чтобы попасть в группу. Нажми на значение, чтобы выбрать следующий вид.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>Сыгранные игры в Werewolf. Достаточно: без капчи. Очень мало: сложная. Если число неизвестно, будет обычная.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>Правила твоей группы показываются над капчей.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>После двух неверных ответов заявка отклоняется или остаётся на решение админов.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 Ты хочешь вступить в &lt;b&gt;{0}&lt;/b&gt;. Ответь за 5 минут, и ты в группе.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>Я человек</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>Сколько будет {0}?</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>Нажми на {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ Верно! Ты в группе.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ Снова неверно, поэтому заявка отклонена.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ Твою заявку рассмотрят админы группы.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ Неверно. Ещё одна попытка:</value>
+  </string>
+  <string key="captchaType_image">
+    <value>Картинка</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>Вопрос по правилам</value>
+  </string>
+  <string key="captchaType_random">
+    <value>Случайно</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>Напиши 5 цифр с картинки.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>Слово для вступления: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>Прочитай правила выше. Какое слово в них спрятано?</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>Вопросы</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>Твои вопросы по правилам, один выбирается случайно. Если их нет, в правилах прячется слово, которое нужно найти.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;Вопросы по правилам&lt;/b&gt;\nБот задаёт один из них, выбранный случайно, а над ним показывает правила. ✅ это верный ответ; порядок ответов случайный.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>Добавить вопрос</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>Пришли вопрос одним сообщением, каждую часть с новой строки:\n\nвопрос\nверный ответ\nневерный ответ\nещё неверные ответы, всего до 5</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>Не получилось. Пришли одно сообщение: вопрос в первой строке, верный ответ во второй, а ниже от 1 до 5 разных неверных ответов. В вопросе может быть до 300 символов, в ответе до 40.</value>
+  </string>
 </strings>

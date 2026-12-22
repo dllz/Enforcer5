@@ -42,12 +42,68 @@ namespace Enforcer5
                 if (captcha.LowGames > 0) Row("captchaLowTypeButton", "captchaType", Type(captcha.LowType), null, "lowtype");
                 if (!string.IsNullOrWhiteSpace(config.Text(ContentKind.Rules)))
                     Row("captchaRulesButton", "captchaRules", OnOff(captcha.ShowRules), ButtonStyles.On(captcha.ShowRules), "rules");
+                if (CaptchaTypes.Quiz == captcha.Type || captcha.LowGames > 0 && CaptchaTypes.Quiz == captcha.LowType || captcha.Questions.Count > 0)
+                {
+                    menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "captchaQuestionsButton"), chatId, "captchaQuestions"));
+                    menu.Buttons.Add(new InlineButton($"{captcha.Questions.Count} / {CaptchaQuestion.MaxQuestions}", $"captchaquestions:{chatId}"));
+                }
                 Row("captchaFailButton", "captchaFail", Methods.GetLocaleString(lang, captcha.FailDeclines ? "captchaFail_decline" : "captchaFail_leave"),
                     captcha.FailDeclines ? ButtonStyles.Removes : null, "fail");
             }
             var back = new Menu(1);
             back.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"back:{chatId}"));
             return Key.CreateMarkupFromMenus(menu, back);
+        }
+
+        private static readonly TimeSpan QuestionWait = TimeSpan.FromMinutes(15);
+
+        /// <summary>The group an admin is writing a captcha question for, in private where members do not see the answers.</summary>
+        internal static string QuestionKey(long userId) => $"captchaquestion:{BanHistory.Edition}:{userId}";
+
+        internal static void AwaitCaptchaQuestion(long userId, long chatId) =>
+            Redis.db.StringSetAsync(QuestionKey(userId), chatId, QuestionWait, StackExchange.Redis.When.Always).GetAwaiter().GetResult();
+
+        /// <summary>A private text that is not a command: the question, when the menu asked this admin for one.</summary>
+        internal static void CaptchaQuestionTyped(Message message)
+        {
+            var userId = message.From.Id;
+            if (!Redis.db.StringGetAsync(QuestionKey(userId)).GetAwaiter().GetResult().TryParse(out long chatId)) return;
+            if (!Methods.IsGroupAdmin(userId, chatId)) return;
+            var lang = Methods.GetGroupLanguage(chatId).Doc;
+            var question = CaptchaQuestion.Parse(message.Text);
+            if (question == null)
+            {
+                Bot.Send(Methods.GetLocaleString(lang, "captchaQuestionBad"), userId);
+                return;
+            }
+            Redis.db.KeyDeleteAsync(QuestionKey(userId)).GetAwaiter().GetResult();
+            var captcha = GroupConfigs.For(chatId).Captcha;
+            if (captcha.Questions.Count < CaptchaQuestion.MaxQuestions &&
+                !GroupConfigs.TryChange(chatId, ConfigChange.SetCaptcha(captcha with { Questions = captcha.Questions.Add(question) })))
+            {
+                Bot.Send(Methods.GetLocaleString(lang, "failed"), userId);
+                return;
+            }
+            Bot.Send(CaptchaQuestionsText(chatId, lang), userId, GenCaptchaQuestionsMenu(chatId, lang));
+        }
+
+        /// <summary>The group's questions with their answers, the right one marked.</summary>
+        internal static string CaptchaQuestionsText(long chatId, XDocument lang) =>
+            string.Join("\n\n", new[] { Methods.GetLocaleString(lang, "captchaQuestionsMenu") }.Concat(
+                GroupConfigs.For(chatId).Captcha.Questions.Select((q, i) =>
+                    $"{i + 1}. <b>{q.Question.FormatHTML()}</b>\n" + string.Join("\n", q.Answers.Select((a, n) => $"{(n == 0 ? "✅" : "▫️")} {a.FormatHTML()}")))));
+
+        internal static InlineKeyboardMarkup GenCaptchaQuestionsMenu(long chatId, XDocument lang)
+        {
+            var questions = GroupConfigs.For(chatId).Captcha.Questions;
+            var remove = new Menu(5);
+            for (var i = 0; i < questions.Count; i++)
+                remove.Buttons.Add(new InlineButton($"🗑 {i + 1}", $"captchaquestions:{chatId}:del:{i}:{questions.Count}") { Style = ButtonStyles.Removes });
+            var rest = new Menu(1);
+            if (questions.Count < CaptchaQuestion.MaxQuestions)
+                rest.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "captchaQuestionAdd"), $"captchaquestions:{chatId}:add") { Style = ButtonStyles.Forward });
+            rest.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"captchamenu:{chatId}"));
+            return questions.Count == 0 ? Key.CreateMarkupFromMenu(rest) : Key.CreateMarkupFromMenus(remove, rest);
         }
     }
 
@@ -88,6 +144,32 @@ namespace Enforcer5
             }
             RedrawCaptchaMenu(call, chatId, lang);
             Bot.Api.AnswerCallbackQuery(call.Id, Methods.GetLocaleString(lang, "settingChanged")).Forget();
+        }
+
+        /// <summary>The admins' own questions: listed, one removed (:del:{number}:{count shown}), or a new one asked for (:add).</summary>
+        [Callback(Trigger = "captchaquestions", GroupAdminOnly = true)]
+        public static void CaptchaQuestions(CallbackQuery call, string[] args)
+        {
+            var chatId = long.Parse(args[1]);
+            var lang = Methods.GetGroupLanguage(chatId).Doc;
+            if (args.Length == 3 && args[2] == "add")
+            {
+                Commands.AwaitCaptchaQuestion(call.From.Id, chatId);
+                Bot.Api.AnswerCallbackQuery(call.Id).Forget();
+                Bot.Send(Methods.GetLocaleString(lang, "captchaQuestionAsk"), call.From.Id);
+                return;
+            }
+            var captcha = GroupConfigs.For(chatId).Captcha;
+            // Only as listed on the menu they pressed: after another removal the numbers mean other questions.
+            if (args.Length == 5 && args[2] == "del" && int.TryParse(args[3], out var index) && args[4] == captcha.Questions.Count.ToString() &&
+                index >= 0 && index < captcha.Questions.Count &&
+                !GroupConfigs.TryChange(chatId, ConfigChange.SetCaptcha(captcha with { Questions = captcha.Questions.RemoveAt(index) })))
+            {
+                Bot.Api.AnswerCallbackQuery(call.Id, Methods.GetLocaleString(lang, "failed")).Forget();
+                return;
+            }
+            Bot.Api.EditMessageText(call.From.Id, call.Message.MessageId, Commands.CaptchaQuestionsText(chatId, lang), ParseMode.Html,
+                replyMarkup: Commands.GenCaptchaQuestionsMenu(chatId, lang)).Forget();
         }
 
         private static void RedrawCaptchaMenu(CallbackQuery call, long chatId, XDocument lang) =>

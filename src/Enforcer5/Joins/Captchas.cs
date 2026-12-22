@@ -34,11 +34,12 @@ namespace Enforcer5.Joins
         /// <summary>What random picks from.</summary>
         private static readonly string[] Mixed = { Sum, Emoji, Image };
 
-        /// <summary>The types the group can have: the rules quiz needs rules.</summary>
+        /// <summary>The types the group can have: the rules quiz needs rules or the admins' own questions.</summary>
         internal static IReadOnlyList<string> For(GroupConfig config) =>
             HasQuiz(config) ? All : All.Where(t => t != Quiz).ToArray();
 
         private static bool HasQuiz(GroupConfig config) =>
+            config.Captcha.Questions.Count > 0 ||
             config.Text(ContentKind.Rules) is { } rules && !string.IsNullOrWhiteSpace(rules) && rules.Length <= MaxQuizRules;
 
         /// <summary>The type itself, or the sum when the group cannot have it.</summary>
@@ -64,6 +65,14 @@ namespace Enforcer5.Joins
                     return new Captcha(Methods.GetLocaleString(lang, "captchaAskEmoji", emojis[wanted]), emojis, wanted);
                 case Image:
                     return new Captcha(Methods.GetLocaleString(lang, "captchaAskImage"), Array.Empty<string>(), -1) { Code = CaptchaImage.NewCode(random) };
+                case Quiz when config.Captcha.Questions.Count > 0:
+                    // The admins' own questions, about rules that are shown with them.
+                    var question = config.Captcha.Questions[random.Next(config.Captcha.Questions.Count)];
+                    var answers = Pick(question.Answers, question.Answers.Length, random);
+                    return new Captcha($"<b>{question.Question.FormatHTML()}</b>", answers, answers.IndexOf(question.Answers[0]))
+                    {
+                        Rules = config.Text(ContentKind.Rules)
+                    };
                 case Quiz:
                     var words = Pick(Words, 6, random);
                     var hidden = random.Next(words.Count);

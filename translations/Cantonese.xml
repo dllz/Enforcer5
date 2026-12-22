@@ -2360,4 +2360,118 @@ UPDATE LOG
   <string key="menuInfo_CommandMenu">
     <value>✅ 喺群組嘅 / 選單顯示 Enforcer 嘅指令，🚫 對成員同管理員都收埋佢哋。自己打指令仍然用得。</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>入群驗證</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;入群驗證&lt;/b&gt;\n俾要批准新成員嘅群組，或者要申請加入嘅連結用。Enforcer 需要邀請用戶嘅權限。\n\n喺呢度或者其他群組已經信得過，或者玩過夠多狼人殺嘅人會即刻入到。其他人要先喺私訊答驗證。5 分鐘內冇答：由你決定。\n\n突襲模式開緊嗰陣，Enforcer 唔會俾任何人入。</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>驗證方式</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>免驗證（局數達到）</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>難啲（局數低過）</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>難啲嘅驗證</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>先顯示群規</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>答錯</value>
+  </string>
+  <string key="captchaType_button">
+    <value>按鈕</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>計數</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>表情</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>拒絕</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>交俾管理員</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>申請加入嘅人，Enforcer 信得過就入到，信唔過就要驗證。關閉：每個申請都由你決定。</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>入群之前要喺私訊答嘅嘢。撳個值就轉去下一種。</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>玩過嘅狼人殺局數。夠多：唔使驗證。好少：難啲嗰種。唔知局數就用普通驗證。</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>喺驗證上面顯示你個群嘅群規。</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>答錯兩次之後，申請會被拒絕，或者留俾管理員決定。</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 你申請加入 &lt;b&gt;{0}&lt;/b&gt;。5 分鐘內答啱就入到。</value>
+  </string>
+  <string key="captchaHuman">
+    <value>我係真人</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>{0} 等於幾多？</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>撳 {0}</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ 啱！你入咗嚟喇。</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ 又答錯，所以你嘅申請被拒絕咗。</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ 群組管理員會決定你嘅申請。</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ 唔啱。再試一次：</value>
+  </string>
+  <string key="captchaType_image">
+    <value>圖片</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>群規問答</value>
+  </string>
+  <string key="captchaType_random">
+    <value>隨機</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>打出圖片入面嘅 5 個數字。</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>入群口令係：{0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>睇吓上面嘅群規。入面收埋咗邊個字？</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>問答題目</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>群規問答用你自己嘅題目，每次隨機一條。冇題目嘅話，就會喺群規收埋一個字俾人搵。</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;問答題目&lt;/b&gt;\n群規問答會隨機問其中一條，上面顯示你嘅群規。✅ 係正確答案；答案會用隨機次序顯示。</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>加題目</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>用一個訊息send條題目俾我，每部分一行：\n\n題目\n正確答案\n一個錯嘅答案\n更多錯嘅答案，最多 5 個</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>唔得。send一個訊息：第一行係題目，第二行係正確答案，下面係 1 至 5 個唔同嘅錯誤答案。題目最多 300 個字元，答案最多 40 個。</value>
+  </string>
 </strings>

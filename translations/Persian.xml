@@ -2777,4 +2777,118 @@ exaple: /{0}
   <string key="menuInfo_CommandMenu">
     <value>✅ دستورهای Enforcer را در منوی / گروه نشان می‌دهد، 🚫 آن‌ها را آنجا برای اعضا و مدیران پنهان می‌کند. دستورهایی که تایپ شوند همچنان کار می‌کنند.</value>
   </string>
+  <string key="joinCaptchaButton">
+    <value>کپچای ورود</value>
+  </string>
+  <string key="joinCaptchaMenu">
+    <value>&lt;b&gt;کپچای ورود&lt;/b&gt;\nبرای گروه‌هایی که اعضای جدید را تأیید می‌کنند، یا لینک‌هایی با درخواست عضویت. Enforcer به دسترسی دعوت کاربران نیاز دارد.\n\nکسانی که اینجا یا در گروه دیگری مورد اعتمادند، یا به اندازه کافی بازی Werewolf دارند، فوراً وارد می‌شوند. بقیه اول در چت خصوصی به یک کپچا پاسخ می‌دهند. اگر تا ۵ دقیقه پاسخی نیاید، شما تصمیم می‌گیرید.\n\nتا وقتی حالت حمله روشن است، Enforcer کسی را راه نمی‌دهد.</value>
+  </string>
+  <string key="captchaTypeButton">
+    <value>کپچا</value>
+  </string>
+  <string key="captchaSkipButton">
+    <value>بدون کپچا از (بازی)</value>
+  </string>
+  <string key="captchaLowGamesButton">
+    <value>سخت‌تر زیر (بازی)</value>
+  </string>
+  <string key="captchaLowTypeButton">
+    <value>کپچای سخت‌تر</value>
+  </string>
+  <string key="captchaRulesButton">
+    <value>اول نمایش قوانین</value>
+  </string>
+  <string key="captchaFailButton">
+    <value>پاسخ‌های اشتباه</value>
+  </string>
+  <string key="captchaType_button">
+    <value>دکمه</value>
+  </string>
+  <string key="captchaType_sum">
+    <value>جمع</value>
+  </string>
+  <string key="captchaType_emoji">
+    <value>ایموجی</value>
+  </string>
+  <string key="captchaFail_decline">
+    <value>رد کردن</value>
+  </string>
+  <string key="captchaFail_leave">
+    <value>پرسیدن از مدیران</value>
+  </string>
+  <string key="menuInfo_captchaOn">
+    <value>کسی که درخواست عضویت می‌دهد، اگر Enforcer به او اعتماد داشته باشد وارد می‌شود، وگرنه کپچا می‌گیرد. خاموش: هر درخواست با شماست.</value>
+  </string>
+  <string key="menuInfo_captchaType">
+    <value>چیزی که باید پیش از ورود در چت خصوصی پاسخ دهند. برای نوع بعدی روی مقدار بزنید.</value>
+  </string>
+  <string key="menuInfo_captchaGames">
+    <value>تعداد بازی‌های Werewolf. اگر کافی باشد: بدون کپچا. اگر خیلی کم باشد: کپچای سخت‌تر. اگر معلوم نباشد: کپچای معمولی.</value>
+  </string>
+  <string key="menuInfo_captchaRules">
+    <value>قوانین گروه شما بالای کپچا نمایش داده می‌شود.</value>
+  </string>
+  <string key="menuInfo_captchaFail">
+    <value>پس از دو پاسخ اشتباه، درخواست رد می‌شود یا به مدیران سپرده می‌شود.</value>
+  </string>
+  <string key="captchaIntro">
+    <value>👋 شما درخواست عضویت در &lt;b&gt;{0}&lt;/b&gt; داده‌اید. تا ۵ دقیقه به این پاسخ دهید تا وارد شوید.</value>
+  </string>
+  <string key="captchaHuman">
+    <value>من انسانم</value>
+  </string>
+  <string key="captchaAskSum">
+    <value>حاصل {0} چند است؟</value>
+  </string>
+  <string key="captchaAskEmoji">
+    <value>روی {0} بزنید</value>
+  </string>
+  <string key="captchaApproved">
+    <value>✅ درست است! وارد شدید.</value>
+  </string>
+  <string key="captchaDeclined">
+    <value>❌ باز هم اشتباه بود، پس درخواست شما رد شد.</value>
+  </string>
+  <string key="captchaLeft">
+    <value>⏳ مدیران گروه درباره درخواست شما تصمیم می‌گیرند.</value>
+  </string>
+  <string key="captchaWrong">
+    <value>❌ درست نیست. یک بار دیگر:</value>
+  </string>
+  <string key="captchaType_image">
+    <value>تصویر</value>
+  </string>
+  <string key="captchaType_quiz">
+    <value>آزمون قوانین</value>
+  </string>
+  <string key="captchaType_random">
+    <value>تصادفی</value>
+  </string>
+  <string key="captchaAskImage">
+    <value>۵ رقم داخل تصویر را بنویسید.</value>
+  </string>
+  <string key="captchaQuizLine">
+    <value>کلمه ورود: {0}</value>
+  </string>
+  <string key="captchaAskQuiz">
+    <value>قوانین بالا را بخوانید. کدام کلمه در آن پنهان است؟</value>
+  </string>
+  <string key="captchaQuestionsButton">
+    <value>سؤال‌های آزمون</value>
+  </string>
+  <string key="menuInfo_captchaQuestions">
+    <value>سؤال‌های خودتان برای آزمون قوانین؛ یکی تصادفی انتخاب می‌شود. اگر سؤالی نباشد، کلمه‌ای در قوانین پنهان می‌شود.</value>
+  </string>
+  <string key="captchaQuestionsMenu">
+    <value>&lt;b&gt;سؤال‌های آزمون&lt;/b&gt;\nآزمون قوانین یکی از این‌ها را تصادفی می‌پرسد و قوانین شما بالای آن است. ✅ پاسخ درست است؛ پاسخ‌ها با ترتیب تصادفی نمایش داده می‌شوند.</value>
+  </string>
+  <string key="captchaQuestionAdd">
+    <value>افزودن سؤال</value>
+  </string>
+  <string key="captchaQuestionAsk">
+    <value>سؤال را در یک پیام بفرستید، هر بخش در یک خط:\n\nسؤال\nپاسخ درست\nیک پاسخ اشتباه\nپاسخ‌های اشتباه بیشتر، تا ۵ تا</value>
+  </string>
+  <string key="captchaQuestionBad">
+    <value>نشد. یک پیام بفرستید: سؤال در خط اول، پاسخ درست در خط دوم و زیر آن ۱ تا ۵ پاسخ اشتباه متفاوت. سؤال تا ۳۰۰ نویسه و پاسخ تا ۴۰ نویسه.</value>
+  </string>
 </strings>
