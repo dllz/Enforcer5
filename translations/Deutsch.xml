@@ -2944,4 +2944,7 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="captchaQuestionBad">
     <value>Das hat nicht geklappt. Schick eine Nachricht mit der Frage in der ersten Zeile, der richtigen Antwort in der zweiten und darunter 1 bis 5 verschiedenen falschen Antworten. Eine Frage darf 300 Zeichen haben, eine Antwort 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>Ahorn, Fluss, Kerze, Fenster, Silber, Garten, Pfeffer, Brücke, Geige, Murmel, Zitrone, Rakete, Schloss, Knopf, Winter, Kupfer, Insel, Teppich, Spiegel, Tiger, Apfel, Banane, Kirsche, Orange, Tomate, Kartoffel, Karotte, Zwiebel, Butter, Käse, Honig, Zucker, Kaffee, Flasche, Korb, Decke, Kissen, Tisch, Stuhl, Leiter, Hammer, Bleistift, Papier, Brief, Bücherei, Museum, Bahnhof, Flughafen, Hafen, Markt, Küche, Balkon, Schornstein, Wald, Wiese, Berg, Tal, Wüste, Ozean, Strand, Donner, Regenbogen, Schneeflocke, Sonnenaufgang, Planet, Komet, Falke, Papagei, Pinguin, Delfin, Schildkröte, Kaninchen, Eichhörnchen, Igel, Elefant, Giraffe, Kamel, Zebra, Affe, Spinne, Schmetterling, Klavier, Gitarre, Trompete, Trommel, Anker, Kompass, Laterne, Regenschirm, Geldbörse, Jacke, Handschuh, Schal, Helm, Fahrrad, Traktor, Ballon, Puzzle, Nadel, Feder</value>
+  </string>
 </strings>

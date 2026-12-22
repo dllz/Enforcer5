@@ -185,6 +185,45 @@ namespace Enforcer5.Tests.Harness
             Assert.AreEqual(good, CaptchaQuestion.Parse(text) != null);
 
         [TestMethod]
+        public void TheQuiz_HidesAWordOfTheGroupsLanguage_AndAsksInThePersons()
+        {
+            static System.Xml.Linq.XDocument File(string name) =>
+                System.Xml.Linq.XDocument.Load(System.IO.Path.Combine(TestEnvironment.RepoRoot, "translations", name));
+            var german = File("Deutsch.xml");
+            var spanish = File("Spanish.xml");
+            var rules = "Sei nett\nKeine Werbung";
+            var config = GroupConfig.NewGroup with { Content = GroupConfig.NewGroup.Content.Add(ContentKind.Rules, rules) };
+            var captcha = CaptchaTypes.Create("quiz", config, spanish, german, new Random(1));
+            StringAssert.Contains(captcha.Rules, $"Das Wort zum Beitreten ist: {captcha.Choices[captcha.Right]}");
+            CollectionAssert.IsSubsetOf(captcha.Choices.ToArray(), CaptchaTypes.QuizWords(german, rules).ToArray());
+            StringAssert.Contains(captcha.Ask, "Lee las reglas");
+        }
+
+        [TestMethod]
+        public void TheQuiz_NeverUsesAWordOfTheRules()
+        {
+            if (!Program.LangaugeList.Any()) Methods.IntialiseLanguages();
+            var lang = Program.LangaugeList.First(l => l.Name == "English").Doc;
+            var words = CaptchaTypes.QuizWords(lang, "No TIGER pictures, no coffee.");
+            Assert.IsFalse(words.Contains("tiger") || words.Contains("coffee"));
+            Assert.IsTrue(words.Contains("maple"));
+        }
+
+        [TestMethod]
+        public void EveryLanguage_HasPlentyOfDifferentQuizWords()
+        {
+            foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(TestEnvironment.RepoRoot, "translations"), "*.xml")
+                         .Append(TestEnvironment.EnglishXmlPath))
+            {
+                var doc = System.Xml.Linq.XDocument.Load(file);
+                Assert.IsTrue(doc.Descendants("string").Any(s => (string)s.Attribute("key") == "captchaQuizWords"), file);
+                var words = CaptchaTypes.QuizWords(doc, "");
+                Assert.IsTrue(words.Count >= 95, $"{file}: {words.Count}");
+                Assert.AreEqual(words.Count, words.Distinct(StringComparer.OrdinalIgnoreCase).Count(), file);
+            }
+        }
+
+        [TestMethod]
         public async Task TheQuiz_WithoutRules_IsASum()
         {
             await using var chat = await StartAsync(c => c with { Type = "quiz" });
@@ -205,7 +244,7 @@ namespace Enforcer5.Tests.Harness
             foreach (var type in CaptchaTypes.For(config))
                 for (var i = 0; i < 200; i++)
                 {
-                    var captcha = CaptchaTypes.Create(type, config, lang, random);
+                    var captcha = CaptchaTypes.Create(type, config, lang, lang, random);
                     if (captcha.Code != null)
                     {
                         Assert.AreEqual(CaptchaImage.Length, captcha.Code.Length);

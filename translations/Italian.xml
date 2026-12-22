@@ -2898,4 +2898,7 @@
   <string key="captchaQuestionBad">
     <value>Non ha funzionato. Manda un messaggio con la domanda nella prima riga, la risposta giusta nella seconda e sotto da 1 a 5 risposte sbagliate diverse. Una domanda può avere 300 caratteri, una risposta 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>acero, fiume, candela, finestra, argento, giardino, pepe, ponte, violino, marmo, limone, razzo, castello, bottone, inverno, rame, isola, tappeto, specchio, tigre, mela, banana, ciliegia, arancia, pomodoro, patata, carota, cipolla, burro, formaggio, miele, zucchero, caffè, bottiglia, cestino, coperta, cuscino, tavolo, sedia, scala, martello, matita, carta, lettera, biblioteca, museo, stazione, aeroporto, porto, mercato, cucina, balcone, camino, foresta, prato, montagna, valle, deserto, oceano, spiaggia, tuono, arcobaleno, neve, alba, pianeta, cometa, falco, pappagallo, pinguino, delfino, tartaruga, coniglio, scoiattolo, riccio, elefante, giraffa, cammello, zebra, scimmia, ragno, farfalla, pianoforte, chitarra, tromba, tamburo, ancora, bussola, lanterna, ombrello, portafoglio, giacca, guanto, sciarpa, casco, bicicletta, trattore, palloncino, orologio, ago, piuma</value>
+  </string>
 </strings>

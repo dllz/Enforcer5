@@ -2883,4 +2883,7 @@
   <string key="captchaQuestionBad">
     <value>Não funcionou. Envie uma mensagem com a pergunta na primeira linha, a resposta certa na segunda e, abaixo, de 1 a 5 respostas erradas diferentes. Uma pergunta pode ter 300 caracteres, uma resposta 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>bordo, rio, vela, janela, prata, jardim, pimenta, ponte, violino, mármore, limão, foguete, castelo, botão, inverno, cobre, ilha, tapete, espelho, tigre, maçã, banana, cereja, laranja, tomate, batata, cenoura, cebola, manteiga, queijo, mel, açúcar, café, garrafa, cesta, cobertor, travesseiro, mesa, cadeira, escada, martelo, lápis, papel, carta, biblioteca, museu, estação, aeroporto, porto, mercado, cozinha, varanda, chaminé, floresta, prado, montanha, vale, deserto, oceano, praia, trovão, arco-íris, neve, amanhecer, planeta, cometa, falcão, papagaio, pinguim, golfinho, tartaruga, coelho, esquilo, ouriço, elefante, girafa, camelo, zebra, macaco, aranha, borboleta, piano, guitarra, trompete, tambor, âncora, bússola, lanterna, guarda-chuva, carteira, jaqueta, luva, cachecol, capacete, bicicleta, trator, balão, relógio, agulha, pena</value>
+  </string>
 </strings>

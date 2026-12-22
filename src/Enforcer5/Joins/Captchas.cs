@@ -51,8 +51,12 @@ namespace Enforcer5.Joins
             return types[(types.ToList().IndexOf(Usable(type, config)) + 1) % types.Count];
         }
 
+        private const int QuizChoices = 6;
+
         /// <summary>Builds a captcha. Pure but for <paramref name="random"/>, for tests.</summary>
-        internal static Captcha Create(string type, GroupConfig config, XDocument lang, Random random)
+        /// <param name="lang">The person's language: what they are asked.</param>
+        /// <param name="groupLang">The group's: what is hidden in its rules, so it reads like them (Daniel, 2026-12-22).</param>
+        internal static Captcha Create(string type, GroupConfig config, XDocument lang, XDocument groupLang, Random random)
         {
             if (type == Random) type = Mixed[random.Next(Mixed.Length)];
             switch (Usable(type, config))
@@ -74,11 +78,11 @@ namespace Enforcer5.Joins
                         Rules = config.Text(ContentKind.Rules)
                     };
                 case Quiz:
-                    var words = Pick(Words, 6, random);
+                    var words = Pick(QuizWords(groupLang, config.Text(ContentKind.Rules)), QuizChoices, random);
                     var hidden = random.Next(words.Count);
                     return new Captcha(Methods.GetLocaleString(lang, "captchaAskQuiz"), words, hidden)
                     {
-                        Rules = Hide(config.Text(ContentKind.Rules), Methods.GetLocaleString(lang, "captchaQuizLine", words[hidden]), random)
+                        Rules = Hide(config.Text(ContentKind.Rules), Methods.GetLocaleString(groupLang, "captchaQuizLine", words[hidden]), random)
                     };
                 default:
                     int a = random.Next(1, 10), b = random.Next(1, 10);
@@ -100,11 +104,17 @@ namespace Enforcer5.Joins
             return string.Join('\n', lines);
         }
 
-        private static readonly string[] Words =
+        /// <summary>
+        /// The words the quiz hides (<c>captchaQuizWords</c>, separated by commas) in the group's language, without those
+        /// the rules use themselves: they would look like the answer too.
+        /// </summary>
+        internal static IReadOnlyList<string> QuizWords(XDocument groupLang, string rules)
         {
-            "maple", "river", "candle", "window", "silver", "garden", "pepper", "bridge", "violin", "marble", "lemon", "rocket",
-            "castle", "button", "winter", "copper", "island", "carpet", "mirror", "tiger"
-        };
+            var all = Methods.GetLocaleString(groupLang, "captchaQuizWords")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var free = all.Where(w => !rules.Contains(w, StringComparison.OrdinalIgnoreCase)).ToArray();
+            return free.Length >= QuizChoices ? free : all;
+        }
 
         private static readonly string[] Emojis =
         {

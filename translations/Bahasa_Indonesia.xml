@@ -3124,4 +3124,7 @@
   <string key="captchaQuestionBad">
     <value>Tidak berhasil. Kirim satu pesan dengan pertanyaan di baris pertama, jawaban benar di baris kedua, dan 1 sampai 5 jawaban salah yang berbeda di bawahnya. Pertanyaan maksimal 300 karakter, jawaban 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>cemara, sungai, lilin, jendela, perak, kebun, lada, jembatan, biola, kelereng, lemon, roket, kastel, kancing, hujan, tembaga, pulau, karpet, cermin, harimau, apel, pisang, ceri, jeruk, tomat, kentang, wortel, bawang, mentega, keju, madu, gula, kopi, botol, keranjang, selimut, bantal, meja, kursi, tangga, palu, pensil, kertas, surat, perpustakaan, museum, stasiun, bandara, pelabuhan, pasar, dapur, balkon, cerobong, hutan, padang, gunung, lembah, gurun, samudra, pantai, guntur, pelangi, salju, fajar, planet, komet, elang, nuri, penguin, lumba-lumba, kura-kura, kelinci, tupai, landak, gajah, jerapah, unta, zebra, monyet, laba-laba, kupu-kupu, piano, gitar, terompet, gendang, jangkar, kompas, lentera, payung, dompet, jaket, sarung, syal, helm, sepeda, traktor, balon, teka-teki, jarum, bulu</value>
+  </string>
 </strings>

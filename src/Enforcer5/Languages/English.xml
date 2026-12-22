@@ -4113,4 +4113,7 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="captchaQuestionBad">
     <value>That did not work. Send one message with the question on the first line, the right answer on the second and 1 to 5 different wrong answers below it. A question can have 300 characters, an answer 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>maple, river, candle, window, silver, garden, pepper, bridge, violin, marble, lemon, rocket, castle, button, winter, copper, island, carpet, mirror, tiger, apple, banana, cherry, orange, tomato, potato, carrot, onion, butter, cheese, honey, sugar, coffee, bottle, basket, blanket, pillow, table, chair, ladder, hammer, pencil, paper, letter, library, museum, station, airport, harbor, market, kitchen, balcony, chimney, forest, meadow, mountain, valley, desert, ocean, beach, thunder, rainbow, snowflake, sunrise, planet, comet, falcon, parrot, penguin, dolphin, turtle, rabbit, squirrel, hedgehog, elephant, giraffe, camel, zebra, monkey, spider, butterfly, piano, guitar, trumpet, drum, anchor, compass, lantern, umbrella, wallet, jacket, glove, scarf, helmet, bicycle, tractor, balloon, puzzle, needle, feather</value>
+  </string>
 </strings>

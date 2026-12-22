@@ -136,7 +136,7 @@ namespace Enforcer5.Joins
         {
             long chatId = request.Chat.Id, userId = request.From.Id;
             var lang = LanguageOf(request.From, chatId);
-            var captcha = CaptchaTypes.Create(type, config, lang, Random.Shared);
+            var captcha = CaptchaTypes.Create(type, config, lang, Methods.GetGroupLanguage(chatId).Doc, Random.Shared);
             var open = new Open(NewToken(), type, captcha.Right, 0, request.Chat.Title ?? "", captcha.Code);
             await SaveAsync(chatId, userId, open);
             var rules = captcha.Rules ?? (config.Captcha.ShowRules ? config.Text(ContentKind.Rules) : null);
@@ -242,7 +242,7 @@ namespace Enforcer5.Joins
                 return;
             }
             // A new one, not the same with one answer less.
-            var captcha = CaptchaTypes.Create(open.Type, config, lang, Random.Shared);
+            var captcha = CaptchaTypes.Create(open.Type, config, lang, Methods.GetGroupLanguage(chatId).Doc, Random.Shared);
             var again = open with { Token = NewToken(), Right = captcha.Right, Tries = open.Tries + 1, Code = captcha.Code };
             await SaveAsync(chatId, userId, again);
             var wrong = Methods.GetLocaleString(lang, "captchaWrong");

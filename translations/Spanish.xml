@@ -3915,4 +3915,7 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="captchaQuestionBad">
     <value>No ha funcionado. Envía un mensaje con la pregunta en la primera línea, la respuesta correcta en la segunda y debajo de 1 a 5 respuestas incorrectas distintas. Una pregunta puede tener 300 caracteres y una respuesta 40.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>arce, río, vela, ventana, plata, jardín, pimienta, puente, violín, mármol, limón, cohete, castillo, botón, invierno, cobre, isla, alfombra, espejo, tigre, manzana, plátano, cereza, naranja, tomate, patata, zanahoria, cebolla, mantequilla, queso, miel, azúcar, café, botella, cesta, manta, almohada, mesa, silla, escalera, martillo, lápiz, papel, carta, biblioteca, museo, estación, aeropuerto, puerto, mercado, cocina, balcón, chimenea, bosque, prado, montaña, valle, desierto, océano, playa, trueno, arcoíris, nieve, amanecer, planeta, cometa, halcón, loro, pingüino, delfín, tortuga, conejo, ardilla, erizo, elefante, jirafa, camello, cebra, mono, araña, mariposa, piano, guitarra, trompeta, tambor, ancla, brújula, linterna, paraguas, cartera, chaqueta, guante, bufanda, casco, bicicleta, tractor, globo, reloj, aguja, pluma</value>
+  </string>
 </strings>

@@ -2880,4 +2880,7 @@
   <string key="captchaQuestionBad">
     <value>Olmadı. İlk satırda soru, ikincide doğru yanıt, altında 1 ile 5 arası farklı yanlış yanıt olan tek bir mesaj gönder. Soru 300, yanıt 40 karakter olabilir.</value>
   </string>
+  <string key="captchaQuizWords">
+    <value>akçaağaç, nehir, mum, pencere, gümüş, bahçe, biber, köprü, keman, mermer, limon, roket, kale, düğme, kış, bakır, ada, halı, ayna, kaplan, elma, muz, kiraz, portakal, domates, patates, havuç, soğan, tereyağı, peynir, bal, şeker, kahve, şişe, sepet, battaniye, yastık, masa, sandalye, merdiven, çekiç, kalem, kağıt, mektup, kütüphane, müze, istasyon, havalimanı, liman, pazar, mutfak, balkon, baca, orman, çayır, dağ, vadi, çöl, okyanus, plaj, şimşek, gökkuşağı, kar, güneş, gezegen, yıldız, şahin, papağan, penguen, yunus, kaplumbağa, tavşan, sincap, kirpi, fil, zürafa, deve, zebra, maymun, örümcek, kelebek, piyano, gitar, trompet, davul, çapa, pusula, fener, şemsiye, cüzdan, ceket, eldiven, atkı, kask, bisiklet, traktör, balon, saat, iğne, tüy</value>
+  </string>
 </strings>
