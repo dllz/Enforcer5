@@ -2901,4 +2901,64 @@
   <string key="captchaQuizWords">
     <value>acero, fiume, candela, finestra, argento, giardino, pepe, ponte, violino, marmo, limone, razzo, castello, bottone, inverno, rame, isola, tappeto, specchio, tigre, mela, banana, ciliegia, arancia, pomodoro, patata, carota, cipolla, burro, formaggio, miele, zucchero, caffè, bottiglia, cestino, coperta, cuscino, tavolo, sedia, scala, martello, matita, carta, lettera, biblioteca, museo, stazione, aeroporto, porto, mercato, cucina, balcone, camino, foresta, prato, montagna, valle, deserto, oceano, spiaggia, tuono, arcobaleno, neve, alba, pianeta, cometa, falco, pappagallo, pinguino, delfino, tartaruga, coniglio, scoiattolo, riccio, elefante, giraffa, cammello, zebra, scimmia, ragno, farfalla, pianoforte, chitarra, tromba, tamburo, ancora, bussola, lanterna, ombrello, portafoglio, giacca, guanto, sciarpa, casco, bicicletta, trattore, palloncino, orologio, ago, piuma</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>Come configurarlo</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Controlla un link</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>Crea un link con richiesta</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer può invitare utenti.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer non può invitare utenti, quindi non vede le richieste. Dagli questo permesso da admin.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Gruppo pubblico, e i nuovi membri vanno approvati.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Gruppo pubblico, ma i nuovi membri non vanno approvati: chiunque può entrare senza chiedere.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Gruppo privato: chiedono solo i link con approvazione degli admin.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Link salvato (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ Link che fanno entrare senza chiedere, ultimi 30 giorni:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ Chiede: chi entra con questo link deve essere approvato.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ Fa entrare le persone senza chiedere.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ Non funziona più.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Non si sa ancora: non ho visto nessuno entrare con questo link.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Mandami il link d'invito da controllare. È fatto così: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Chi apre questo link deve prima chiedere di entrare:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Configurare il captcha d'ingresso&lt;/b&gt;\n\n&lt;b&gt;1. Permessi di Enforcer&lt;/b&gt;\nTra gli amministratori del gruppo, tocca Enforcer e attiva il permesso di invitare utenti.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Gruppo pubblico&lt;/b&gt;\nModifica il gruppo, apri il tipo di gruppo e attiva l'approvazione dei nuovi membri. Anche gli altri link d'invito devono richiedere l'approvazione degli admin.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Gruppo privato&lt;/b&gt;\nTocca «Crea un link con richiesta» in questo menu, oppure creane uno tra i link d'invito con l'approvazione degli admin attiva. Condividi solo quello e revoca gli altri: chi li usa salta il captcha. Telegram sostituisce il link principale con uno nuovo, quindi non condividere nemmeno quello.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. Persone aggiunte dai membri&lt;/b&gt;\nAnche loro saltano il captcha. Per evitarlo, disattiva l'aggiunta di membri nei permessi del gruppo.\n\n&lt;b&gt;4. Prova&lt;/b&gt;\nApri il link con un altro account. Se chiede di entrare, funziona. Se puoi entrare subito, quel link salta il captcha.</value>
+  </string>
 </strings>

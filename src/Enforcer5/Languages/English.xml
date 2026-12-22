@@ -4116,4 +4116,64 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="captchaQuizWords">
     <value>maple, river, candle, window, silver, garden, pepper, bridge, violin, marble, lemon, rocket, castle, button, winter, copper, island, carpet, mirror, tiger, apple, banana, cherry, orange, tomato, potato, carrot, onion, butter, cheese, honey, sugar, coffee, bottle, basket, blanket, pillow, table, chair, ladder, hammer, pencil, paper, letter, library, museum, station, airport, harbor, market, kitchen, balcony, chimney, forest, meadow, mountain, valley, desert, ocean, beach, thunder, rainbow, snowflake, sunrise, planet, comet, falcon, parrot, penguin, dolphin, turtle, rabbit, squirrel, hedgehog, elephant, giraffe, camel, zebra, monkey, spider, butterfly, piano, guitar, trumpet, drum, anchor, compass, lantern, umbrella, wallet, jacket, glove, scarf, helmet, bicycle, tractor, balloon, puzzle, needle, feather</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>How to set this up</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Check a link</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>Make a link that asks</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer can invite users.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer can't invite users, so it sees no requests. Give it that admin right.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Public group, and Approve New Members is on.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Public group, but Approve New Members is off: anyone can join without asking.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Private group: only links with Request Admin Approval ask.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Saved link (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ Links that let people in without asking, last 30 days:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ It asks: people who join with it have to be approved.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ It lets people in without asking.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ It no longer works.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Can't tell yet: I have seen nobody join with it.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Send me the invite link to check. It looks like https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Everyone who opens this link has to ask to join first:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Setting up the join captcha&lt;/b&gt;\n\n&lt;b&gt;1. Enforcer's rights&lt;/b&gt;\nIn the group's administrators, tap Enforcer and turn on Invite Users.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Public group&lt;/b&gt;\nEdit the group, open Group Type and turn on Approve New Members. Extra invite links need Request Admin Approval too.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Private group&lt;/b&gt;\nTap Make a link that asks in this menu, or create one under Invite Links with Request Admin Approval on. Share only that link and revoke the others: people who use those skip the captcha. Telegram replaces the main link with a new one, so don't share that.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. People added by members&lt;/b&gt;\nThey skip the captcha too. Turn off Add Members in the group's permissions to stop that.\n\n&lt;b&gt;4. Test it&lt;/b&gt;\nOpen the link with another account. Request to Join: it works. Join: that link skips the captcha.</value>
+  </string>
 </strings>

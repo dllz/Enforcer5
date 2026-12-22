@@ -191,6 +191,7 @@ namespace Enforcer5.Tests.Harness
             await Roles.LoadAsync();
             GroupConfigs.ResetForTests();
             Enforcer5.Joins.WerewolfStats.ResetForTests();
+            Enforcer5.Joins.JoinSetup.Page = _ => Task.FromResult("<div class=\"tgme_page_title\">A group</div>"); // never the network
 #if PREMIUM
             // The premium edition only serves groups on its list: every harness group is on it.
             await Roles.SetAsync(0, Enforcer5.Data.RoleList.Premium, ChatId, true);
@@ -402,8 +403,9 @@ namespace Enforcer5.Tests.Harness
                     Date = Clock.UtcNow,
                     OldChatMember = new ChatMemberLeft { User = user.ToUser() },
                     NewChatMember = new ChatMemberMember { User = user.ToUser() },
-                    InviteLink = inviteLink == null ? null : new ChatInviteLink { InviteLink = inviteLink, Name = linkName, Creator = HarnessChat.BotUser },
-                    ViaJoinRequest = viaRequest
+                    InviteLink = inviteLink == null ? null : new ChatInviteLink { InviteLink = inviteLink, Name = linkName, Creator = HarnessChat.BotUser, CreatesJoinRequest = viaRequest },
+                    // As Telegram has it: only for a request made without a link.
+                    ViaJoinRequest = viaRequest && inviteLink == null
                 }
             };
         }

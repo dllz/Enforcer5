@@ -2477,4 +2477,64 @@ UPDATE LOG
   <string key="captchaQuizWords">
     <value>楓樹, 河流, 蠟燭, 窗口, 白銀, 花園, 胡椒, 大橋, 提琴, 波子, 檸檬, 火箭, 城堡, 鈕扣, 冬天, 黃銅, 海島, 地氈, 鏡子, 老虎, 蘋果, 香蕉, 車厘子, 橙汁, 番茄, 薯仔, 蘿蔔, 洋蔥, 牛油, 芝士, 蜜糖, 砂糖, 咖啡, 樽蓋, 籃子, 毛氈, 枕頭, 書枱, 櫈仔, 長梯, 鎚仔, 鉛筆, 紙張, 信封, 書店, 博物館, 車站, 機場, 港口, 街市, 廚房, 露台, 煙囪, 森林, 草地, 高山, 山谷, 沙漠, 海洋, 沙灘, 雷聲, 彩虹, 雪花, 日出, 行星, 彗星, 麻鷹, 鸚鵡, 企鵝, 海豚, 烏龜, 兔仔, 松鼠, 刺蝟, 大笨象, 長頸鹿, 駱駝, 斑馬, 馬騮, 蜘蛛, 蝴蝶, 鋼琴, 結他, 小號, 大鼓, 船錨, 指南針, 燈籠, 雨遮, 銀包, 外套, 手套, 頸巾, 頭盔, 單車, 拖拉機, 氣球, 砌圖, 針線, 羽毛</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>點樣設定</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>檢查連結</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>整條要申請嘅連結</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer 可以邀請用戶。</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer 邀請唔到用戶，所以睇唔到申請。俾返呢個管理員權限佢。</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ 公開群組，新成員要批准。</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ 公開群組，但係冇開批准新成員：任何人都可以直接入。</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ 私人群組：淨係要管理員批准嘅連結先會申請。</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>已儲存嘅連結（/setlink）：</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ 唔使申請就入到嘅連結，最近 30 日：</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ 要申請：用佢入嚟嘅人要批准先得。</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ 佢俾人唔使申請直接入。</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ 佢已經用唔到。</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ 暫時未知：我未見過有人用佢入嚟。</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>將要檢查嘅邀請連結send俾我。個樣係咁：https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 開呢條連結嘅人都要先申請加入：</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;設定入群驗證&lt;/b&gt;\n\n&lt;b&gt;1. Enforcer 嘅權限&lt;/b&gt;\n喺群組管理員名單撳 Enforcer，開返邀請用戶嘅權限。</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. 公開群組&lt;/b&gt;\n編輯群組，打開群組類型，開啟批准新成員。其他邀請連結都要開管理員批准。</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. 私人群組&lt;/b&gt;\n喺呢個選單撳「整條要申請嘅連結」，或者喺邀請連結度整條要管理員批准嘅。淨係分享呢條，其他全部撤銷：用嗰啲連結嘅人會跳過驗證。Telegram 會用新連結代替主連結，所以嗰條都唔好分享。</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. 成員加入嚟嘅人&lt;/b&gt;\n佢哋都會跳過驗證。唔想咁就喺群組權限度閂咗新增成員。\n\n&lt;b&gt;4. 測試&lt;/b&gt;\n用另一個帳號開條連結。如果要申請加入，就搞掂。如果直接入到，嗰條連結就會跳過驗證。</value>
+  </string>
 </strings>

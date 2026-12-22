@@ -97,15 +97,18 @@ namespace Enforcer5.Helpers
                     // Big groups get no service message for a join, so no welcome from it.
                     else Service.WelcomeFromMemberUpdate(update.Chat, user, update.From);
                     Detection.NameSigns.OnJoin(update.Chat.Id, user);
-                    var addedBy = update.From != null && update.From.Id != user.Id && !update.ViaJoinRequest ? update.From.Id : (long?)null;
-                    var source = update.ViaJoinRequest ? "request"
+                    // via_join_request is only for a request made without a link: one through a link that asks says so on
+                    // the link, and comes from whoever approved it (22 such links on prod counted as plain ones, 2026-12-22).
+                    var asked = update.ViaJoinRequest || update.InviteLink?.CreatesJoinRequest == true;
+                    var addedBy = update.From != null && update.From.Id != user.Id && !asked ? update.From.Id : (long?)null;
+                    var source = asked ? "request"
                         : update.InviteLink != null ? "link"
                         : addedBy.HasValue ? "added"
                         : "unknown";
                     Detection.MemberData.Joined(update.Chat.Id, user, at, source, update.InviteLink?.Name, addedBy.HasValue);
                     Join(new JoinEvent(update.Chat.Id, user.Id, at, source, update.InviteLink?.InviteLink, update.InviteLink?.Name, addedBy)
                     {
-                        ApprovedByBot = update.ViaJoinRequest && update.From?.Id == Bot.Me?.Id
+                        ApprovedByBot = asked && update.From?.Id == Bot.Me?.Id
                     }, true);
                 }
                 else if (wasIn && !isIn)

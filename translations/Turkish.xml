@@ -2883,4 +2883,64 @@
   <string key="captchaQuizWords">
     <value>akçaağaç, nehir, mum, pencere, gümüş, bahçe, biber, köprü, keman, mermer, limon, roket, kale, düğme, kış, bakır, ada, halı, ayna, kaplan, elma, muz, kiraz, portakal, domates, patates, havuç, soğan, tereyağı, peynir, bal, şeker, kahve, şişe, sepet, battaniye, yastık, masa, sandalye, merdiven, çekiç, kalem, kağıt, mektup, kütüphane, müze, istasyon, havalimanı, liman, pazar, mutfak, balkon, baca, orman, çayır, dağ, vadi, çöl, okyanus, plaj, şimşek, gökkuşağı, kar, güneş, gezegen, yıldız, şahin, papağan, penguen, yunus, kaplumbağa, tavşan, sincap, kirpi, fil, zürafa, deve, zebra, maymun, örümcek, kelebek, piyano, gitar, trompet, davul, çapa, pusula, fener, şemsiye, cüzdan, ceket, eldiven, atkı, kask, bisiklet, traktör, balon, saat, iğne, tüy</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>Nasıl ayarlanır</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Bağlantıyı kontrol et</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>İstekli bağlantı oluştur</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer kullanıcı davet edebilir.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer kullanıcı davet edemiyor, bu yüzden istekleri görmüyor. Ona bu yönetici yetkisini ver.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Herkese açık grup ve yeni üyeler onaylanıyor.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Herkese açık grup ama yeni üyelerin onaylanması kapalı: herkes istek göndermeden katılabilir.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Özel grup: yalnızca yönetici onaylı bağlantılar istek gönderir.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Kayıtlı bağlantı (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ İstek olmadan içeri alan bağlantılar, son 30 gün:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ İstek gönderiyor: bununla katılanların onaylanması gerekiyor.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ İnsanları istek olmadan içeri alıyor.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ Artık çalışmıyor.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Henüz belli değil: bununla katılan kimseyi görmedim.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Kontrol edilecek davet bağlantısını bana gönder. Şöyle görünür: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Bu bağlantıyı açan herkes önce katılma isteği göndermeli:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Katılma captcha'sını ayarlama&lt;/b&gt;\n\n&lt;b&gt;1. Enforcer'ın yetkileri&lt;/b&gt;\nGrubun yöneticilerinde Enforcer'a dokun ve kullanıcı davet etme yetkisini aç.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Herkese açık grup&lt;/b&gt;\nGrubu düzenle, grup türünü aç ve yeni üyelerin onaylanmasını etkinleştir. Ek davet bağlantıları da yönetici onayı istemeli.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Özel grup&lt;/b&gt;\nBu menüde “İstekli bağlantı oluştur”a dokun ya da davet bağlantılarında yönetici onayı açık bir bağlantı oluştur. Yalnızca onu paylaş ve diğerlerini iptal et: onları kullananlar captcha'yı atlar. Telegram ana bağlantının yerine yenisini koyar, onu da paylaşma.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. Üyelerin eklediği kişiler&lt;/b&gt;\nOnlar da captcha'yı atlar. Bunu önlemek için grubun izinlerinde üye eklemeyi kapat.\n\n&lt;b&gt;4. Dene&lt;/b&gt;\nBağlantıyı başka bir hesapla aç. Katılma isteği istiyorsa çalışıyor. Doğrudan katılabiliyorsan o bağlantı captcha'yı atlıyor.</value>
+  </string>
 </strings>

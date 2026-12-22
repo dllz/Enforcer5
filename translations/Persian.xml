@@ -2894,4 +2894,64 @@ exaple: /{0}
   <string key="captchaQuizWords">
     <value>افرا, رودخانه, شمع, پنجره, نقره, باغ, فلفل, پل, ویولن, مرمر, لیمو, موشک, قلعه, دکمه, زمستان, مس, جزیره, فرش, آینه, ببر, سیب, موز, گیلاس, پرتقال, گوجه, سیب‌زمینی, هویج, پیاز, کره, پنیر, عسل, شکر, قهوه, بطری, سبد, پتو, بالش, میز, صندلی, نردبان, چکش, مداد, کاغذ, نامه, کتابخانه, موزه, ایستگاه, فرودگاه, بندر, بازار, آشپزخانه, بالکن, دودکش, جنگل, چمنزار, کوه, دره, بیابان, اقیانوس, ساحل, رعد, رنگین‌کمان, برف, طلوع, سیاره, ستاره, شاهین, طوطی, پنگوئن, دلفین, لاک‌پشت, خرگوش, سنجاب, جوجه‌تیغی, فیل, زرافه, شتر, گورخر, میمون, عنکبوت, پروانه, پیانو, گیتار, شیپور, طبل, لنگر, قطب‌نما, فانوس, چتر, کیف, ژاکت, دستکش, شال, کلاه, دوچرخه, تراکتور, بادکنک, ساعت, سوزن, پر</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>راهنمای تنظیم</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>بررسی یک لینک</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>ساخت لینک با درخواست</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer می‌تواند کاربران را دعوت کند.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer نمی‌تواند کاربران را دعوت کند، پس درخواست‌ها را نمی‌بیند. این دسترسی مدیر را به او بدهید.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ گروه عمومی است و اعضای جدید باید تأیید شوند.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ گروه عمومی است ولی تأیید اعضای جدید خاموش است: هر کسی بدون درخواست وارد می‌شود.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ گروه خصوصی: فقط لینک‌هایی که تأیید مدیر می‌خواهند درخواست می‌فرستند.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>لینک ذخیره‌شده (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ لینک‌هایی که بدون درخواست راه می‌دهند، ۳۰ روز گذشته:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ درخواست می‌خواهد: کسانی که با آن می‌آیند باید تأیید شوند.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ افراد را بدون درخواست راه می‌دهد.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ دیگر کار نمی‌کند.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ هنوز معلوم نیست: ندیده‌ام کسی با آن وارد شود.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>لینک دعوتی را که می‌خواهید بررسی شود بفرستید. شبیه این است: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 هر کس این لینک را باز کند اول باید درخواست عضویت بدهد:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;تنظیم کپچای ورود&lt;/b&gt;\n\n&lt;b&gt;۱. دسترسی‌های Enforcer&lt;/b&gt;\nدر فهرست مدیران گروه روی Enforcer بزنید و دسترسی دعوت کاربران را روشن کنید.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;۲. گروه عمومی&lt;/b&gt;\nگروه را ویرایش کنید، نوع گروه را باز کنید و تأیید اعضای جدید را روشن کنید. لینک‌های دعوت دیگر هم باید تأیید مدیر بخواهند.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;۲. گروه خصوصی&lt;/b&gt;\nدر این منو روی «ساخت لینک با درخواست» بزنید، یا در لینک‌های دعوت یکی با تأیید مدیر بسازید. فقط همان را به اشتراک بگذارید و بقیه را باطل کنید: کسانی که از آن‌ها استفاده کنند کپچا را رد می‌کنند. تلگرام به‌جای لینک اصلی یکی جدید می‌گذارد، آن را هم به اشتراک نگذارید.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;۳. کسانی که اعضا اضافه می‌کنند&lt;/b&gt;\nآن‌ها هم کپچا را رد می‌کنند. برای جلوگیری، افزودن اعضا را در مجوزهای گروه خاموش کنید.\n\n&lt;b&gt;۴. آزمایش&lt;/b&gt;\nلینک را با حساب دیگری باز کنید. اگر درخواست عضویت می‌خواهد، درست کار می‌کند. اگر مستقیم وارد می‌شوید، آن لینک کپچا را رد می‌کند.</value>
+  </string>
 </strings>

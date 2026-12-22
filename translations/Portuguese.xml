@@ -2886,4 +2886,64 @@
   <string key="captchaQuizWords">
     <value>bordo, rio, vela, janela, prata, jardim, pimenta, ponte, violino, mármore, limão, foguete, castelo, botão, inverno, cobre, ilha, tapete, espelho, tigre, maçã, banana, cereja, laranja, tomate, batata, cenoura, cebola, manteiga, queijo, mel, açúcar, café, garrafa, cesta, cobertor, travesseiro, mesa, cadeira, escada, martelo, lápis, papel, carta, biblioteca, museu, estação, aeroporto, porto, mercado, cozinha, varanda, chaminé, floresta, prado, montanha, vale, deserto, oceano, praia, trovão, arco-íris, neve, amanhecer, planeta, cometa, falcão, papagaio, pinguim, golfinho, tartaruga, coelho, esquilo, ouriço, elefante, girafa, camelo, zebra, macaco, aranha, borboleta, piano, guitarra, trompete, tambor, âncora, bússola, lanterna, guarda-chuva, carteira, jaqueta, luva, cachecol, capacete, bicicleta, trator, balão, relógio, agulha, pena</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>Como configurar</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Verificar um link</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>Criar um link com pedido</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ O Enforcer pode convidar usuários.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ O Enforcer não pode convidar usuários, então não vê os pedidos. Dê a ele essa permissão de admin.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Grupo público, e os novos membros precisam de aprovação.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Grupo público, mas os novos membros não precisam de aprovação: qualquer um pode entrar sem pedir.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Grupo privado: só os links com aprovação dos admins pedem.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Link salvo (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ Links que deixam entrar sem pedir, últimos 30 dias:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ Ele pede: quem entra com ele precisa ser aprovado.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ Ele deixa as pessoas entrarem sem pedir.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ Não funciona mais.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Ainda não dá para saber: não vi ninguém entrar com ele.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Envie o link de convite para verificar. Ele é assim: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Quem abrir este link precisa pedir para entrar primeiro:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Configurar o captcha de entrada&lt;/b&gt;\n\n&lt;b&gt;1. Permissões do Enforcer&lt;/b&gt;\nNos administradores do grupo, toque no Enforcer e ative a permissão de convidar usuários.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Grupo público&lt;/b&gt;\nEdite o grupo, abra o tipo de grupo e ative a aprovação de novos membros. Os outros links de convite também precisam da aprovação dos admins.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Grupo privado&lt;/b&gt;\nToque em “Criar um link com pedido” neste menu, ou crie um nos links de convite com a aprovação dos admins ativada. Compartilhe só esse e revogue os outros: quem os usa pula o captcha. O Telegram troca o link principal por um novo, então não compartilhe esse também.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. Pessoas adicionadas por membros&lt;/b&gt;\nElas também pulam o captcha. Para evitar isso, desative a adição de membros nas permissões do grupo.\n\n&lt;b&gt;4. Teste&lt;/b&gt;\nAbra o link com outra conta. Se for preciso pedir para entrar, funciona. Se der para entrar direto, esse link pula o captcha.</value>
+  </string>
 </strings>

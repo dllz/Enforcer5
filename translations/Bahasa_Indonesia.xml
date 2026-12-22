@@ -3127,4 +3127,64 @@
   <string key="captchaQuizWords">
     <value>cemara, sungai, lilin, jendela, perak, kebun, lada, jembatan, biola, kelereng, lemon, roket, kastel, kancing, hujan, tembaga, pulau, karpet, cermin, harimau, apel, pisang, ceri, jeruk, tomat, kentang, wortel, bawang, mentega, keju, madu, gula, kopi, botol, keranjang, selimut, bantal, meja, kursi, tangga, palu, pensil, kertas, surat, perpustakaan, museum, stasiun, bandara, pelabuhan, pasar, dapur, balkon, cerobong, hutan, padang, gunung, lembah, gurun, samudra, pantai, guntur, pelangi, salju, fajar, planet, komet, elang, nuri, penguin, lumba-lumba, kura-kura, kelinci, tupai, landak, gajah, jerapah, unta, zebra, monyet, laba-laba, kupu-kupu, piano, gitar, terompet, gendang, jangkar, kompas, lentera, payung, dompet, jaket, sarung, syal, helm, sepeda, traktor, balon, teka-teki, jarum, bulu</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>Cara mengaturnya</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Periksa tautan</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>Buat tautan dengan permintaan</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer bisa mengundang pengguna.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer tidak bisa mengundang pengguna, jadi tidak melihat permintaan. Beri izin admin itu.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Grup publik, dan anggota baru harus disetujui.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Grup publik, tetapi persetujuan anggota baru mati: siapa pun bisa masuk tanpa meminta.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Grup privat: hanya tautan dengan persetujuan admin yang meminta.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Tautan tersimpan (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ Tautan yang memasukkan orang tanpa meminta, 30 hari terakhir:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ Tautan ini meminta: orang yang memakainya harus disetujui.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ Tautan ini memasukkan orang tanpa meminta.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ Sudah tidak berfungsi.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Belum diketahui: aku belum melihat siapa pun bergabung dengannya.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Kirim tautan undangan yang mau diperiksa. Bentuknya seperti ini: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Semua yang membuka tautan ini harus minta bergabung dulu:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Mengatur captcha masuk&lt;/b&gt;\n\n&lt;b&gt;1. Izin Enforcer&lt;/b&gt;\nDi daftar admin grup, ketuk Enforcer dan nyalakan izin mengundang pengguna.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Grup publik&lt;/b&gt;\nEdit grup, buka jenis grup, dan nyalakan persetujuan anggota baru. Tautan undangan lain juga harus memakai persetujuan admin.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Grup privat&lt;/b&gt;\nKetuk “Buat tautan dengan permintaan” di menu ini, atau buat satu di tautan undangan dengan persetujuan admin. Bagikan hanya tautan itu dan cabut yang lain: orang yang memakainya melewati captcha. Telegram mengganti tautan utama dengan yang baru, jadi jangan bagikan itu juga.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. Orang yang ditambahkan anggota&lt;/b&gt;\nMereka juga melewati captcha. Untuk mencegahnya, matikan tambah anggota di izin grup.\n\n&lt;b&gt;4. Uji&lt;/b&gt;\nBuka tautannya dengan akun lain. Jika harus minta bergabung, berarti berhasil. Jika bisa langsung bergabung, tautan itu melewati captcha.</value>
+  </string>
 </strings>

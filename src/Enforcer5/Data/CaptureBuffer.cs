@@ -17,6 +17,12 @@ namespace Enforcer5.Data
         internal bool ApprovedByBot { get; init; }
     }
 
+    /// <summary>
+    /// An invite link people joined with. Telegram cuts another admin's link short (<c>https://t.me/+AbCdEfGh...</c>).
+    /// <see cref="Asks"/>: they had to be approved.
+    /// </summary>
+    internal sealed record UsedLink(string Link, string Name, bool Asks, DateTime LastAtUtc);
+
     internal sealed record LeaveEvent(long ChatId, long UserId, DateTimeOffset At);
 
     internal sealed record FingerprintEvent(long ChatId, long UserId, long MessageId, DateTimeOffset At,

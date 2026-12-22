@@ -446,7 +446,9 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
         }
 
         [TestMethod]
-        public async Task ApprovedByTheBot_IsNotVettedForRaids_ApprovedByAnAdminIs()
+        [DataRow(null)]
+        [DataRow("https://t.me/+AbCdEfGh...")]
+        public async Task ApprovedByTheBot_IsNotVettedForRaids_ApprovedByAnAdminIs(string link)
         {
             await using var chat = await StartAsync();
             var admin = chat.Add("Admin", MemberState.Administrator);
@@ -454,9 +456,9 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             RaidGuard.Activate(chat.ChatId, RaidActions.Quarantine, "test", null);
             await chat.CompleteAsync();
             var solver = Stranger(chat);
-            chat.Deliver(chat.MemberJoined(solver, addedBy: bot, viaRequest: true));
+            chat.Deliver(chat.MemberJoined(solver, link, addedBy: bot, viaRequest: true));
             var vetted = Stranger(chat);
-            chat.Deliver(chat.MemberJoined(vetted, addedBy: admin, viaRequest: true));
+            chat.Deliver(chat.MemberJoined(vetted, link, addedBy: admin, viaRequest: true));
             await chat.CompleteAsync();
             Assert.AreEqual(MemberState.Restricted, chat.Telegram.GetMember(chat.ChatId, solver.Id));
             Assert.AreEqual(MemberState.Member, chat.Telegram.GetMember(chat.ChatId, vetted.Id));
@@ -537,6 +539,90 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             var member = chat.Add("Member");
             await chat.PressAsync(member, menu, $"captchaset:{chat.ChatId}:on");
             Assert.IsTrue(GroupConfigs.For(chat.ChatId).Captcha.Enabled, "admins only");
+            AssertNoErrors(chat);
+        }
+
+        private static async Task<(HarnessUser Admin, Message Menu)> OpenMenuAsync(HarnessChat chat)
+        {
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(61)); // the admin list is asked for again
+            await chat.SendAsync(admin, "/menu");
+            var menu = chat.Telegram.LastMessageTo(admin.Id);
+            await chat.PressAsync(admin, menu, $"captchamenu:{chat.ChatId}");
+            return (admin, menu);
+        }
+
+        [TestMethod]
+        public async Task TheMenu_SaysHowTheGroupIsSetUp_AsItIsNow()
+        {
+            await using var chat = await StartAsync();
+            chat.Telegram.ParsesHtml = true;
+            chat.Telegram.BotCanInvite = false;
+            chat.Telegram.SetPublic(chat.ChatId, "harness", joinByRequest: false);
+            var (admin, menu) = await OpenMenuAsync(chat);
+            StringAssert.Contains(menu.Text, "can't invite users");
+            StringAssert.Contains(menu.Text, "Approve New Members is off");
+            await chat.PressAsync(admin, menu, $"captchaguide:{chat.ChatId}");
+            StringAssert.Contains(menu.Text, "Public group");
+            Assert.IsFalse(menu.Text.Contains("Private group"));
+
+            chat.Telegram.BotCanInvite = true;
+            chat.Telegram.SetPublic(chat.ChatId, "harness", joinByRequest: true);
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(61));
+            await chat.PressAsync(admin, menu, $"captchamenu:{chat.ChatId}");
+            StringAssert.Contains(menu.Text, "✅ Enforcer can invite users");
+            StringAssert.Contains(menu.Text, "Approve New Members is on");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task Links_AreKnownByTheJoinsThroughThem_AndCheckedWhenSent()
+        {
+            await using var chat = await StartAsync();
+            chat.Telegram.ParsesHtml = true;
+            var approver = chat.Add("Approver", MemberState.Administrator);
+            chat.Deliver(chat.MemberJoined(chat.Add("A", MemberState.Left), "https://t.me/+AskingLi...", "Asking", approver, viaRequest: true));
+            chat.Deliver(chat.MemberJoined(chat.Add("B", MemberState.Left), "https://t.me/+DirectLi...", "Old <link>"));
+            await chat.CompleteAsync();
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(2)); // the capture is written once a minute
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetContent(ContentKind.Link, "https://t.me/+DirectLinkOfThisGroup"));
+            JoinSetup.Page = code => Task.FromResult(code.StartsWith("Dead") ? "<div class=\"tgme_page\"></div>" : "<div class=\"tgme_page_title\">x</div>");
+
+            var (admin, menu) = await OpenMenuAsync(chat);
+            StringAssert.Contains(menu.Text, "Private group");
+            StringAssert.Contains(menu.Text, "Saved link (/setlink): ⚠️ It lets people in");
+            StringAssert.Contains(menu.Text, "• Old &lt;link&gt; t.me/+DirectLi...");
+            Assert.IsFalse(menu.Text.Contains("AskingLi"));
+
+            foreach (var (link, says) in new[]
+                     {
+                         ("https://t.me/+AskingLinkOfThisGroup", "It asks"), ("t.me/joinchat/DirectLinkOfThisGroup", "without asking"),
+                         ("https://t.me/+DeadLinkOfThisGroup", "no longer works"), ("https://t.me/+NobodyUsedThisOne", "Can't tell")
+                     })
+            {
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(10));
+                await chat.PressAsync(admin, menu, $"captchalink:{chat.ChatId}:check");
+                await chat.PostAsync(Typed(admin, chat, link));
+                StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, says);
+            }
+            var sent = chat.Telegram.SentMessages.Count;
+            await chat.PostAsync(Typed(admin, chat, "https://t.me/+AskingLinkOfThisGroup"));
+            Assert.AreEqual(sent, chat.Telegram.SentMessages.Count, "only when asked for");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ALinkThatAsks_IsMade_UnlessTheBotMayNot()
+        {
+            await using var chat = await StartAsync();
+            var (admin, menu) = await OpenMenuAsync(chat);
+            await chat.PressAsync(admin, menu, $"captchalink:{chat.ChatId}:make");
+            StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, "https://t.me/+MadeByTheBot1234");
+            var made = (Telegram.Bot.Requests.CreateChatInviteLinkRequest)chat.Telegram.Accepted.Single(c => c.Method == "createChatInviteLink").Request;
+            Assert.IsTrue(made.CreatesJoinRequest);
+            chat.Telegram.BotCanInvite = false;
+            await chat.PressAsync(admin, menu, $"captchalink:{chat.ChatId}:make");
+            StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, "can't invite users");
             AssertNoErrors(chat);
         }
 

@@ -330,6 +330,7 @@ namespace Enforcer5.Tests.Harness
                 case UnbanChatSenderChatRequest r: return Limited("unbanChatSenderChat", r.ChatId, r.SenderChatId, null, r, () => BanSenderChat(Id(r.ChatId), r.SenderChatId, false));
                 case ApproveChatJoinRequestRequest r: return Limited("approveChatJoinRequest", r.ChatId, r.UserId, null, r, () => AnswerJoin(Id(r.ChatId), r.UserId, true));
                 case DeclineChatJoinRequestRequest r: return Limited("declineChatJoinRequest", r.ChatId, r.UserId, null, r, () => AnswerJoin(Id(r.ChatId), r.UserId, false));
+                case CreateChatInviteLinkRequest r: return Limited("createChatInviteLink", r.ChatId, null, r.Name, r, () => MakeLink(r));
                 case LeaveChatRequest r: return Limited("leaveChat", r.ChatId, null, null, r, () => true);
                 case GetMyCommandsRequest r: return Limited("getMyCommands", null, null, null, r, () => GetCommands(r.Scope, r.LanguageCode));
                 case SetMyCommandsRequest r: return Limited("setMyCommands", null, null, null, r, () => SetCommands(r.Scope, r.LanguageCode, r.Commands.ToArray()));
@@ -346,6 +347,20 @@ namespace Enforcer5.Tests.Harness
 
         /// <summary>Whether their request still waits for an answer.</summary>
         internal bool WaitsToJoin(long chatId, long userId) => _joinRequests.ContainsKey((chatId, userId));
+
+        /// <summary>Whether the bot has the right to invite users (it has by default).</summary>
+        internal bool BotCanInvite { get; set; } = true;
+
+        /// <summary>A group's username and whether joining it needs approval, as getChat says.</summary>
+        internal void SetPublic(long chatId, string username, bool joinByRequest) => _public[chatId] = (username, joinByRequest);
+
+        private readonly ConcurrentDictionary<long, (string Username, bool JoinByRequest)> _public = new();
+
+        private ChatInviteLink MakeLink(CreateChatInviteLinkRequest r)
+        {
+            if (!BotCanInvite) throw new ApiRequestException("Bad Request: not enough rights to manage chat invite link", 400);
+            return new ChatInviteLink { InviteLink = "https://t.me/+MadeByTheBot1234", Name = r.Name, Creator = Me, CreatesJoinRequest = r.CreatesJoinRequest };
+        }
 
         private bool AnswerJoin(long chatId, long userId, bool approve)
         {
@@ -621,7 +636,7 @@ namespace Enforcer5.Tests.Harness
 
         private ChatMember[] Administrators(long chatId) =>
             (_botMuted.ContainsKey(chatId) || _botMember.ContainsKey(chatId) ? Array.Empty<ChatMember>()
-                : new ChatMember[] { new ChatMemberAdministrator { User = Me, CanRestrictMembers = BotCanRestrict(chatId), CanDeleteMessages = BotCanRestrict(chatId) } })
+                : new ChatMember[] { new ChatMemberAdministrator { User = Me, CanRestrictMembers = BotCanRestrict(chatId), CanDeleteMessages = BotCanRestrict(chatId), CanInviteUsers = BotCanInvite } })
                 .Concat(_members.Where(m => m.Key.Chat == chatId && m.Key.User != Me.Id
                         && m.Value is MemberState.Creator or MemberState.Administrator)
                     .Select(m => ChatMember(chatId, m.Key.User)))
@@ -732,6 +747,8 @@ namespace Enforcer5.Tests.Harness
         {
             Id = chatId,
             Title = _titles.TryGetValue(chatId, out var title) ? title : null,
+            Username = _public.TryGetValue(chatId, out var shown) ? shown.Username : null,
+            JoinByRequest = shown.JoinByRequest,
             LinkedChatId = _linkedChannels.TryGetValue(chatId, out var linked) ? linked : null,
             Type = chatId < 0 ? ChatType.Supergroup : ChatType.Private,
             Permissions = ChatPermissions(chatId) ?? new ChatPermissions

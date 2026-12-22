@@ -2947,4 +2947,64 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="captchaQuizWords">
     <value>Ahorn, Fluss, Kerze, Fenster, Silber, Garten, Pfeffer, Brücke, Geige, Murmel, Zitrone, Rakete, Schloss, Knopf, Winter, Kupfer, Insel, Teppich, Spiegel, Tiger, Apfel, Banane, Kirsche, Orange, Tomate, Kartoffel, Karotte, Zwiebel, Butter, Käse, Honig, Zucker, Kaffee, Flasche, Korb, Decke, Kissen, Tisch, Stuhl, Leiter, Hammer, Bleistift, Papier, Brief, Bücherei, Museum, Bahnhof, Flughafen, Hafen, Markt, Küche, Balkon, Schornstein, Wald, Wiese, Berg, Tal, Wüste, Ozean, Strand, Donner, Regenbogen, Schneeflocke, Sonnenaufgang, Planet, Komet, Falke, Papagei, Pinguin, Delfin, Schildkröte, Kaninchen, Eichhörnchen, Igel, Elefant, Giraffe, Kamel, Zebra, Affe, Spinne, Schmetterling, Klavier, Gitarre, Trompete, Trommel, Anker, Kompass, Laterne, Regenschirm, Geldbörse, Jacke, Handschuh, Schal, Helm, Fahrrad, Traktor, Ballon, Puzzle, Nadel, Feder</value>
   </string>
+  <string key="captchaGuideButton">
+    <value>So richtest du es ein</value>
+  </string>
+  <string key="captchaCheckButton">
+    <value>Link prüfen</value>
+  </string>
+  <string key="captchaMakeButton">
+    <value>Link mit Anfrage erstellen</value>
+  </string>
+  <string key="captchaSetupInvite">
+    <value>✅ Enforcer darf Nutzer einladen.</value>
+  </string>
+  <string key="captchaSetupNoInvite">
+    <value>⚠️ Enforcer darf keine Nutzer einladen und sieht daher keine Anfragen. Gib ihm dieses Adminrecht.</value>
+  </string>
+  <string key="captchaSetupApproves">
+    <value>✅ Öffentliche Gruppe, und neue Mitglieder müssen bestätigt werden.</value>
+  </string>
+  <string key="captchaSetupOpen">
+    <value>⚠️ Öffentliche Gruppe, aber neue Mitglieder müssen nicht bestätigt werden: Jeder kann ohne Anfrage beitreten.</value>
+  </string>
+  <string key="captchaSetupPrivate">
+    <value>ℹ️ Private Gruppe: Nur Links mit Bestätigung durch Admins fragen an.</value>
+  </string>
+  <string key="captchaSetupSaved">
+    <value>Gespeicherter Link (/setlink):</value>
+  </string>
+  <string key="captchaSetupDirect">
+    <value>⚠️ Links, die ohne Anfrage reinlassen, letzte 30 Tage:</value>
+  </string>
+  <string key="captchaLink_asks">
+    <value>✅ Er fragt an: Wer damit beitritt, muss bestätigt werden.</value>
+  </string>
+  <string key="captchaLink_direct">
+    <value>⚠️ Er lässt Leute ohne Anfrage rein.</value>
+  </string>
+  <string key="captchaLink_dead">
+    <value>⚠️ Er funktioniert nicht mehr.</value>
+  </string>
+  <string key="captchaLink_unknown">
+    <value>❔ Noch unklar: Ich habe noch niemanden damit beitreten sehen.</value>
+  </string>
+  <string key="captchaLinkAsk">
+    <value>Schick mir den Einladungslink zum Prüfen. Er sieht so aus: https://t.me/+AbCdEf...</value>
+  </string>
+  <string key="captchaLinkMade">
+    <value>🔗 Wer diesen Link öffnet, muss den Beitritt erst anfragen:</value>
+  </string>
+  <string key="captchaGuide">
+    <value>&lt;b&gt;Beitritts-Captcha einrichten&lt;/b&gt;\n\n&lt;b&gt;1. Rechte von Enforcer&lt;/b&gt;\nTippe in der Adminliste der Gruppe auf Enforcer und schalte das Einladen von Nutzern ein.</value>
+  </string>
+  <string key="captchaGuidePublic">
+    <value>&lt;b&gt;2. Öffentliche Gruppe&lt;/b&gt;\nBearbeite die Gruppe, öffne den Gruppentyp und schalte das Bestätigen neuer Mitglieder ein. Auch zusätzliche Einladungslinks brauchen die Bestätigung durch Admins.</value>
+  </string>
+  <string key="captchaGuidePrivate">
+    <value>&lt;b&gt;2. Private Gruppe&lt;/b&gt;\nTippe in diesem Menü auf „Link mit Anfrage erstellen“, oder erstelle unter Einladungslinks einen mit Bestätigung durch Admins. Teile nur diesen Link und widerrufe die anderen: Wer die benutzt, umgeht das Captcha. Telegram ersetzt den Hauptlink durch einen neuen, teile also auch den nicht.</value>
+  </string>
+  <string key="captchaGuideTest">
+    <value>&lt;b&gt;3. Von Mitgliedern hinzugefügte Leute&lt;/b&gt;\nAuch sie umgehen das Captcha. Schalte in den Berechtigungen der Gruppe das Hinzufügen von Mitgliedern aus, um das zu verhindern.\n\n&lt;b&gt;4. Testen&lt;/b&gt;\nÖffne den Link mit einem anderen Konto. Fragt er den Beitritt an, klappt es. Kannst du direkt beitreten, umgeht dieser Link das Captcha.</value>
+  </string>
 </strings>

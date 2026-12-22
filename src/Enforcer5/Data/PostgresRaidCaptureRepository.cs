@@ -37,6 +37,9 @@ namespace Enforcer5.Data
         /// </summary>
         Task<bool> EstablishedElsewhereAsync(long telegramChatId, long telegramUserId);
 
+        /// <summary>The invite links people joined with since <paramref name="since"/>, each as its latest join was, newest first.</summary>
+        Task<IReadOnlyList<UsedLink>> UsedLinksAsync(long telegramChatId, DateTimeOffset since);
+
         /// <summary>
         /// Members of <paramref name="telegramChatId"/> active or joined since <paramref name="since"/>
         /// that resemble <paramref name="seedTelegramUserIds"/>, most alike first: same invite link or
@@ -57,6 +60,21 @@ namespace Enforcer5.Data
         }
 
         private PostgresDatabase Database => _database() ?? throw new InvalidOperationException("PostgreSQL is not ready.");
+
+        public async Task<IReadOnlyList<UsedLink>> UsedLinksAsync(long telegramChatId, DateTimeOffset since)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            // Someone who had to ask has an approver: source request, or before 2026-12-22 a link join with added_by.
+            var rows = await connection.QueryAsync<(string Link, string Name, bool Asks, DateTime LastAt)>(@"
+SELECT invite_link, invite_link_name, asks, joined_at FROM (
+    SELECT DISTINCT ON (j.invite_link) j.invite_link, j.invite_link_name,
+           (j.source = 'request' OR j.added_by_account_id IS NOT NULL) AS asks, j.joined_at
+    FROM group_joins j JOIN groups g ON g.group_id = j.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
+    WHERE c.telegram_chat_id = @ChatId AND j.joined_at >= @Since AND j.invite_link IS NOT NULL
+    ORDER BY j.invite_link, j.joined_at DESC) latest
+ORDER BY joined_at DESC", new { ChatId = telegramChatId, Since = since.UtcDateTime });
+            return rows.Select(r => new UsedLink(r.Link, r.Name, r.Asks, DateTime.SpecifyKind(r.LastAt, DateTimeKind.Utc))).ToList();
+        }
 
         public async Task<bool> EstablishedElsewhereAsync(long telegramChatId, long telegramUserId)
         {
