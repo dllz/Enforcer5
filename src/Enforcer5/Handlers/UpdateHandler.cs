@@ -814,6 +814,18 @@ namespace Enforcer5.Handlers
             }
             return input.Contains(" ") ? new[] { input.Substring(0, input.IndexOf(" ")).Trim(), input.Substring(input.IndexOf(" ") + 1) } : new[] { input, null };
         }
+        /// <summary>The group a button's data names (<c>trigger:chatId:…</c>), or null.</summary>
+        internal static long? CallbackChat(string[] args) =>
+            args.Length >= 2 && long.TryParse(args[1], out var chatId) && chatId != 0 ? chatId : null;
+
+        /// <summary>
+        /// The group a button acts on when it belongs to the message it is under, or null when its data names
+        /// another one: the admin check was on the group in the data, so an admin of one group could otherwise
+        /// act on the group they press in. Handlers of such buttons must use this, never the message's chat.
+        /// </summary>
+        internal static long? OwnCallbackChat(CallbackQuery call, string[] args) =>
+            CallbackChat(args) is { } chatId && call.Message?.Chat.Id == chatId ? chatId : null;
+
         private static string[] GetCallbackParameters(string input)
         {
             return input.Split(':');
@@ -945,19 +957,16 @@ namespace Enforcer5.Handlers
                             return;
                         }
                         long? logGroup = null;
-                        if (args.Length >= 2)
+                        if (callbacks.GroupAdminOnly)
                         {
-                            if (!string.IsNullOrEmpty(args[1]))
+                            // Anyone can send any data for a button: without a group to be admin of, nobody
+                            // gets through (an empty id used to skip this check).
+                            if (CallbackChat(args) is not { } adminOf ||
+                                !Methods.IsGroupAdmin(update.From.Id, adminOf))
                             {
-                                // &&: the second part is only for buttons whose data starts with a chat id.
-                                if (callbacks.GroupAdminOnly &&
-                                    !Methods.IsGroupAdmin(update.From.Id, long.Parse(args[1])))
-                                {
-                                    
-                                    return;
-                                }
-                                if (callbacks.GroupAdminOnly) logGroup = long.Parse(args[1]);
+                                return;
                             }
+                            logGroup = adminOf;
                         }
                         if (callbacks.InGroupOnly & update.Message.Chat.Type == ChatType.Private)
                         {

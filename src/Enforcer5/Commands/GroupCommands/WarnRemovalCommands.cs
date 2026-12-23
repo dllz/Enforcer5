@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using Enforcer5.Actions;
 using Enforcer5.Attributes;
 using Enforcer5.Data;
+using Enforcer5.Handlers;
 using Enforcer5.Helpers;
 using Enforcer5.Models;
 using Telegram.Bot;
@@ -36,8 +37,9 @@ namespace Enforcer5
         internal static void FromButton(CallbackQuery call, string[] args, WarnKind kind, bool reset, bool alsoMediaWarns = false)
         {
             if (args.Length < 3 || !long.TryParse(args[2], out var targetId)) return;
+            if (UpdateHandler.OwnCallbackChat(call, args) is not { } chatId) return;
             var change = new WarnChange(kind, reset, targetId, alsoMediaWarns);
-            Request(call.Message.Chat.Id, change, call.From.Id, call.From.FirstName, null,
+            Request(chatId, change, call.From.Id, call.From.FirstName, null,
                 call.Message.MessageId, sourceIsBotMessage: true, callbackId: call.Id);
         }
 
@@ -75,7 +77,7 @@ namespace Enforcer5
         /// <summary>A reason button under a question, or its Cancel button.</summary>
         internal static void AnswerFromButton(CallbackQuery call, string[] args)
         {
-            var chatId = call.Message.Chat.Id;
+            if (UpdateHandler.OwnCallbackChat(call, args) is not { } chatId) return;
             var promptId = call.Message.MessageId;
             var lang = Methods.GetGroupLanguage(chatId).Doc;
             var repository = Repositories.WarnReasons;

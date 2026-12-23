@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Enforcer5.Actions;
 using Enforcer5.Attributes;
 using Enforcer5.Data;
+using Enforcer5.Handlers;
 using Enforcer5.Helpers;
 using Enforcer5.Models;
 using Enforcer5.Storage;
@@ -940,21 +941,22 @@ namespace Enforcer5
         [Callback(Trigger = "userbuttonbanuser", GroupAdminOnly = true)]
         public static void UserButtonsBanUser(CallbackQuery call, string[] args)
         {
+            if (args.Length < 3 || !long.TryParse(args[2], out var userId)) return;
+            if (UpdateHandler.OwnCallbackChat(call, args) is not { } chatId) return;
             var lang = Methods.GetGroupLanguage(call.Message,true).Doc;
-            var userId = args[2];
-            var isChatMember = Bot.Api.GetChatMember(call.Message.Chat.Id,long.Parse(userId)).Result;
+            var isChatMember = Bot.Api.GetChatMember(chatId, userId).Result;
             // The ban also ends any tempban they had (ActionEffects): this button used to leave it, so they
             // were unbanned when it ran out (issue #24).
-            var res = Methods.BanUser(call.Message.Chat.Id, long.Parse(userId), lang, null, call.From.Id,
+            var res = Methods.BanUser(chatId, userId, lang, null, call.From.Id,
                 stat: isChatMember.Status == ChatMemberStatus.Member ? "ban" : null);
             if (res)
             {
-                if (long.Parse(userId) == 321720895 | long.Parse(userId) == 9375804)
+                if (userId == 321720895 | userId == 9375804)
                 {
                     Redis.db.SetAdd("bot:lookaround",
-                        $"{long.Parse(userId)}:\n{call.Message.Chat.Id} {call.Message.Chat.Title} {call.Message.From.Id} {call.Message.From.FirstName}");
+                        $"{userId}:\n{chatId} {call.Message.Chat.Title} {call.Message.From.Id} {call.Message.From.FirstName}");
                 }
-                Bot.Api.EditMessageText(call.Message.Chat.Id, call.Message.MessageId,
+                Bot.Api.EditMessageText(chatId, call.Message.MessageId,
                     Methods.GetLocaleString(lang, "userBanned")).Forget();
             }
              
