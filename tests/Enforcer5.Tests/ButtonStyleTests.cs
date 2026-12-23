@@ -8,7 +8,7 @@ using Telegram.Bot.Types.ReplyMarkups;
 
 namespace Enforcer5.Tests
 {
-    /// <summary>The button colours (Daniel, 2026-12-21): green on or positive, blue forward, red removes people.</summary>
+    /// <summary>The button colours (Daniel, 2026-12-21 and 2026-12-23): green main switch or positive, blue forward, red removes people, the rest plain.</summary>
     [TestClass]
     public class ButtonStyleTests
     {
@@ -20,12 +20,12 @@ namespace Enforcer5.Tests
         }
 
         [TestMethod]
-        public void Actions_ThatRemovePeople_AreRed_OthersGreen_OffPlain()
+        public void Actions_ThatRemovePeople_AreRed_OthersPlain()
         {
             foreach (var removes in new[] { "kick", "ban", "tempban" })
                 Assert.AreEqual(KeyboardButtonStyle.Danger, ButtonStyles.Action(removes), removes);
             foreach (var other in new[] { "warn", "mute", "report", "delete" })
-                Assert.AreEqual(KeyboardButtonStyle.Success, ButtonStyles.Action(other), other);
+                Assert.IsNull(ButtonStyles.Action(other), other);
             Assert.IsNull(ButtonStyles.Action(null));
             Assert.IsNull(ButtonStyles.Action("off"));
         }

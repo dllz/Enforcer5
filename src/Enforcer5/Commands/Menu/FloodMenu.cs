@@ -49,7 +49,7 @@ namespace Enforcer5
             {
                 exeMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, $"{type}Button"), chatId, "floodType", type));
                 var counted = !(flood.IsExempt(type) || type == "text" && !flood.Counted.ContainsKey(type));
-                exeMenu.Buttons.Add(new InlineButton(counted ? "✅" : "❌", $"flood{type}:{chatId}") { Style = ButtonStyles.On(counted) });
+                exeMenu.Buttons.Add(new InlineButton(counted ? "✅" : "❌", $"flood{type}:{chatId}"));
             }
             var close = new Menu(1);
             close.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"back:{chatId}"));

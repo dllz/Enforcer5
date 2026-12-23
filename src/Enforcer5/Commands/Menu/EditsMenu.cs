@@ -23,17 +23,18 @@ namespace Enforcer5
             var engine = DetectionSettings.For(chatId).Engine;
             var late = engine.For(SignCatalog.EditLate.Name);
             var menu = new Menu(2);
-            void Toggle(string label, bool on, string what)
+            void Toggle(string label, bool on, string what, bool main = false)
             {
                 menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, label), chatId, label.Replace("Button", "")));
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, on ? "on" : "off"), $"editstoggle:{chatId}:{what}")
-                    { Style = ButtonStyles.On(on) });
+                    { Style = ButtonStyles.On(main && on) });
             }
             // Daniel, 2026-11-30: what happens after an edit (EditWatch), and swaps in older posts (EditCheck.Decide).
             Toggle("editsReportedButton", engine.For(SignCatalog.EditReported.Name).Delete, "reported");
             Toggle("editsUnseenButton", engine.For(SignCatalog.EditUnseen.Name).Enabled, "unseen");
             Toggle("editsDeleteBuriedButton", engine.For(SignCatalog.EditSwap.Name).Delete, "buriedswap");
-            Toggle("editsLateButton", late.Enabled, "late");
+            // The one that stands out: it opens the choices below it (Daniel, 2026-12-23).
+            Toggle("editsLateButton", late.Enabled, "late", main: true);
             if (late.Enabled)
             {
                 Toggle("editsDeleteNewButton", late.DeleteNewcomers, "deletenew");

@@ -29,12 +29,13 @@ namespace Enforcer5
             mainMenu.Columns = 2;
             mainMenu.Buttons = new List<InlineButton>();
             // Flood and Mute On Join are in the detection settings (PostgreSQL) since Detection step 2.
-            void OnOff(string name, bool on)
+            void OnOff(string name, bool on, bool main = false)
             {
                 mainMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, $"{name}Button"), chatId, name));
-                mainMenu.Buttons.Add(new InlineButton(on ? "✅" : "🚫", $"menu{name}:{chatId}") { Style = ButtonStyles.On(on) });
+                mainMenu.Buttons.Add(new InlineButton(on ? "✅" : "🚫", $"menu{name}:{chatId}") { Style = ButtonStyles.On(main && on) });
             }
-            OnOff("Flood", policy.Flood.Enabled);
+            // The one that stands out here (Daniel, 2026-12-23).
+            OnOff("Flood", policy.Flood.Enabled, main: true);
             // The group's config (rollout step 15): every setting, always; the old hash showed only the fields it had.
             var config = GroupConfigs.For(chatId);
             OnOff("Report", config.Flag(ConfigFlag.Reports));
@@ -50,7 +51,7 @@ namespace Enforcer5
             var channelPostsBlocked = policy.ChannelPosts.Enabled;
             mainMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "ChannelPostsButton"), chatId, "ChannelPosts"));
             mainMenu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, channelPostsBlocked ? "on" : "off"),
-                $"menuChannelPosts:{chatId}") { Style = ButtonStyles.On(channelPostsBlocked) });
+                $"menuChannelPosts:{chatId}"));
             var warnReasonMode = Repositories.WarnReasons.GetModeAsync(chatId).GetAwaiter().GetResult();
             mainMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "WarnReasonsButton"), chatId, "WarnReasons"));
             mainMenu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, $"warnReasonMode{warnReasonMode}"),

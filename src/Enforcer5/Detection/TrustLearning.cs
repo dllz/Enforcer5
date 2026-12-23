@@ -213,7 +213,7 @@ namespace Enforcer5.Detection
                 {
                     Buttons =
                     {
-                        new InlineButton(Methods.GetLocaleString(lang, "learnUndoButton"), $"{data}:undo") { Style = KeyboardButtonStyle.Danger },
+                        new InlineButton(Methods.GetLocaleString(lang, "learnUndoButton"), $"{data}:undo"),
                         new InlineButton(Methods.GetLocaleString(lang, "learnKeepButton"), $"{data}:keep") { Style = KeyboardButtonStyle.Success }
                     }
                 });

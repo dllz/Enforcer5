@@ -29,14 +29,11 @@ namespace Enforcer5
                     $"filterpreset:{chatId}:{preset.Name}") { Style = ButtonStyles.Action(action) });
             }
             presets.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "filterEstablishedButton"), chatId, "filterEstablished"));
-            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.IncludeEstablished ? "on" : "off"), $"filtertoggle:{chatId}:established")
-                { Style = ButtonStyles.On(filters.IncludeEstablished) });
+            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.IncludeEstablished ? "on" : "off"), $"filtertoggle:{chatId}:established"));
             presets.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "filterNamesButton"), chatId, "filterNames"));
-            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.CheckNames ? "on" : "off"), $"filtertoggle:{chatId}:names")
-                { Style = ButtonStyles.On(filters.CheckNames) });
+            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.CheckNames ? "on" : "off"), $"filtertoggle:{chatId}:names"));
             presets.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "filterGroupBotsButton"), chatId, "filterGroupBots"));
-            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.ExemptGroupBots ? "on" : "off"), $"filtertoggle:{chatId}:bots")
-                { Style = ButtonStyles.On(filters.ExemptGroupBots) });
+            presets.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, filters.ExemptGroupBots ? "on" : "off"), $"filtertoggle:{chatId}:bots"));
             var back = new Menu(1);
             back.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"detectionmenu:{chatId}"));
             return Key.CreateMarkupFromMenus(presets, back);

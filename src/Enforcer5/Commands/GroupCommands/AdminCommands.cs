@@ -164,14 +164,14 @@ namespace Enforcer5
                 var userMenu = new Menu(2);
                 userMenu.Buttons = new List<InlineButton>
                 {
-                    new InlineButton(Methods.GetLocaleString(lang, "removeWarn"), $"userbuttonremwarns:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive },
-                    new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"userbuttonresetwarn:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive },
+                    new InlineButton(Methods.GetLocaleString(lang, "removeWarn"), $"userbuttonremwarns:{update.Message.Chat.Id}:{userid}"),
+                    new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"userbuttonresetwarn:{update.Message.Chat.Id}:{userid}"),
                     new InlineButton(Methods.GetLocaleString(lang, "ban"), $"userbuttonbanuser:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Removes },
                     new InlineButton(Methods.GetLocaleString(lang, "Warn"), $"userbuttonwarnuser:{update.Message.Chat.Id}:{userid}"),
-                    new InlineButton(Methods.GetLocaleString(lang, "removePreWarn"), $"removePrewarn:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive },
-                    new InlineButton(Methods.GetLocaleString(lang, "resetPreWarn"), $"resetPrewarns:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive },
+                    new InlineButton(Methods.GetLocaleString(lang, "removePreWarn"), $"removePrewarn:{update.Message.Chat.Id}:{userid}"),
+                    new InlineButton(Methods.GetLocaleString(lang, "resetPreWarn"), $"resetPrewarns:{update.Message.Chat.Id}:{userid}"),
                     Detection.TrustOverrides.IsSet(update.Message.Chat.Id, userid)
-                        ? new InlineButton(Methods.GetLocaleString(lang, "userTrustButton"), $"userbuttontrust:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive }
+                        ? new InlineButton(Methods.GetLocaleString(lang, "userTrustButton"), $"userbuttontrust:{update.Message.Chat.Id}:{userid}")
                         : new InlineButton(Methods.GetLocaleString(lang, "userUntrustButton"), $"userbuttonuntrust:{update.Message.Chat.Id}:{userid}"),
                     new InlineButton(Methods.GetLocaleString(lang, "userHistoryButton"), $"userhistory:{update.Message.Chat.Id}:{userid}"),
                 };
@@ -858,7 +858,7 @@ namespace Enforcer5
             userMenu.Buttons = new List<InlineButton>
             {
                 new InlineButton(Methods.GetLocaleString(lang, "removeWarn"), $"usermediaremwarns:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive },
-                new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"usermediaresetwarn:{update.Message.Chat.Id}:{userid}") { Style = ButtonStyles.Positive }
+                new InlineButton(Methods.GetLocaleString(lang, "resetWarn"), $"usermediaresetwarn:{update.Message.Chat.Id}:{userid}")
 
             };
             Bot.SendReply(text, update, Key.CreateMarkupFromMenu(userMenu));

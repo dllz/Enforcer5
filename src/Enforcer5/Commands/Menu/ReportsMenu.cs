@@ -48,8 +48,7 @@ namespace Enforcer5
                 ? new InlineButton(Methods.GetLocaleString(lang, "reportsLinkButton"), $"reportslink:{chatId}") { Style = KeyboardButtonStyle.Primary }
                 : new InlineButton(Methods.GetLocaleString(lang, "reportsUnlinkButton"), $"reportsunlink:{chatId}") { Style = KeyboardButtonStyle.Danger });
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportsMeButton",
-                    Methods.GetLocaleString(lang, optedOut ? "off" : "on")), $"reportsme:{chatId}")
-                { Style = ButtonStyles.On(!optedOut) });
+                    Methods.GetLocaleString(lang, optedOut ? "off" : "on")), $"reportsme:{chatId}"));
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "backButton"), $"detectionmenu:{chatId}"));
             return Key.CreateMarkupFromMenu(menu);
         }

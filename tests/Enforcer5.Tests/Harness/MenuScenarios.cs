@@ -220,7 +220,7 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
-        public async Task FloodMenu_IsColoured_OnGreen_ARemovingActionRed_BackPlain()
+        public async Task FloodMenu_OnlyTheSwitchAndARemovingActionAreColoured()
         {
             // Daniel, 2026-12-21: colour in every menu, by one rule (ButtonStyles).
             await using var chat = await HarnessChat.StartAsync();
@@ -241,10 +241,52 @@ namespace Enforcer5.Tests.Harness
             var action = buttons.Single(b => b.CallbackData == $"floodaction:{chat.ChatId}");
             Assert.AreEqual(ButtonStyles.Action(flood.Action), action.Style);
             foreach (var type in buttons.Where(b => b.Text is "✅" or "❌"))
-                Assert.AreEqual(type.Text == "✅" ? KeyboardButtonStyle.Success : null, type.Style, type.CallbackData);
+                Assert.IsNull(type.Style, type.CallbackData);
             Assert.IsNull(buttons.Single(b => b.CallbackData == $"back:{chat.ChatId}").Style, "navigation stays plain");
             Assert.IsNull(buttons.Single(b => b.CallbackData == $"flooddim:{chat.ChatId}").Style, "counters stay plain");
             AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ColourIsTheException_OneButtonStandsOut_NeverAll()
+        {
+            // Daniel, 2026-12-23: colour calls something out, so no message has all its choices coloured, or none.
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var post = await chat.SendAsync(member, "hello");
+
+            async Task Check(string command, string trigger, KeyboardButtonStyle style)
+            {
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+                await chat.SendAsync(admin, command, replyTo: post);
+                var buttons = Buttons(chat.Telegram.SentMessages.Last(m => m.Chat.Id == chat.ChatId && Buttons(m).Length > 0));
+                AssertOnly(buttons, $"{trigger}:", style, command);
+            }
+            await Check("/warn", "removewarn", KeyboardButtonStyle.Success);
+            await Check("/prewarn", "removePrewarn", KeyboardButtonStyle.Success);
+            await Check("/user", "userbuttonbanuser", KeyboardButtonStyle.Danger);
+            await Check("/media", "usermediaremwarns", KeyboardButtonStyle.Success);
+
+            // The settings screens without a switch of their own: one is picked, green while on.
+            var lang = Methods.GetGroupLanguage(chat.ChatId).Doc;
+            DetectionSettings.TryUpdate(chat.ChatId, p => p with { Flood = p.Flood with { Enabled = true } });
+            AssertOnly(Enforcer5.Commands.genGroupSettingsMenu(chat.ChatId, lang).InlineKeyboard.SelectMany(r => r).ToArray(),
+                "menuFlood:", KeyboardButtonStyle.Success, "group settings");
+            if (!DetectionSettings.For(chat.ChatId).Engine.For(SignCatalog.EditLate.Name).Enabled)
+                await chat.PressDataAsync(admin, PrivateMenu(chat, admin), $"editstoggle:{chat.ChatId}:late");
+            AssertOnly(Enforcer5.Commands.GenEditsMenu(chat.ChatId, lang).InlineKeyboard.SelectMany(r => r).ToArray(),
+                $"editstoggle:{chat.ChatId}:late", KeyboardButtonStyle.Success, "edits");
+            AssertNoErrors(chat);
+        }
+
+        private static void AssertOnly(InlineKeyboardButton[] buttons, string data, KeyboardButtonStyle style, string where)
+        {
+            Assert.IsTrue(buttons.Length > 1, where);
+            var coloured = buttons.Where(b => b.Style != null).ToArray();
+            Assert.AreEqual(1, coloured.Length, $"{where}: {string.Join(", ", coloured.Select(b => b.CallbackData))}");
+            StringAssert.StartsWith(coloured[0].CallbackData, data, where);
+            Assert.AreEqual(style, coloured[0].Style, where);
         }
 
         [TestMethod]

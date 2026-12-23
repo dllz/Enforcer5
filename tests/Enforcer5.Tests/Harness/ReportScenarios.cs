@@ -124,12 +124,12 @@ ORDER BY ra.report_action_id", new { reportId })).ToArray();
 
             var dm = chat.Telegram.LastMessageTo(admin.Id);
             Assert.IsTrue(dm.ReplyMarkup.InlineKeyboard.SelectMany(r => r).Any(b => b.Url == "https://t.me/+harness" || b.Url?.StartsWith("https://t.me/") == true));
-            // Colours (2026-12-21): what removes people red, Solved green, Warn plain.
+            // Colours (2026-12-23): only Ban and Solved stand out.
             var styles = dm.ReplyMarkup.InlineKeyboard.SelectMany(r => r).Where(b => b.CallbackData != null)
                 .ToDictionary(b => b.CallbackData.Split(':')[0], b => b.Style);
             Assert.AreEqual(KeyboardButtonStyle.Danger, styles["banflag"]);
-            Assert.AreEqual(KeyboardButtonStyle.Danger, styles["kickflag"]);
-            Assert.AreEqual(KeyboardButtonStyle.Danger, styles["delflag"]);
+            Assert.IsNull(styles["kickflag"]);
+            Assert.IsNull(styles["delflag"]);
             Assert.AreEqual(KeyboardButtonStyle.Success, styles["solveflag"]);
             Assert.IsNull(styles["warnflag"]);
             await chat.PressAsync(admin, dm, "banflag:");

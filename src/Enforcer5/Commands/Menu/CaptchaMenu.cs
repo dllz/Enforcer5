@@ -41,7 +41,7 @@ namespace Enforcer5
                 Row("captchaLowGamesButton", "captchaGames", Games(captcha.LowGames), null, "low");
                 if (captcha.LowGames > 0) Row("captchaLowTypeButton", "captchaType", Type(captcha.LowType), null, "lowtype");
                 if (!string.IsNullOrWhiteSpace(config.Text(ContentKind.Rules)))
-                    Row("captchaRulesButton", "captchaRules", OnOff(captcha.ShowRules), ButtonStyles.On(captcha.ShowRules), "rules");
+                    Row("captchaRulesButton", "captchaRules", OnOff(captcha.ShowRules), null, "rules");
                 if (CaptchaTypes.Quiz == captcha.Type || captcha.LowGames > 0 && CaptchaTypes.Quiz == captcha.LowType || captcha.Questions.Count > 0)
                 {
                     menu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, "captchaQuestionsButton"), chatId, "captchaQuestions"));
