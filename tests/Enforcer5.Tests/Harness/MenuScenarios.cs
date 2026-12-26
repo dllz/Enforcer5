@@ -109,7 +109,7 @@ namespace Enforcer5.Tests.Harness
             var picker = ((ReplyKeyboardMarkup)((Telegram.Bot.Requests.SendMessageRequest)ask.Request).ReplyMarkup).Keyboard.Single().Single();
             Assert.AreEqual(Enforcer5.Commands.MenuChatRequest, picker.RequestChat.RequestId);
             Assert.IsTrue(picker.RequestChat.BotIsMember);
-            Assert.IsNotNull(picker.RequestChat.UserAdministratorRights, "only groups they run");
+            Assert.IsTrue(picker.RequestChat.UserAdministratorRights.CanManageChat, "only groups they run; Telegram refuses an empty set of rights");
 
             await chat.PostAsync(Private(admin, shared: new ChatShared { RequestId = Enforcer5.Commands.MenuChatRequest, ChatId = chat.ChatId, Title = chat.Title }));
             Assert.AreEqual($"detectionmenu:{chat.ChatId}", Buttons(LastPrivate(chat, admin))[0].CallbackData);

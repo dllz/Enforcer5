@@ -71,7 +71,8 @@ namespace Enforcer5
                     RequestId = MenuChatRequest,
                     ChatIsChannel = false,
                     BotIsMember = true,
-                    UserAdministratorRights = new ChatAdministratorRights(),
+                    // The right every admin has. Telegram refuses an empty set (ADMIN_RIGHTS_EMPTY).
+                    UserAdministratorRights = new ChatAdministratorRights { CanManageChat = true },
                     RequestTitle = true
                 },
                 Style = KeyboardButtonStyle.Primary
