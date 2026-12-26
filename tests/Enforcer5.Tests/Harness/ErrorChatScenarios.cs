@@ -64,5 +64,20 @@ namespace Enforcer5.Tests.Harness
             Assert.AreEqual(0, chat.Telegram.Calls.Count(c => c.ChatId == chat.ChatId && c.Method is "sendMessage" or "banChatMember"));
             AssertNoErrors(chat);
         }
+
+        [TestMethod]
+        [DataRow("/whois @nobodyknows")]
+        [DataRow("/adminoff @nobodyknows")]
+        [DataRow("/unping @nobodyknows")]
+        public async Task AnUnknownUsername_IsAnswered_NotReported(string command)
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var dev = chat.Add("Dev", MemberState.Administrator, id: Constants.Devs[0]);
+
+            await chat.SendAsync(dev, command);
+
+            StringAssert.Contains(chat.Replies.Last(), "Unable to get the users ID");
+            AssertNoErrors(chat);
+        }
     }
 }

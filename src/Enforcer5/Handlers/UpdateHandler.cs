@@ -466,7 +466,16 @@ namespace Enforcer5.Handlers
                         return;
                     }
                     Interlocked.Increment(ref Bot.CommandsReceived);
-                    command.Method.Invoke(update, args);
+                    try
+                    {
+                        command.Method.Invoke(update, args);
+                    }
+                    catch (Exception e) when (e.Message == "UnableToResolveUsername")
+                    {
+                        // Someone the bot has never seen, or a typo, in a command that does not answer it itself.
+                        Bot.SendReply(Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc, "UnableToGetID"),
+                            update.Message);
+                    }
                     Log(update, "text", command);
                 }
             }
