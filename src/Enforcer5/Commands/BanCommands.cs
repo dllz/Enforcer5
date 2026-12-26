@@ -264,6 +264,27 @@ namespace Enforcer5
             return text;
         }
 
+        /// <summary>
+        /// Sends the admin a copy of the message their /ban replied to, where that can work: a ban by id or @username has
+        /// none, service messages and protected content cannot be forwarded, and an anonymous admin has no private chat.
+        /// </summary>
+        private static async Task ForwardBannedAsync(Message command)
+        {
+            var banned = command.ReplyToMessage;
+            if (banned == null || banned.IsServiceMessage || banned.HasProtectedContent ||
+                command.From.Id == WarnReasons.AnonymousAdminId) return;
+            try
+            {
+                await Bot.Api.ForwardMessage(command.From.Id, command.Chat.Id, banned.MessageId, disableNotification: true);
+            }
+            catch (Exception e)
+            {
+                // Best effort. 403: the admin has not started the bot or blocked it; 400: the message is gone.
+                if (Bot.AsApiError(e)?.ErrorCode is not (400 or 403))
+                    ErrorReporter.Report(e, "Forwarding the banned message to the admin");
+            }
+        }
+
         [Command(Trigger = "ban", GroupAdminOnly = true, InGroupOnly = true)]
         public static void Ban(Update update, string[] args)
         {
@@ -311,24 +332,7 @@ namespace Enforcer5
                             Redis.db.SetAdd("bot:lookaround",
                                 $"{userid}:\n{update.Message.Chat.Id} {update.Message.Chat.Title} {update.Message.From.Id} {update.Message.From.FirstName}");
                         }
-                        try
-                        {
-                            // Service messages (joins, title changes) cannot be forwarded, and a
-                            // ban by id or @username has no message to forward.
-                            if (update.Message.ReplyToMessage != null && !update.Message.ReplyToMessage.IsServiceMessage)
-                            {
-                                Bot.Api.ForwardMessage(update.Message.From.Id, update.Message.Chat.Id,
-                                    update.Message.ReplyToMessage.MessageId, disableNotification: true).Forget();
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            // Best effort. 403: the admin has not started the bot or blocked it;
-                            // 400: the message cannot be forwarded (protected content, deleted).
-                            var api = Bot.AsApiError(e);
-                            if (api?.ErrorCode != 403 && api?.ErrorCode != 400)
-                                ErrorReporter.Report(e, "Forwarding the banned message to the admin");
-                        }
+                        _ = ForwardBannedAsync(update.Message);
                          Bot.SendReply(Methods.GetLocaleString(lang.Doc, "SuccesfulBan", arguments), update.Message);
                     }
                 }

@@ -19,6 +19,32 @@ namespace Enforcer5.Tests.Harness
         private static void AssertNoErrors(HarnessChat chat) =>
             Assert.AreEqual(0, chat.Errors.Count, "Errors reported:\n" + string.Join("\n", chat.Errors));
 
+        private static int Forwards(HarnessChat chat) => chat.Telegram.Calls.Count(c => c.Method == "forwardMessage");
+
+        [TestMethod]
+        [DataRow(false, false, 1)]
+        [DataRow(true, false, 0)]
+        [DataRow(false, true, 0)]
+        public async Task Ban_ForwardsTheMessage_OnlyWhereThatCanWork(bool protectedContent, bool anonymousAdmin, int forwards)
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = anonymousAdmin
+                ? chat.Add("Group", MemberState.Administrator, "GroupAnonymousBot", WarnReasons.AnonymousAdminId, isBot: true)
+                : chat.Add("Admin", MemberState.Administrator);
+            var spammer = chat.Add("Spammer");
+            var spam = chat.Text(spammer, "buy now");
+            spam.HasProtectedContent = protectedContent;
+            await chat.PostAsync(spam);
+
+            var ban = chat.Text(admin, "/ban", spam);
+            if (anonymousAdmin) ban.SenderChat = ban.Chat;
+            await chat.PostAsync(ban);
+
+            Assert.AreEqual(MemberState.Kicked, chat.Telegram.GetMember(chat.ChatId, spammer.Id));
+            Assert.AreEqual(forwards, Forwards(chat));
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public async Task ChannelDirectMessages_AreLeftAlone()
         {
