@@ -30,6 +30,7 @@ namespace Enforcer5.Handlers
         /// </summary>
         internal static async Task RouteAsync(Update update, DateTime receivedAt)
         {
+            if (IsChannelDirectMessages(update)) return;
             switch (update.Type)
             {
                 case UpdateType.CallbackQuery:
@@ -112,6 +113,18 @@ namespace Enforcer5.Handlers
                     break;
             }
         }
+
+        /// <summary>
+        /// The direct messages chat of a channel the bot is in. It looks like a supergroup, but nobody can be banned there
+        /// (only in the channel) and a post needs a topic, so the bot does nothing in it.
+        /// </summary>
+        private static bool IsChannelDirectMessages(Update update)
+        {
+            var chat = update.Message?.Chat ?? update.EditedMessage?.Chat ?? update.CallbackQuery?.Message?.Chat ??
+                       update.ChatMember?.Chat ?? update.MyChatMember?.Chat ?? update.ChatJoinRequest?.Chat;
+            return chat?.IsDirectMessages == true;
+        }
+
         private static void Log(Update update, string text, Models.Commands command = null)
         {
             // journald already timestamps each line, so log content only.
