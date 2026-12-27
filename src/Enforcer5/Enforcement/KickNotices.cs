@@ -32,12 +32,16 @@ namespace Enforcer5.Enforcement
         internal static KickNotice Describe(long chatId, long targetId, long? actorId, bool failuresOnly)
         {
             var update = ErrorReporter.Current?.Update;
+            // From the admin chat: the command's number there is some other message in the group.
+            var fromAdminChat = AdminChatRun.KickNotice(chatId);
             return new KickNotice
             {
+                NoticeChat = fromAdminChat?.Chat,
                 TargetName = NameOf(targetId, update),
                 ActorName = actorId is { } actor && actor != targetId ? NameOf(actor, update) : null,
                 // Only in the same chat: a report's button is pressed in an admin's private chat.
-                ReplyTo = update?.Message is { } m && m.Chat.Id == chatId ? m.MessageId
+                ReplyTo = fromAdminChat is { } asked ? asked.ReplyTo
+                    : update?.Message is { } m && m.Chat.Id == chatId ? m.MessageId
                     : update?.CallbackQuery?.Message is { } c && c.Chat.Id == chatId ? c.MessageId
                     : null,
                 FailuresOnly = failuresOnly
@@ -111,7 +115,7 @@ namespace Enforcer5.Enforcement
             {
                 try
                 {
-                    await Bot.Edit(job.ChatId, messageId, text, parseMode: ParseMode.Html);
+                    await Bot.Edit(ChatOf(job), messageId, text, parseMode: ParseMode.Html);
                     return;
                 }
                 catch (Exception e)
@@ -127,7 +131,9 @@ namespace Enforcer5.Enforcement
 
         // A reply to what the kick was about (sent alone if that is gone), or a plain message.
         private static Message Post(EnforcementJob job, string text) =>
-            job.Note.Kick.ReplyTo is { } replyTo ? Bot.SendReply(text, job.ChatId, replyTo) : Bot.Send(text, job.ChatId);
+            job.Note.Kick.ReplyTo is { } replyTo ? Bot.SendReply(text, ChatOf(job), replyTo) : Bot.Send(text, ChatOf(job));
+
+        private static long ChatOf(EnforcementJob job) => job.Note.Kick.NoticeChat ?? job.ChatId;
 
         /// <summary>The kick gave way to a later job for the same person: its message stays as it is.</summary>
         internal static void Forget(EnforcementJob job) => Posting.TryRemove(job.Id, out _);

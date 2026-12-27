@@ -24,6 +24,26 @@ namespace Enforcer5.Storage
         /// <summary>Sets (or with null clears) the database, for the test harness.</summary>
         internal static void UseForTests(PostgresDatabase database) => _database = database;
 
+        /// <summary>How soon something kept in memory is read again when it could not be, instead of at its next reload.</summary>
+        internal static readonly TimeSpan LoadRetry = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Keeps something held in memory read from PostgreSQL: at the start, tried again every <see cref="LoadRetry"/> until
+        /// it is there (the schema may still be coming up to date), then every <paramref name="every"/>. Waiting a whole
+        /// interval for the first read made the premium edition leave a linked admin chat after a deploy (2026-12-27).
+        /// </summary>
+        /// <param name="load">Reads it; false when it could not.</param>
+        internal static void KeepLoaded(Func<Task<bool>> load, TimeSpan every, string name, CancellationToken stop) =>
+            Bot.StartService(async ct =>
+            {
+                var loaded = false;
+                while (!ct.IsCancellationRequested)
+                {
+                    loaded |= await load();
+                    await Clock.WaitAsync(loaded ? every : LoadRetry, ct);
+                }
+            }, stop, name);
+
         /// <summary>
         /// Brings the schema up to date in the background, retrying every minute until it succeeds,
         /// so a database that is down at startup does not need a restart once it is back. Never

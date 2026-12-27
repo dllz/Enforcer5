@@ -159,7 +159,42 @@ namespace Enforcer5.Tests.Harness
             AssertNoErrors(group);
         }
 
+        [TestMethod]
+        public async Task TheLinks_AreReadAsSoonAsTheDatabaseIsThere_NotAtTheNextReload()
+        {
+            var (group, _, _, _) = await SetUpAsync();
+            await using var __ = group;
+            await DetectionSettings.GetAsync(group.ChatId);
+            AdminChats.ResetForTests();
+            AdminChats.Loaded = false;
+            Enforcer5.Storage.PostgresStorage.UseForTests(null); // the schema is still being brought up to date
+            using var stop = new System.Threading.CancellationTokenSource();
+            AdminChats.Start(stop.Token);
+            await group.AdvanceAsync(TimeSpan.FromSeconds(10));
+            Assert.IsFalse(AdminChats.Loaded);
+            Enforcer5.Storage.PostgresStorage.UseForTests(group.Database);
+            await group.AdvanceAsync(TimeSpan.FromSeconds(5));
+            stop.Cancel();
+            Assert.IsTrue(AdminChats.IsAdminChat(AdminChatId));
+        }
+
 #if PREMIUM
+        [TestMethod]
+        public async Task Premium_JustStarted_DoesNotLeaveBeforeTheLinksAreRead()
+        {
+            var (group, adminChat, admin, _) = await SetUpAsync();
+            await using var __ = group;
+            NotPremium(group, AdminChatId);
+            AdminChats.ResetForTests();
+            AdminChats.Loaded = false;
+            await adminChat.SendAsync(admin, "Ummm");
+            Assert.IsFalse(group.Telegram.Accepted.Any(c => c.Method == "leaveChat"), "may be an admin chat");
+            await AdminChats.ReloadAsync();
+            await adminChat.SendAsync(admin, "hello again");
+            Assert.IsFalse(group.Telegram.Accepted.Any(c => c.Method == "leaveChat"), "and is one");
+            AssertNoErrors(group);
+        }
+
         /// <summary>The admin chat is no premium group; the harness answers every premium check yes.</summary>
         private static void NotPremium(HarnessChat chat, long chatId) =>
             Enforcer5.Helpers.Roles.Set(0, Enforcer5.Data.RoleList.Premium, chatId, false);

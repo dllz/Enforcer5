@@ -25,29 +25,28 @@ namespace Enforcer5.Detection
         private static volatile Dictionary<long, long[]> _byChat = new();
         private static readonly object Lock = new();
 
+        /// <summary>Whether they were read since the bot started: until then, no chat is known not to be one.</summary>
+        internal static bool Loaded { get; set; }
+
         internal static void Start(CancellationToken stop) =>
-            Bot.StartService(async ct =>
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    await ReloadAsync();
-                    await Clock.WaitAsync(ReloadEvery, ct);
-                }
-            }, stop, "AdminChats");
+            PostgresStorage.KeepLoaded(ReloadAsync, ReloadEvery, "AdminChats", stop);
 
         /// <summary>Reads them all again; keeps what memory has when PostgreSQL does not answer.</summary>
-        internal static async Task ReloadAsync()
+        internal static async Task<bool> ReloadAsync()
         {
-            if (!PostgresStorage.Ready) return;
+            if (!PostgresStorage.Ready) return false;
             try
             {
                 var all = await Repositories.AdminChats.AllAsync();
                 var byChat = all.GroupBy(l => l.AdminChat).ToDictionary(g => g.Key, g => g.Select(l => l.Group).Distinct().ToArray());
                 lock (Lock) _byChat = byChat;
+                Loaded = true;
+                return true;
             }
             catch (Exception e)
             {
                 ErrorReporter.Report(e, "Reading the linked admin chats");
+                return false;
             }
         }
 
@@ -82,6 +81,7 @@ namespace Enforcer5.Detection
         internal static void ResetForTests()
         {
             lock (Lock) _byChat = new Dictionary<long, long[]>();
+            Loaded = true;
         }
     }
 }

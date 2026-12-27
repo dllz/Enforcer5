@@ -184,7 +184,7 @@ namespace Enforcer5.Accounts
                 {
                     case "joined":
                         if (!already && await AccountLinks.JoinAsync(chatId, oldId, newId, "suggestion", call.From.Id) is { } joined)
-                            Log(chatId, call.From, joined);
+                            Log(chatId, call.From, joined, call.Message);
                         break;
                     case "declined":
                         await Repositories.AccountLinks.DeclineAsync(chatId, oldId, newId, call.From.Id, now);
@@ -204,9 +204,11 @@ namespace Enforcer5.Accounts
         }
 
         /// <summary>One line in the group's log channel for a join, as the command that does it.</summary>
-        internal static void Log(long chatId, User admin, AccountLink link) =>
+        /// <param name="answered">What the admin pressed, linked to unless it is in their private chat.</param>
+        internal static void Log(long chatId, User admin, AccountLink link, Message answered) =>
             Service.LogCommand(chatId, admin.Id, admin.FirstName, DetectionReports.TitleAsync(chatId).GetAwaiter().GetResult(),
-                $"/joinaccounts {link.OldId} {link.NewId}", Ids.Named(link.NewId, DetectionReports.StoredName(link.NewId)));
+                $"/joinaccounts {link.OldId} {link.NewId}", Ids.Named(link.NewId, DetectionReports.StoredName(link.NewId)),
+                linkMessageId: answered?.MessageId, linkChatId: answered?.Chat.Id);
 
         internal static void ResetForTests() => Seen.Clear();
     }

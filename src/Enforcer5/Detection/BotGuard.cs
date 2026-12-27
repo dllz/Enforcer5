@@ -141,19 +141,12 @@ namespace Enforcer5.Detection
         }
 
         internal static void Start(CancellationToken stop) =>
-            Bot.StartService(async ct =>
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    await ReloadAsync();
-                    await Clock.WaitAsync(ReloadEvery, ct);
-                }
-            }, stop, "BotGuard");
+            PostgresStorage.KeepLoaded(ReloadAsync, ReloadEvery, "BotGuard", stop);
 
         /// <summary>Reads every group's decisions again; keeps what memory has when PostgreSQL does not answer.</summary>
-        internal static async Task ReloadAsync()
+        internal static async Task<bool> ReloadAsync()
         {
-            if (!PostgresStorage.Ready) return;
+            if (!PostgresStorage.Ready) return false;
             try
             {
                 var all = await Repositories.GroupBots.AllAsync();
@@ -165,7 +158,7 @@ namespace Enforcer5.Detection
             catch (Exception e)
             {
                 ErrorReporter.Report(e, "Loading the groups' bots");
-                return;
+                return false;
             }
             try
             {
@@ -178,6 +171,7 @@ namespace Enforcer5.Detection
             }
             RecomputePremiumTrusted();
             LiftBansOfTrusted();
+            return true;
         }
 
         /// <summary>

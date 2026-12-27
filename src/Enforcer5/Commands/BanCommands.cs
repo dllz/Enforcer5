@@ -399,7 +399,7 @@ namespace Enforcer5
             {
                 Bot.SendReply(Methods.GetLocaleString(lang, "userUnbanned"), update);
                 // The text names nobody, so the group gets their name with it.
-                if (AdminChatRun.Is(chatId))
+                if (AdminChatRun.TellGroup(chatId))
                     Bot.Send(Methods.GetLocaleString(lang, "userUnbanned") + "\n" + Ids.Named(userId, Detection.DetectionReports.StoredName(userId)).FormatHTML(), chatId);
             }
         }

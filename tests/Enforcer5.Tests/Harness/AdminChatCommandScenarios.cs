@@ -47,12 +47,20 @@ namespace Enforcer5.Tests.Harness
             return new Setup(group, chat, admin, helper, member);
         }
 
-        private static async Task<Message> ConfirmAsync(Setup s, string command)
+        private const long LogChannel = -1005550009;
+
+        private static Message LastLog(Setup s) => s.Group.Telegram.SentMessages.Last(m => m.Chat.Id == LogChannel);
+
+        /// <summary>Its Go to message button leads into the admin chat.</summary>
+        private static void AssertLinksToAdminChat(Message log) =>
+            StringAssert.StartsWith(log.ReplyMarkup?.InlineKeyboard.SelectMany(r => r).Single().Url, "https://t.me/c/" + AdminChatId.ToString()[4..] + "/", log.Text);
+
+        private static async Task<Message> ConfirmAsync(Setup s, string command, string answer = "run")
         {
             await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1)); // not slowed down
             await s.Chat.SendAsync(s.Admin, command);
             var question = s.Chat.LastBotMessage;
-            await s.Chat.PressDataAsync(s.Admin, question, Data(question, "run"));
+            await s.Chat.PressDataAsync(s.Admin, question, Data(question, answer));
             await s.Group.AdvanceAsync(TimeSpan.FromSeconds(10));
             return question;
         }
@@ -158,6 +166,125 @@ namespace Enforcer5.Tests.Harness
             await ConfirmAsync(s, $"/kick {s.Member.Id}");
             Assert.AreEqual(before + 1, s.Group.Replies.Count);
             Assert.AreEqual(S(s.Group, "done"), s.Chat.LastBotMessage.Text);
+            AssertNoErrors(s.Group);
+        }
+
+        [TestMethod]
+        public async Task Silently_TheGroupHearsNothing_TheAdminChatAndTheLogDo()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            await GroupConfigs.ChangeAsync(s.Group.ChatId, ConfigChange.SetLogChat(LogChannel));
+            var said = s.Group.Replies.Count;
+            foreach (var command in new[] { "warn", "prewarn", "mute", "tempmute", "kick", "tempban", "ban" })
+            {
+                s.Group.Telegram.SetMember(s.Group.ChatId, s.Member.Id, MemberState.Member);
+                var logged = s.Group.Telegram.SentMessages.Count(m => m.Chat.Id == LogChannel);
+                var before = s.Chat.Replies.Count;
+                await ConfirmAsync(s, $"/{command} {s.Member.Id}", "silent");
+                await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+                Assert.AreEqual(said, s.Group.Replies.Count, $"/{command} in the group: {s.Group.Replies.LastOrDefault()}");
+                Assert.AreEqual(before + 2, s.Chat.Replies.Count, $"/{command}: the question and the notice");
+                StringAssert.Contains(s.Chat.LastBotMessage.Text, s.Member.Id.ToString(), command);
+                Assert.IsTrue(s.Group.Telegram.SentMessages.Count(m => m.Chat.Id == LogChannel) > logged, $"/{command} logged");
+                AssertLinksToAdminChat(LastLog(s));
+            }
+            Assert.AreEqual(MemberState.Kicked, s.Group.Telegram.GetMember(s.Group.ChatId, s.Member.Id));
+            Assert.IsFalse(s.Group.Telegram.Accepted.Any(c => c.Method == "editMessageText" && c.ChatId == s.Group.ChatId));
+            AssertNoErrors(s.Group);
+        }
+
+        [TestMethod]
+        public async Task ASilentKickLeftBanned_IsSaidInTheAdminChatOnly()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            var said = s.Group.Replies.Count;
+            s.Group.Telegram.IgnoreUnbans(s.Group.ChatId, 100000);
+            await ConfirmAsync(s, $"/kick {s.Member.Id}", "silent");
+            await s.Group.AdvanceAsync(TimeSpan.FromHours(2));
+            Assert.AreEqual(MemberState.Kicked, s.Group.Telegram.GetMember(s.Group.ChatId, s.Member.Id));
+            Assert.AreEqual(said, s.Group.Replies.Count, s.Group.Replies.LastOrDefault());
+            Assert.IsFalse(s.Group.Telegram.Accepted.Any(c => c.Method == "editMessageText" && c.ChatId == s.Group.ChatId));
+            var failed = Methods.GetLocaleString(Methods.GetGroupLanguage(s.Group.ChatId).Doc, "kickUnbanFailedTimeout", "|").Split('|').OrderBy(t => t.Length).Last().Trim();
+            Assert.IsTrue(s.Group.Telegram.Accepted.Any(c => c.ChatId == AdminChatId && c.Text?.Contains(failed[..15]) == true), "the admins hear of it");
+        }
+
+        [TestMethod]
+        public async Task ASilentWarnsButtons_StaySilent_AlsoAfterARestart_AndAtTheLimit()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            await GroupConfigs.ChangeAsync(s.Group.ChatId, ConfigChange.SetLogChat(LogChannel));
+            var said = s.Group.Replies.Count;
+            await ConfirmAsync(s, $"/warn {s.Member.Id}", "silent");
+            var notice = s.Chat.LastBotMessage;
+            await s.Group.CrashAndRestartAsync();
+            AdminChats.Linked(s.Group.ChatId, AdminChatId);
+            await s.Chat.PressAsync(s.Admin, notice, "removewarn:");
+            Assert.AreEqual(0, s.Group.WarnCount(s.Member));
+            Assert.AreEqual(said, s.Group.Replies.Count, "taken off as quietly");
+            AssertLinksToAdminChat(LastLog(s));
+
+            await Repositories.Warns.ApplyAsync(new WarnOp(s.Group.ChatId, s.Member.Id, WarnKind.Warn, WarnOperation.Add, 50));
+            await ConfirmAsync(s, $"/warn {s.Member.Id}", "silent");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+            Assert.AreNotEqual(MemberState.Member, s.Group.Telegram.GetMember(s.Group.ChatId, s.Member.Id), "the limit");
+            Assert.AreEqual(said, s.Group.Replies.Count);
+            AssertNoErrors(s.Group);
+        }
+
+        [TestMethod]
+        public async Task OnlyWhatTheGroupIsToldAbout_CanBeSilent()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            await s.Chat.SendAsync(s.Admin, "/resetSettings");
+            Assert.AreEqual(2, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Single().Count());
+            await s.Chat.SendAsync(s.Admin, $"/kick {s.Member.Id}");
+            Assert.AreEqual(3, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Single().Count());
+            AssertNoErrors(s.Group);
+        }
+
+        [TestMethod]
+        public async Task AKicksNotice_RepliesToNothingInTheGroup()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            await ConfirmAsync(s, $"/kick {s.Member.Id}");
+            Assert.IsNull(s.Group.LastBotMessage.ReplyToMessage, "the command's number is another message there");
+            AssertNoErrors(s.Group);
+        }
+
+        [TestMethod]
+        public async Task CommandsAndJoins_AreLogged_WithALinkToTheAdminChat()
+        {
+            var s = await SetUpAsync();
+            await using var _ = s.Group;
+            await GroupConfigs.ChangeAsync(s.Group.ChatId, ConfigChange.SetLogChat(LogChannel));
+            await s.Chat.SendAsync(s.Admin, "/setrules Be nice");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+            AssertLinksToAdminChat(LastLog(s));
+
+            var other = s.Group.Add("New account");
+            await s.Group.SendAsync(other, "hello");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(2));
+            await s.Chat.SendAsync(s.Admin, $"/joinaccounts {s.Member.Id} {other.Id}");
+            var preview = s.Chat.LastBotMessage;
+            await s.Chat.PressAsync(s.Admin, preview, $"accjoin:{s.Group.ChatId}:{s.Member.Id}:{other.Id}:yes");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+            StringAssert.Contains(LastLog(s).Text, "/joinaccounts");
+            AssertLinksToAdminChat(LastLog(s));
+            await s.Chat.SendAsync(s.Admin, $"/unjoinaccounts {other.Id}");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+            StringAssert.Contains(LastLog(s).Text, "/unjoinaccounts");
+            AssertLinksToAdminChat(LastLog(s));
+
+            // Joined in the group: linked there.
+            await s.Group.SendAsync(s.Admin, $"/joinaccounts {s.Member.Id} {other.Id}");
+            await s.Group.PressAsync(s.Admin, s.Group.LastBotMessage, $"accjoin:{s.Group.ChatId}:{s.Member.Id}:{other.Id}:yes");
+            await s.Group.AdvanceAsync(TimeSpan.FromMinutes(1));
+            StringAssert.Contains(LastLog(s).ReplyMarkup.InlineKeyboard.Single().Single().Url, "/c/" + s.Group.ChatId.ToString()[4..] + "/");
             AssertNoErrors(s.Group);
         }
 

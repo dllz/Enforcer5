@@ -96,6 +96,8 @@ namespace Enforcer5.Enforcement
         public string ActorName { get; set; }
         /// <summary>The message to reply to: the command, the report, the post that broke a rule.</summary>
         public int? ReplyTo { get; set; }
+        /// <summary>Where it is posted; null for the group. A silent kick from the admin chat is only told there.</summary>
+        public long? NoticeChat { get; set; }
         /// <summary>Only a failed unban is told (a batch, which reports at its end).</summary>
         public bool FailuresOnly { get; set; }
         /// <summary>The "removed" message, once posted.</summary>

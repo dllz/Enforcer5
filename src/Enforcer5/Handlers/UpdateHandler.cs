@@ -638,6 +638,10 @@ namespace Enforcer5.Handlers
                 }
             }
 
+            // Just started, and what says so is not read yet: this may be a premium group's admin chat. Wait for that
+            // rather than leave (it left one after the deploy of 2026-12-27).
+            if (!Detection.AdminChats.Loaded || !Roles.Loaded) return false;
+
             // Fires for every message from a non-premium group, so it must not occupy a consumer.
             Bot.DispatchAction(() =>
             {
@@ -999,10 +1003,12 @@ namespace Enforcer5.Handlers
                         // The menu as the admin saw it: the redraw may replace the message's keyboard.
                         var shown = (update.Message?.ReplyMarkup, update.Message?.Text);
                         var capture = MenuCapture.Begin();
+                        var inAdminChat = false;
                         try
                         {
                             // Under an answer in the admin chat: as if it were in the group.
-                            if (!AdminChatCommands.Button(update, callbacks.Trigger, logGroup, call => callbacks.Method.Invoke(call, args)))
+                            inAdminChat = AdminChatCommands.Button(update, callbacks.Trigger, logGroup, call => callbacks.Method.Invoke(call, args));
+                            if (!inAdminChat)
                                 callbacks.Method.Invoke(update, args);
                         }
                         catch (Exception e)
@@ -1016,7 +1022,7 @@ namespace Enforcer5.Handlers
                         // After the button has done its work, and queued (LogQueue): a busy log channel
                         // never holds up the menu.
                         if (logGroup is { } group)
-                            Service.LogCallback(group, update.From, update.Data, update.Message, shown, capture.Markup);
+                            Service.LogCallback(group, update.From, update.Data, update.Message, shown, capture.Markup, inAdminChat);
                     }
                 }
                 catch (Exception e)

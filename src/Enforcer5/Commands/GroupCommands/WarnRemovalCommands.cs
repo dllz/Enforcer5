@@ -241,7 +241,7 @@ namespace Enforcer5
             }
             if (!shown) Bot.SendReply(text, chatId, sourceMessageId);
             // Asked for in the admin chat, which has the answer: the group is told too.
-            if (AdminChatRun.Is(chatId)) Bot.Send(text, chatId);
+            if (AdminChatRun.TellGroup(chatId)) Bot.Send(text, chatId);
         }
 
         private static void TryDelete(long chatId, int messageId)

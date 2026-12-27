@@ -37,27 +37,22 @@ namespace Enforcer5.Detection
         }
 
         internal static void Start(CancellationToken stop) =>
-            Bot.StartService(async ct =>
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    await ReloadAsync();
-                    await Clock.WaitAsync(ReloadEvery, ct);
-                }
-            }, stop, "TrustOverrides");
+            PostgresStorage.KeepLoaded(ReloadAsync, ReloadEvery, "TrustOverrides", stop);
 
         /// <summary>Reads them all again; keeps what memory has when PostgreSQL does not answer.</summary>
-        internal static async Task ReloadAsync()
+        internal static async Task<bool> ReloadAsync()
         {
-            if (!PostgresStorage.Ready) return;
+            if (!PostgresStorage.Ready) return false;
             try
             {
                 var all = await Repositories.DetectionLearning.AllOverridesAsync();
                 _all = new ConcurrentDictionary<(long, long), TrustOverride>(all.ToDictionary(o => (o.ChatId, o.UserId)));
+                return true;
             }
             catch (Exception e)
             {
                 ErrorReporter.Report(e, "Loading the members set back to new");
+                return false;
             }
         }
 

@@ -404,7 +404,7 @@ namespace Enforcer5
         /// maintains, so no Telegram calls are made; the ID is the fallback.
         /// </summary>
         public static void LogCallback(long chatId, User admin, string callbackData, Message buttonMessage = null,
-            (InlineKeyboardMarkup Keys, string Text) shown = default, InlineKeyboardMarkup redrawn = null)
+            (InlineKeyboardMarkup Keys, string Text) shown = default, InlineKeyboardMarkup redrawn = null, bool inAdminChat = false)
         {
             var target = "";
             var parts = callbackData.Split(':');
@@ -415,7 +415,8 @@ namespace Enforcer5
             if (parts.Length >= 3 && UserTargetCallbacks.Contains(parts[0]) && long.TryParse(parts[2], out var targetId))
                 target = GetCachedUserName(targetId);
             LogCommand(chatId, admin.Id, admin.FirstName, GetCachedGroupTitle(chatId), callbackData, target,
-                linkMessageId: CallbackLinkMessageId(chatId, parts, buttonMessage));
+                linkMessageId: inAdminChat ? buttonMessage?.MessageId : CallbackLinkMessageId(chatId, parts, buttonMessage),
+                linkChatId: inAdminChat ? buttonMessage?.Chat.Id : null);
         }
 
         // Report buttons, with the position of the report's message id in their callback data.
@@ -519,7 +520,9 @@ namespace Enforcer5
             }
             if (!FirstLog(message)) return;
             LogCommand(chatId, message.From.Id, message.From.FirstName, GetCachedGroupTitle(chatId), message.Text,
-                targetId > 0 ? ArgTargetName(targetId) : "");
+                targetId > 0 ? ArgTargetName(targetId) : "",
+                // Typed in the group's admin chat; not from a private chat, which has no links.
+                linkMessageId: message.MessageId, linkChatId: message.Chat.Id);
         }
 
         private static bool FirstLog(Message message)
@@ -583,7 +586,7 @@ namespace Enforcer5
 
 
         public static void LogCommand(long chatId, long adminId, string adminName, string groupname, string command, string replyto = "", bool isCallback = false,
-            long? linkMessageId = null, bool digestDuringRaid = false)
+            long? linkMessageId = null, bool digestDuringRaid = false, long? linkChatId = null)
         {
             var lang = Methods.GetGroupLanguage(chatId).Doc;
             if (string.IsNullOrEmpty(replyto))
@@ -594,7 +597,7 @@ namespace Enforcer5
             if (!isCallback)
             {
                 SendToLogChannel(chatId, lang, () => Methods.GetLocaleString(lang, "logMessageCommand", ShownName(adminId, adminName), ShownActor(adminId), command, $"{groupname} ({Ids.Mark(chatId)})", replyto), linkMessageId,
-                    digestDuringRaid);
+                    digestDuringRaid, linkChatId);
             }
             else
             {
@@ -613,13 +616,13 @@ namespace Enforcer5
         /// has lost access to the channel, the setting is removed and the group told. The text is
         /// only built when there is a channel, and a failure building it is reported like a failed
         /// send, as before this was split out of LogCommand. With <paramref name="linkMessageId"/>
-        /// the post gets a button to that message in the group.
+        /// the post gets a button to that message in the group, or in <paramref name="linkChatId"/>; for what is done from
+        /// the group's admin chat, to the message there.
         /// </summary>
         internal static void SendToLogChannel(long chatId, XDocument lang, Func<string> text, long? linkMessageId = null,
-            bool digestDuringRaid = false)
+            bool digestDuringRaid = false, long? linkChatId = null)
         {
-            // A message id of the admin chat links to nothing in the group.
-            if (AdminChatRun.Is(chatId)) linkMessageId = null;
+            if (AdminChatRun.LogLink(chatId) is { } asked) (linkChatId, linkMessageId) = asked;
             if (LogChannelOf(chatId) is { } logChat)
             {
                 try
@@ -632,7 +635,7 @@ namespace Enforcer5
                         return;
                     }
                     // Posted in the background (LogQueue), which also handles a channel the bot lost.
-                    LogQueue.Enqueue(chatId, logChat, text(), LogLinkUrl(chatId, linkMessageId),
+                    LogQueue.Enqueue(chatId, logChat, text(), LogLinkUrl(linkChatId ?? chatId, linkMessageId),
                         Methods.GetLocaleString(lang, "goToMessage"));
                 }
                 catch (Exception e)

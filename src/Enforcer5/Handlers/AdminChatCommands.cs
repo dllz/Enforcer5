@@ -41,6 +41,12 @@ namespace Enforcer5.Handlers
         /// <summary>Asked about first.</summary>
         internal static readonly HashSet<string> Confirmed = Set("ban", "tempban", "kick", "mute", "tempmute", "warn", "prewarn", "resetSettings");
 
+        /// <summary>
+        /// Of those, the ones the group is told about: also offered silently (Daniel, 2026-12-27), told only in the admin
+        /// chat and the log channel.
+        /// </summary>
+        internal static readonly HashSet<string> Announced = Set("ban", "tempban", "kick", "mute", "tempmute", "warn", "prewarn");
+
         /// <summary>About someone: without a name they would act on whoever types them.</summary>
         internal static readonly HashSet<string> NeedTarget = Set("ban", "tempban", "kick", "mute", "tempmute", "warn", "prewarn", "unban",
             "unmute", "removewarn", "resetwarns", "status", "user", "history", "check", "media", "getuser", "disablewatch", "enablewatch",
@@ -113,14 +119,16 @@ namespace Enforcer5.Handlers
                 return;
             }
             var token = Save(pending);
-            Show(pending, shown, Described(pending), new InlineKeyboardMarkup(new[]
+            var buttons = new List<InlineKeyboardButton>
             {
-                new InlineKeyboardButton(Methods.GetLocaleString(lang, "batchRun"), $"{Trigger}:{token}:run") { Style = ButtonStyles.Removes },
+                new(Methods.GetLocaleString(lang, "batchRun"), $"{Trigger}:{token}:run") { Style = ButtonStyles.Removes },
                 InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "batchCancel"), $"{Trigger}:{token}:no")
-            }));
+            };
+            if (Announced.Contains(command.Trigger)) buttons.Insert(1, InlineKeyboardButton.WithCallbackData("🤫", $"{Trigger}:{token}:silent"));
+            Show(pending, shown, Described(pending), new InlineKeyboardMarkup(new[] { buttons.ToArray() }));
         }
 
-        /// <summary><c>acmd:{token}:{group|run|no}</c>: only for the admin who typed the command, still one of the group's.</summary>
+        /// <summary><c>acmd:{token}:{group|run|silent|no}</c>: only for the admin who typed the command, still one of the group's.</summary>
         internal static void Pressed(CallbackQuery call)
         {
             var parts = call.Data.Split(':');
@@ -146,7 +154,7 @@ namespace Enforcer5.Handlers
                 Show(pending, call.Message, Methods.GetLocaleString(chatLang, "warnReasonCancelled"));
                 return;
             }
-            var confirmed = parts[2] == "run";
+            var confirmed = parts[2] is "run" or "silent";
             if (!confirmed && pending.Group == null && long.TryParse(parts[2], out var chosen)) pending = pending with { Group = chosen };
             var command = Find(pending.Text);
             // Unlinked, or no admin any more since it was typed.
@@ -160,12 +168,13 @@ namespace Enforcer5.Handlers
                 Continue(pending, command, call.Message);
                 return;
             }
-            Show(pending, call.Message, Described(pending));
-            Run(pending, command);
+            var silent = parts[2] == "silent" && Announced.Contains(command.Trigger);
+            Show(pending, call.Message, Described(pending) + (silent ? " 🤫" : ""));
+            Run(pending, command, silent);
         }
 
         /// <summary>Runs it as if it were typed in the group, answered in the admin chat.</summary>
-        private static void Run(Pending pending, Models.Commands command)
+        private static void Run(Pending pending, Models.Commands command, bool silent = false)
         {
             var group = pending.Group.Value;
             var update = new Update
@@ -179,7 +188,7 @@ namespace Enforcer5.Handlers
             var before = ErrorReporter.Current;
             // A command of this admin in the group, also when a button confirmed it: for the log channel and the labels.
             ErrorReporter.Current = ErrorContext.From(update);
-            using var run = AdminChatRun.Begin(group, pending.AdminChat, pending.MessageId);
+            using var run = AdminChatRun.Begin(group, pending.AdminChat, pending.MessageId, silent: silent);
             try
             {
                 Interlocked.Increment(ref Bot.CommandsReceived);
@@ -204,7 +213,7 @@ namespace Enforcer5.Handlers
         {
             if (group is not { } chatId || call.Message is not { } message || !Buttons.Contains(trigger) ||
                 !AdminChats.GroupsOf(message.Chat.Id).Contains(chatId)) return false;
-            using var run = AdminChatRun.Begin(chatId, message.Chat.Id, message.MessageId, message.MessageId);
+            using var run = AdminChatRun.Begin(chatId, message.Chat.Id, message.MessageId, message.MessageId, Silent(message.Chat.Id, message.MessageId));
             handle(new CallbackQuery
             {
                 Id = call.Id, From = call.From, Data = call.Data, ChatInstance = call.ChatInstance,
@@ -225,7 +234,7 @@ namespace Enforcer5.Handlers
                 var question = message.ReplyToMessage.MessageId;
                 if (Data.Repositories.WarnReasons.GetPendingAsync(group, question).GetAwaiter().GetResult() == null) continue;
                 if (!IsGroupsAdmin(message.From.Id, group)) return;
-                using var run = AdminChatRun.Begin(group, message.Chat.Id, message.MessageId, question);
+                using var run = AdminChatRun.Begin(group, message.Chat.Id, message.MessageId, question, Silent(message.Chat.Id, question));
                 WarnRemovals.AnswerFromReply(new Message
                 {
                     Id = message.MessageId, Date = message.Date, Chat = GroupChat(group), From = message.From, Text = message.Text,
@@ -236,6 +245,8 @@ namespace Enforcer5.Handlers
         }
 
         // ------------------------------------------------------------------ helpers
+
+        private static bool Silent(long adminChat, int messageId) => AdminChatRun.WasSilentAsync(adminChat, messageId).GetAwaiter().GetResult();
 
         private static Chat GroupChat(long group)
         {

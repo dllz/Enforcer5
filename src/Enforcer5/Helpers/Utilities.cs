@@ -965,6 +965,7 @@ namespace Enforcer5.Helpers
             InlineKeyboardMarkup customMenu = null, ParseMode parseMode = ParseMode.Html, [CallerMemberName]string parentMethod = "",
             string plainText = null)
         {
+            id = AdminChatRun.SendChat(id);
             Message result = null;
             try
             {
@@ -1100,13 +1101,14 @@ namespace Enforcer5.Helpers
         }
         /// <summary>
         /// What a command did to a member (banned, muted, warned, ...): a reply to it. Run from the admin chat, the notice
-        /// goes to the group, with its buttons, and the admin chat is told too.
+        /// goes to the group, with its buttons, and the admin chat is told too; run silently, only the admin chat is.
         /// </summary>
         internal static void SendNotice(string message, Update command, InlineKeyboardMarkup keyboard = null)
         {
             var chatId = command.Message.Chat.Id;
-            if (AdminChatRun.Is(chatId)) Send(message, chatId, keyboard);
-            SendReply(message, command, AdminChatRun.Is(chatId) ? null : keyboard);
+            var tellGroup = AdminChatRun.TellGroup(chatId);
+            if (tellGroup) Send(message, chatId, keyboard);
+            SendReply(message, command, tellGroup ? null : keyboard);
         }
 
         internal static Message SendReply(string message, Update msg,[CallerMemberName]string parentMethod = "")
@@ -1156,6 +1158,7 @@ namespace Enforcer5.Helpers
         internal static async Task<Message> SendAsync(string message, long id,
             InlineKeyboardMarkup customMenu = null, ParseMode parseMode = ParseMode.Html)
         {
+            id = AdminChatRun.SendChat(id);
             try
             {
                 Interlocked.Increment(ref MessagesSent);

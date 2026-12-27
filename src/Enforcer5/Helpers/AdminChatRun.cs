@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using Telegram.Bot.Requests.Abstractions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
@@ -24,10 +25,14 @@ namespace Enforcer5.Helpers
         private readonly long _adminChat;
         private readonly int _command;
         private readonly ConcurrentDictionary<int, byte> _messages = new();
+        private readonly bool _silent;
+        private int _asked;
         private volatile bool _over;
 
-        private AdminChatRun(long group, long adminChat, int command, int? message)
+        private AdminChatRun(long group, long adminChat, int command, int? message, bool silent)
         {
+            _silent = silent;
+            _asked = command;
             _group = group;
             _adminChat = adminChat;
             _command = command;
@@ -36,8 +41,21 @@ namespace Enforcer5.Helpers
 
         /// <param name="command">The message answered to: the command, or the one the button is under.</param>
         /// <param name="message">A message of the bot in the admin chat the work may edit.</param>
-        internal static AdminChatRun Begin(long group, long adminChat, int command, int? message = null) =>
-            Running.Value = new AdminChatRun(group, adminChat, command, message);
+        /// <param name="silent">
+        /// Nothing is said in the group (Daniel, 2026-12-27): what would be goes to the admin chat instead. The messages it
+        /// leaves there are remembered (<see cref="WasSilentAsync"/>), so what their buttons do stays silent as well.
+        /// </param>
+        internal static AdminChatRun Begin(long group, long adminChat, int command, int? message = null, bool silent = false) =>
+            Running.Value = new AdminChatRun(group, adminChat, command, message, silent);
+
+        /// <summary>How long a silent action's buttons stay silent; warns are rarely taken off later.</summary>
+        internal static readonly TimeSpan SilentFor = TimeSpan.FromDays(180);
+
+        private static string SilentKey(long adminChat, int messageId) => $"adminchat:silent:{adminChat}:{messageId}";
+
+        /// <summary>Whether the bot's message in the admin chat came from a silent run.</summary>
+        internal static async Task<bool> WasSilentAsync(long adminChat, int messageId) =>
+            (await Redis.db.StringGetAsync(SilentKey(adminChat, messageId))).HasValue;
 
         private static AdminChatRun Current => Running.Value is { _over: false } run ? run : null;
 
@@ -55,11 +73,27 @@ namespace Enforcer5.Helpers
         /// </summary>
         internal static void Include(int messageId)
         {
-            if (Current is { } run) run._messages[messageId] = 0;
+            if (Current is not { } run) return;
+            run._messages[messageId] = 0;
+            run._asked = messageId; // the question answered since is deleted; this stays
         }
 
         /// <summary>Whether a command of <paramref name="chatId"/> is being run from its admin chat.</summary>
         internal static bool Is(long chatId) => Current?._group == chatId;
+
+        /// <summary>Whether the group is to be told as well: a run for it, and not a silent one.</summary>
+        internal static bool TellGroup(long chatId) => Current is { _silent: false } run && run._group == chatId;
+
+        /// <summary>Where a message meant for <paramref name="chatId"/> goes: a silent run's never to the group.</summary>
+        internal static long SendChat(long chatId) => Current is { _silent: true } run && run._group == chatId ? run._adminChat : chatId;
+
+        /// <summary>What the log channel links to: where it was asked for in the admin chat. Null outside a run for the group.</summary>
+        internal static (long Chat, long Message)? LogLink(long chatId) =>
+            Current is { } run && run._group == chatId ? (run._adminChat, run._asked) : null;
+
+        /// <summary>Where a kick's notice, posted later by the queue, goes: the admin chat (as a reply) for a silent one, else the group on its own.</summary>
+        internal static (long? Chat, int? ReplyTo)? KickNotice(long chatId) =>
+            Current is not { } run || run._group != chatId ? null : run._silent ? (run._adminChat, run._command) : (null, null);
 
         /// <summary>The chat to tell whoever is acting in: the admin chat during a run for the group, else the group.</summary>
         internal static long AnswerChat(long chatId) => Current is { } run && run._group == chatId ? run._adminChat : chatId;
@@ -72,10 +106,10 @@ namespace Enforcer5.Helpers
         internal static long MessageChat(long chatId, int messageId) =>
             Current is { } run && run._group == chatId && run.Holds(messageId) ? run._adminChat : chatId;
 
-        /// <summary>Says <paramref name="text"/> in the admin chat too, for a command whose own message goes to the group; nothing outside a run.</summary>
+        /// <summary>Says <paramref name="text"/> in the admin chat too, for a command whose own message goes to the group; nothing outside a run, or in a silent one, whose message is there already.</summary>
         internal static void Echo(string text)
         {
-            if (Current is { } run) Bot.SendReply(text, run._adminChat, run._command);
+            if (Current is { _silent: false } run) Bot.SendReply(text, run._adminChat, run._command);
         }
 
         private static readonly ConcurrentDictionary<Type, (PropertyInfo Chat, PropertyInfo Reply, PropertyInfo Message)> Properties = new();
@@ -87,14 +121,17 @@ namespace Enforcer5.Helpers
             var (target, reply, message) = Properties.GetOrAdd(request.GetType(), type =>
                 (type.GetProperty("ChatId"), type.GetProperty("ReplyParameters"), type.GetProperty("MessageId")));
             var there = reply?.GetValue(request) is ReplyParameters { MessageId: { } to } && run.Holds(to) ||
-                        message?.GetValue(request) is int id && run.Holds(id);
+                        message?.GetValue(request) is int id && run.Holds(id) ||
+                        run._silent && FloodControl.LaneOf(((IRequest)request).MethodName) == Lane.Message && message == null;
             if (there && target?.CanWrite == true) target.SetValue(request, new ChatId(run._adminChat));
         }
 
         /// <summary>The gateway: a message the run sent to the admin chat, which it may edit later.</summary>
         internal static void Sent(object result)
         {
-            if (Current is { } run && result is Message message && message.Chat?.Id == run._adminChat) run._messages[message.MessageId] = 0;
+            if (Current is not { } run || result is not Message message || message.Chat?.Id != run._adminChat) return;
+            run._messages[message.MessageId] = 0;
+            if (run._silent) Redis.db.StringSetAsync(SilentKey(run._adminChat, message.MessageId), "1", SilentFor).Forget();
         }
     }
 }

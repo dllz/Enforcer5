@@ -33,29 +33,24 @@ namespace Enforcer5.Accounts
         private static ImmutableDictionary<(long Chat, long New), AccountLink> _byNew = ImmutableDictionary<(long, long), AccountLink>.Empty;
 
         internal static void Start(CancellationToken stop) =>
-            Bot.StartService(async ct =>
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    await ReloadAsync();
-                    await Clock.WaitAsync(ReloadEvery, ct);
-                }
-            }, stop, "AccountLinks");
+            PostgresStorage.KeepLoaded(ReloadAsync, ReloadEvery, "AccountLinks", stop);
 
         /// <summary>Reads them all again; keeps what memory has when PostgreSQL does not answer.</summary>
-        internal static async Task ReloadAsync()
+        internal static async Task<bool> ReloadAsync()
         {
-            if (!PostgresStorage.Ready) return;
+            if (!PostgresStorage.Ready) return false;
             try
             {
                 var before = _byNew;
                 var all = await Repositories.AccountLinks.JoinedAsync();
                 // A join made while this was reading wins; the next reload has it.
                 Interlocked.CompareExchange(ref _byNew, all.ToImmutableDictionary(l => (l.ChatId, l.NewId)), before);
+                return true;
             }
             catch (Exception e)
             {
                 ErrorReporter.Report(e, "Loading the joined accounts");
+                return false;
             }
         }
 

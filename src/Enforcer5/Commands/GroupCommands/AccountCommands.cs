@@ -199,7 +199,7 @@ namespace Enforcer5
                         ? Methods.GetLocaleString(lang, "accRefused")
                         : Commands.AccountPair(oldId, newId) + "\n" +
                           Methods.GetLocaleString(lang, "accDone", Ids.Mention(call.From.Id, call.From.FirstName));
-                    if (link != null) AccountSuggestions.Log(chatId, call.From, link);
+                    if (link != null) AccountSuggestions.Log(chatId, call.From, link, call.Message);
                     break;
                 case "no":
                     text = Methods.GetLocaleString(lang, "warnReasonCancelled");

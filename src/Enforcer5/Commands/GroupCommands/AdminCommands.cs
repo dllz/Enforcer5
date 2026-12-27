@@ -959,7 +959,7 @@ namespace Enforcer5
                 }
                 Bot.Api.EditMessageText(chatId, call.Message.MessageId,
                     Methods.GetLocaleString(lang, "userBanned")).Forget();
-                if (AdminChatRun.Is(chatId))
+                if (AdminChatRun.TellGroup(chatId))
                     Bot.Send(Methods.GetLocaleString(lang, "SuccesfulBan", Ids.Named(userId, Detection.DetectionReports.StoredName(userId)),
                         Ids.Named(call.From.Id, call.From.FirstName)), chatId);
             }
@@ -986,13 +986,13 @@ namespace Enforcer5
             {
                 var limitText = preText + Commands.WarnLimitText(lang, result, Ids.Mark(userId));
                 Bot.Api.EditMessageText(chatId, call.Message.MessageId, limitText, parseMode: ParseMode.Html).Forget();
-                if (AdminChatRun.Is(chatId)) Bot.Send(limitText, chatId);
+                if (AdminChatRun.TellGroup(chatId)) Bot.Send(limitText, chatId);
                 return;
             }
             var text = Methods.GetLocaleString(lang, "warn", Ids.Mark(userId), result.Count, result.Max);
             Bot.Api.EditMessageText(chatId, call.Message.MessageId, preText + text,
                 replyMarkup: Key.CreateMarkupFromMenu(Commands.WarnButtons(lang, chatId, userId)), parseMode: ParseMode.Html).Forget();
-            if (AdminChatRun.Is(chatId))
+            if (AdminChatRun.TellGroup(chatId))
                 Bot.Send(preText + text, chatId, Key.CreateMarkupFromMenu(Commands.WarnButtons(lang, chatId, userId)));
         }
 
