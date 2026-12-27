@@ -634,6 +634,28 @@ namespace Enforcer5.Storage
     }
 
     /// <summary>
+    /// Two accounts of one person in a group (Daniel, 2026-12-27): suggested to the admins, joined by one, declined ("not
+    /// the same", never suggested again) or undone. One row per group and pair, for this group only:
+    /// <c>user_identity_links</c> would join them everywhere, roles included. The <c>carried_</c> counts are the old
+    /// account's warns added to the new one's, taken off again when it is undone.
+    /// </summary>
+    internal sealed class GroupAccountLinkEntity
+    {
+        public long LinkId { get; set; }
+        public long GroupId { get; set; }
+        public long OldAccountId { get; set; }
+        public long NewAccountId { get; set; }
+        public string Status { get; set; }
+        public string Source { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+        public long? DecidedByAccountId { get; set; }
+        public DateTimeOffset? DecidedAt { get; set; }
+        public int CarriedWarns { get; set; }
+        public int CarriedPrewarns { get; set; }
+        public int CarriedMedia { get; set; }
+    }
+
+    /// <summary>
     /// A member an admin set back to new with /untrust (build step 7b): new in the group whatever their
     /// counts, until an admin restores them. <c>messages_at_set</c> is their message count then, so the
     /// bot can tell how much they talked since and offer to restore them.

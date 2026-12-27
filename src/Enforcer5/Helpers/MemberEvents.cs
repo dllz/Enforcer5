@@ -43,6 +43,8 @@ namespace Enforcer5.Helpers
                     if (user.IsBot) Detection.BotGuard.Joined(message.Chat.Id, user, message.From?.Id != user.Id ? message.From : null);
                     // Names that copy an admin or a bot of the group, or claim to be staff (Detection step 10).
                     Detection.NameSigns.OnJoin(message.Chat.Id, user);
+                    // Someone the group knows under an earlier account.
+                    Accounts.AccountSuggestions.OnJoin(message.Chat.Id, user);
                     var addedBy = message.From != null && message.From.Id != user.Id ? message.From.Id : (long?)null;
                     Detection.MemberData.Joined(message.Chat.Id, user, at, addedBy.HasValue ? "added" : "unknown", null, addedBy.HasValue);
                     Join(new JoinEvent(message.Chat.Id, user.Id, at, addedBy.HasValue ? "added" : "unknown", null, null, addedBy), false);
@@ -97,6 +99,7 @@ namespace Enforcer5.Helpers
                     // Big groups get no service message for a join, so no welcome from it.
                     else Service.WelcomeFromMemberUpdate(update.Chat, user, update.From);
                     Detection.NameSigns.OnJoin(update.Chat.Id, user);
+                    Accounts.AccountSuggestions.OnJoin(update.Chat.Id, user);
                     Bot.Dispatch(() => Joins.JoinLog.JoinedAsync(update.Chat.Id, user.Id), "JoinLog.Joined");
                     // via_join_request is only for a request made without a link: one through a link that asks says so on
                     // the link, and comes from whoever approved it (22 such links on prod counted as plain ones, 2026-12-22).

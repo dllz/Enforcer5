@@ -227,11 +227,11 @@ namespace Enforcer5.Storage
             {
                 entity.ToTable("report_copies", table =>
                 {
-                    table.HasCheckConstraint("report_copies_kind_check", "kind IN ('member', 'trial', 'learn', 'restore')");
+                    table.HasCheckConstraint("report_copies_kind_check", "kind IN ('member', 'trial', 'learn', 'restore', 'join')");
                     table.HasCheckConstraint("report_copies_filter_check", "(kind = 'trial') = (filter_id IS NOT NULL)");
                     table.HasCheckConstraint("report_copies_adjustment_check", "(kind = 'learn') = (adjustment_id IS NOT NULL)");
                     table.HasCheckConstraint("report_copies_decision_check",
-                        "decision IS NULL OR decision IN ('ban', 'mute', 'fine', 'live', 'extend', 'delete', 'undo', 'keep', 'restore', 'keepnew', 'warn', 'prewarn', 'handled')");
+                        "decision IS NULL OR decision IN ('ban', 'mute', 'fine', 'live', 'extend', 'delete', 'undo', 'keep', 'restore', 'keepnew', 'warn', 'prewarn', 'handled', 'joined', 'declined')");
                     table.HasCheckConstraint("report_copies_decided_check", "(decision IS NULL) = (decided_at IS NULL)");
                     table.HasCheckConstraint("report_copies_edition_check", "edition IN ('normal', 'premium')");
                 });
@@ -247,6 +247,31 @@ namespace Enforcer5.Storage
                 entity.HasIndex(x => new { x.GroupId, x.FilterId }, "report_copies_filter_idx").HasFilter("filter_id IS NOT NULL");
                 entity.HasIndex(x => x.SentAt, "report_copies_sent_idx");
                 entity.HasIndex(x => x.AdjustmentId, "report_copies_adjustment_idx").HasFilter("adjustment_id IS NOT NULL");
+            });
+
+            modelBuilder.Entity<GroupAccountLinkEntity>(entity =>
+            {
+                entity.ToTable("group_account_links", table =>
+                {
+                    table.HasCheckConstraint("group_account_links_status_check", "status IN ('suggested', 'joined', 'declined', 'undone')");
+                    table.HasCheckConstraint("group_account_links_source_check", "source IN ('command', 'suggestion')");
+                    table.HasCheckConstraint("group_account_links_accounts_check", "old_account_id <> new_account_id");
+                });
+                entity.HasKey(x => x.LinkId);
+                entity.Property(x => x.LinkId).UseIdentityAlwaysColumn();
+                entity.Property(x => x.Status).IsRequired();
+                entity.Property(x => x.Source).IsRequired();
+                entity.Property(x => x.CarriedWarns).HasDefaultValue(0);
+                entity.Property(x => x.CarriedPrewarns).HasDefaultValue(0);
+                entity.Property(x => x.CarriedMedia).HasDefaultValue(0);
+                entity.HasOne<GroupEntity>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.OldAccountId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.NewAccountId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<TelegramAccountEntity>().WithMany().HasForeignKey(x => x.DecidedByAccountId).OnDelete(DeleteBehavior.SetNull);
+                entity.HasIndex(x => new { x.GroupId, x.OldAccountId, x.NewAccountId }, "group_account_links_pair_idx").IsUnique();
+                // An account continues in one other, and continues one other: chains, never forks.
+                entity.HasIndex(x => new { x.GroupId, x.OldAccountId }, "group_account_links_joined_old_idx").IsUnique().HasFilter("status = 'joined'");
+                entity.HasIndex(x => new { x.GroupId, x.NewAccountId }, "group_account_links_joined_new_idx").IsUnique().HasFilter("status = 'joined'");
             });
 
             modelBuilder.Entity<MemberTrustOverrideEntity>(entity =>

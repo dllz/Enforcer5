@@ -392,6 +392,8 @@ namespace Enforcer5
             "resetwarns", "removewarn", "resetPrewarns", "removePrewarn",
             "userbuttonresetwarn", "userbuttonremwarns", "usermediaremwarns", "usermediaresetwarn",
             "warnreason", Recovery.RecoveryOffers.Trigger,
+            // The join itself, as /joinaccounts; looking and turning round are not worth a line.
+            CallBacks.AccountJoin, Accounts.AccountSuggestions.Trigger,
             // One line for the whole batch, at its end.
             Actions.Batches.Trigger
         };

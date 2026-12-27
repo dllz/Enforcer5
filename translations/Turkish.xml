@@ -3009,4 +3009,43 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Katılma isteği yöneticilere bırakıldı: baskın modu açık</value>
   </string>
+  <string key="accUsage">
+    <value>İki hesap belirt: birini diğerinin kimliği veya @kullanıcıadı ile yanıtla ya da ikisini de gönder, örneğin /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>Bu hesaplar birleştirilemez. İkisi de bu grupta görülmüş olmalı, hiçbiri bot olmamalı ve başka bir hesapla zaten birleştirilmiş olmamalı (/unjoinaccounts bunu geri alır).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;Bu aynı kişi mi?&lt;/b&gt;\nYalnızca {0} grubunda ikinci hesap birincinin devamı olur:\n• eklenen uyarılar: {1}, ön uyarılar {2}, medya uyarıları {3}\n• güven için sayılan mesajlar: {4} ve buradaki süre\nAktarılmaz, gerekirse yeniden ayarla: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Aynı kişi</value>
+  </string>
+  <string key="accNotSame">
+    <value>Aynı kişi değil</value>
+  </string>
+  <string key="accDone">
+    <value>✅ {0} birleştirdi: bu grupta aynı kişi.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} aynı kişi olmadığını söyledi.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} bu hesapları ayırdı. Eklenen uyarılar geri alındı.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Bu hesap burada başka bir hesapla birleştirilmemiş.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0}, {1} grubuna katıldı. Bu, yeni hesabıyla {2} mi?\nEşleşme: {3}\n\n{4} Aynı kullanıcı adı\n{5} Aynı ad\n{6} Eski hesap silinmiş\n{7} Eski hesap gruptan ayrılmış\n{8} Eski hesap burada banlı\n{9} Daha yeni hesap\nEski hesabın son etkinliği: {10} gün önce</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Aynı kişi: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Enforcer'a iki hesabın bu grupta aynı kişi olduğunu söyler, örneğin bir hesap silindikten sonra. Yeni hesap eskisinin uyarılarını alır; eskisinin mesajları ve buradaki süresi güven için sayılır. Roller aktarılmaz. Önce ne olacağını görür, sonra onaylarsın. Grubun yönetici sohbetinde de çalışır.\n\nÖrnek:\n/{0} [diğer hesabın kimliği veya kullanıcı adı] bir kullanıcıyı yanıtlayarak\n/{0} [Kimlik] [Kimlik]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>/joinaccounts işlemini geri alır: hesaplar yeniden ayrılır ve eklenen uyarılar kaldırılır.\n\nÖrnek:\n/{0} bir kullanıcıyı yanıtlayarak\n/{0} [Kimlik veya kullanıcı adı]</value>
+  </string>
 </strings>

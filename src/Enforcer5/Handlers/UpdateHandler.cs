@@ -435,7 +435,10 @@ namespace Enforcer5.Handlers
                         return;
                     }
                     if (command.GroupAdminOnly && !Methods.IsGroupAdmin(update) &
-                        !Methods.IsGlobalAdmin(update.Message.From.Id) & !Constants.Devs.Contains(update.Message.From.Id))
+                        !Methods.IsGlobalAdmin(update.Message.From.Id) & !Constants.Devs.Contains(update.Message.From.Id) &&
+                        // These act on the linked group: its admins may, whoever is admin of the chat itself.
+                        !(adminChat && Commands.AccountCommandNames.Contains(command.Trigger) &&
+                          Detection.AdminChats.GroupsOf(update.Message.Chat.Id).Any(g => Methods.IsGroupAdmin(update.Message.From.Id, g))))
                     {
                         Bot.SendReply(
                             Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc,
@@ -555,7 +558,7 @@ namespace Enforcer5.Handlers
         /// </summary>
         internal static readonly HashSet<string> AdminChatCommands = new(StringComparer.OrdinalIgnoreCase)
         {
-            "start", "extra", "extradel", "extralist"
+            "start", "extra", "extradel", "extralist", "joinaccounts", "unjoinaccounts"
         };
 
         /// <summary>A group command in an admin chat: says what the bot is for here.</summary>

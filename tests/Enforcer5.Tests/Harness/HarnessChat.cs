@@ -154,6 +154,8 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Detection.DetectionSettings.ResetForTests();
             Enforcer5.Detection.DetectionEngine.ResetForTests();
             Enforcer5.Detection.AdminChats.ResetForTests();
+            Enforcer5.Accounts.AccountLinks.ResetForTests();
+            Enforcer5.Accounts.AccountSuggestions.ResetForTests();
             Hashes.Install(Redis);
             Keys.Install(Redis);
             Enforcer5.Helpers.Redis.UseForTests(Redis.Object);
@@ -230,6 +232,8 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Detection.DetectionSettings.ResetForTests();
             Enforcer5.Detection.DetectionEngine.ResetForTests();
             await Enforcer5.Detection.TrustOverrides.ReloadAsync();
+            Enforcer5.Accounts.AccountLinks.ResetForTests();
+            await Enforcer5.Accounts.AccountLinks.ReloadAsync();
             await Enforcer5.Detection.BotGuard.ReloadAsync();
             Roles.ResetForTests();
             await Roles.LoadAsync();
@@ -592,6 +596,8 @@ ORDER BY until_at", new { Edition = BanHistory.Edition, ChatId })).ToArray();
             Enforcer5.Detection.DetectionSettings.ResetForTests();
             Enforcer5.Detection.DetectionEngine.ResetForTests();
             Enforcer5.Detection.AdminChats.ResetForTests();
+            Enforcer5.Accounts.AccountLinks.ResetForTests();
+            Enforcer5.Accounts.AccountSuggestions.ResetForTests();
             if (_world.Database != null) await _world.Database.DisposeAsync();
             if (_world.ConnectionString != null) await Storage.TestPostgres.ReleaseMigratedAsync(_world.ConnectionString);
         }

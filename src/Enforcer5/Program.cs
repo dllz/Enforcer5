@@ -127,6 +127,8 @@ namespace Enforcer5
             Detection.FilterTrials.Start(Bot.ShutdownToken);
             // Members set back to new, and the levels Detection learns from the admins' decisions.
             Detection.TrustOverrides.Start(Bot.ShutdownToken);
+            // Accounts the admins joined as one person.
+            Accounts.AccountLinks.Start(Bot.ShutdownToken);
             Detection.TrustLearning.Start(Bot.ShutdownToken);
             // Channel and website reputation, implicit labels and each group's retention, nightly.
             Detection.DetectionData.Start(Bot.ShutdownToken);

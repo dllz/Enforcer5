@@ -1101,6 +1101,96 @@ namespace Enforcer5.Storage.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Enforcer5.Storage.GroupAccountLinkEntity", b =>
+                {
+                    b.Property<long>("LinkId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("link_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("LinkId"));
+
+                    b.Property<int>("CarriedMedia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("carried_media");
+
+                    b.Property<int>("CarriedPrewarns")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("carried_prewarns");
+
+                    b.Property<int>("CarriedWarns")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("carried_warns");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<long?>("DecidedByAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("decided_by_account_id");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<long>("NewAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("new_account_id");
+
+                    b.Property<long>("OldAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("old_account_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("LinkId");
+
+                    b.HasIndex("DecidedByAccountId");
+
+                    b.HasIndex("NewAccountId");
+
+                    b.HasIndex("OldAccountId");
+
+                    b.HasIndex(new[] { "GroupId", "NewAccountId" }, "group_account_links_joined_new_idx")
+                        .IsUnique()
+                        .HasFilter("status = 'joined'");
+
+                    b.HasIndex(new[] { "GroupId", "OldAccountId" }, "group_account_links_joined_old_idx")
+                        .IsUnique()
+                        .HasFilter("status = 'joined'");
+
+                    b.HasIndex(new[] { "GroupId", "OldAccountId", "NewAccountId" }, "group_account_links_pair_idx")
+                        .IsUnique();
+
+                    b.ToTable("group_account_links", null, t =>
+                        {
+                            t.HasCheckConstraint("group_account_links_accounts_check", "old_account_id <> new_account_id");
+
+                            t.HasCheckConstraint("group_account_links_source_check", "source IN ('command', 'suggestion')");
+
+                            t.HasCheckConstraint("group_account_links_status_check", "status IN ('suggested', 'joined', 'declined', 'undone')");
+                        });
+                });
+
             modelBuilder.Entity("Enforcer5.Storage.GroupBotEntity", b =>
                 {
                     b.Property<long>("GroupId")
@@ -2962,13 +3052,13 @@ namespace Enforcer5.Storage.Migrations
 
                             t.HasCheckConstraint("report_copies_decided_check", "(decision IS NULL) = (decided_at IS NULL)");
 
-                            t.HasCheckConstraint("report_copies_decision_check", "decision IS NULL OR decision IN ('ban', 'mute', 'fine', 'live', 'extend', 'delete', 'undo', 'keep', 'restore', 'keepnew', 'warn', 'prewarn', 'handled')");
+                            t.HasCheckConstraint("report_copies_decision_check", "decision IS NULL OR decision IN ('ban', 'mute', 'fine', 'live', 'extend', 'delete', 'undo', 'keep', 'restore', 'keepnew', 'warn', 'prewarn', 'handled', 'joined', 'declined')");
 
                             t.HasCheckConstraint("report_copies_edition_check", "edition IN ('normal', 'premium')");
 
                             t.HasCheckConstraint("report_copies_filter_check", "(kind = 'trial') = (filter_id IS NOT NULL)");
 
-                            t.HasCheckConstraint("report_copies_kind_check", "kind IN ('member', 'trial', 'learn', 'restore')");
+                            t.HasCheckConstraint("report_copies_kind_check", "kind IN ('member', 'trial', 'learn', 'restore', 'join')");
                         });
                 });
 
@@ -3835,6 +3925,32 @@ namespace Enforcer5.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("UserIdAtTime")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Enforcer5.Storage.GroupAccountLinkEntity", b =>
+                {
+                    b.HasOne("Enforcer5.Storage.TelegramAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Enforcer5.Storage.GroupEntity", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Enforcer5.Storage.TelegramAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("NewAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Enforcer5.Storage.TelegramAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OldAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Enforcer5.Storage.GroupBotEntity", b =>

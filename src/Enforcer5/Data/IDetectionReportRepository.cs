@@ -17,6 +17,8 @@ namespace Enforcer5.Data
         internal const string Trial = "trial";
         internal const string Learn = "learn";
         internal const string Restore = "restore";
+        /// <summary>Whether a new member is someone known under another account (Accounts/AccountSuggestions).</summary>
+        internal const string Join = "join";
 
         /// <summary>For <see cref="Learn"/>: the change it tells about.</summary>
         internal long? AdjustmentId { get; init; }
@@ -26,6 +28,9 @@ namespace Enforcer5.Data
 
         internal static ReportKey ForRestore(long chatId, long userId, DateTimeOffset openedAt) =>
             new ReportKey(Restore, chatId, userId, null, openedAt);
+
+        internal static ReportKey ForJoin(long chatId, long userId, DateTimeOffset openedAt) =>
+            new ReportKey(Join, chatId, userId, null, openedAt);
 
         internal static ReportKey ForMember(long chatId, long userId, DateTimeOffset openedAt) =>
             new ReportKey(Member, chatId, userId, null, openedAt);
@@ -55,6 +60,9 @@ namespace Enforcer5.Data
         /// null when there is none. After a restart, so a new sign edits it rather than sending another.
         /// </summary>
         Task<StoredReport> LatestMemberReportAsync(long chatId, long userId, DateTimeOffset since);
+
+        /// <summary>The same for a question about whether they are someone known (<see cref="ReportKey.Join"/>).</summary>
+        Task<StoredReport> LatestJoinQuestionAsync(long chatId, long userId, DateTimeOffset since);
 
         /// <summary>A report or notice by its key, or null.</summary>
         Task<StoredReport> GetAsync(ReportKey key);

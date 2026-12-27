@@ -196,6 +196,7 @@ ORDER BY c.table_name", transaction: transaction)).ToList();
             Detection.DetectionSettings.Forget(chatId);
             AdminDirectory.Forget(chatId);
             _ = Detection.AdminChats.ReloadAsync();
+            _ = Accounts.AccountLinks.ReloadAsync();
         }
 
         internal static void ResetForTests() => Done.Clear();

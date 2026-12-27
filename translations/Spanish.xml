@@ -4047,4 +4047,49 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="joinLogLeftRaid">
     <value>⏳ Solicitud de ingreso en manos de los admins: el modo raid está activado</value>
   </string>
+  <string key="accUsage">
+    <value>Indica dos cuentas: responde a una con el ID o @usuario de la otra, o envía las dos, como /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>No se pueden unir estas cuentas. Ambas deben haberse visto en este grupo, ninguna puede ser un bot ni estar ya unida a otra cuenta (/unjoinaccounts lo deshace).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;¿Es la misma persona?&lt;/b&gt;\nSolo en {0}, la segunda cuenta continúa la primera:\n• advertencias añadidas: {1}, preadvertencias {2}, por multimedia {3}\n• mensajes que cuentan para la confianza: {4}, y el tiempo aquí\nNo se transfiere, vuelve a darlo si hace falta: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Misma persona</value>
+  </string>
+  <string key="accNotSame">
+    <value>No es la misma</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Unidas por {0}: la misma persona en este grupo.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} dijo que no es la misma persona.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} separó estas cuentas. Las advertencias añadidas se han quitado.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Esta cuenta no está unida a otra aquí.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} entró en {1}. ¿Es {2} con una cuenta nueva?\nCoincidencia: {3}\n\n{4} Mismo nombre de usuario\n{5} Mismo nombre\n{6} Cuenta antigua eliminada\n{7} Cuenta antigua salió\n{8} Cuenta antigua baneada aquí\n{9} Cuenta más nueva\nÚltima actividad de la cuenta antigua: hace {10} días</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Misma persona que: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Indica a Enforcer que dos cuentas son la misma persona en este grupo, por ejemplo tras eliminarse una cuenta. La nueva recibe las advertencias de la antigua, y sus mensajes y tiempo aquí cuentan para la confianza. Los roles no se transfieren. Primero ves lo que pasará y lo confirmas. También funciona en el chat de admins del grupo.\n\nEjemplo:\n/{0} [ID o usuario de la otra cuenta] respondiendo a un usuario\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Deshace /joinaccounts: las cuentas vuelven a estar separadas y se quitan las advertencias añadidas.\n\nEjemplo:\n/{0} respondiendo a un usuario\n/{0} [ID o usuario]</value>
+  </string>
+  <string key="cmdjoinaccounts">
+    <value>Dos cuentas son la misma persona</value>
+  </string>
+  <string key="cmdunjoinaccounts">
+    <value>Separar cuentas unidas</value>
+  </string>
 </strings>

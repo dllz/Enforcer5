@@ -66,11 +66,34 @@ namespace Enforcer5.Helpers
         /// <summary>The member's message count and since when they are here (null: from before this was recorded).</summary>
         internal static async Task<(long Messages, DateTime? SinceUtc)> CountsAsync(long chatId, long userId)
         {
-            var values = await Redis.db.HashGetAsync($"{chatId}:users:{userId}", new RedisValue[] { "msgs", "first", "joined" })
-                         ?? Array.Empty<RedisValue>();
+            var values = await ValuesAsync(chatId, userId);
             var since = new[] { Long(values, 1), Long(values, 2) }.Where(v => v.HasValue).Select(v => v.Value).DefaultIfEmpty().Max();
             return (Long(values, 0) ?? 0, since > 0 ? DateTimeOffset.FromUnixTimeSeconds(since).UtcDateTime : null);
         }
+
+        /// <summary>
+        /// What Redis holds about the member: <c>msgs</c>, <c>first</c> and <c>joined</c>. For someone an admin joined with
+        /// their earlier account (<see cref="Accounts.AccountLinks"/>): the messages of all of them, since the first.
+        /// </summary>
+        private static async Task<RedisValue[]> ValuesAsync(long chatId, long userId)
+        {
+            var values = await OwnValuesAsync(chatId, userId);
+            var earlier = Accounts.AccountLinks.Earlier(chatId, userId);
+            if (earlier.Count == 0) return values;
+            var messages = Long(values, 0) ?? 0;
+            var since = values;
+            foreach (var account in earlier) // latest first, so the first one's dates stay
+            {
+                var theirs = await OwnValuesAsync(chatId, account);
+                if (Long(theirs, 0) is not { } count) continue;
+                messages += count;
+                since = theirs;
+            }
+            return new[] { messages, since.ElementAtOrDefault(1), since.ElementAtOrDefault(2) };
+        }
+
+        private static async Task<RedisValue[]> OwnValuesAsync(long chatId, long userId) =>
+            await Redis.db.HashGetAsync($"{chatId}:users:{userId}", new RedisValue[] { "msgs", "first", "joined" }) ?? Array.Empty<RedisValue>();
 
         /// <summary>Usual joins an hour in <paramref name="chatId"/>; null when not known yet.</summary>
         internal static double? JoinsPerHour(long chatId) =>
@@ -82,16 +105,16 @@ namespace Enforcer5.Helpers
         /// </summary>
         internal static async Task<TrustLevel> OfAsync(long chatId, long userId, Func<bool> isAdmin = null)
         {
-            var db = Redis.db;
-            var member = db.HashGetAsync($"{chatId}:users:{userId}", new RedisValue[] { "msgs", "first", "joined" });
+            var member = ValuesAsync(chatId, userId);
             var auth = Roles.ContainsAsync(chatId, Data.RoleList.Authorized, userId);
             var watch = Roles.ContainsAsync(chatId, Data.RoleList.Exempt, userId);
             await Task.WhenAll(member, auth, watch);
             if (auth.Result || watch.Result) return TrustLevel.Approved;
-            var values = member.Result ?? Array.Empty<RedisValue>();
+            var values = member.Result;
             var level = Level(chatId, Long(values, 0), Long(values, 1), Long(values, 2), Clock.UtcNow);
             // An admin set them back to new: new until an admin restores them.
-            if (level == TrustLevel.Established && Detection.TrustOverrides.IsSet(chatId, userId)) level = TrustLevel.New;
+            if (level == TrustLevel.Established && (Detection.TrustOverrides.IsSet(chatId, userId) ||
+                Accounts.AccountLinks.Earlier(chatId, userId).Any(a => Detection.TrustOverrides.IsSet(chatId, a)))) level = TrustLevel.New;
             if (level == TrustLevel.New && isAdmin != null && isAdmin()) return TrustLevel.Admin;
             return level;
         }
@@ -109,8 +132,7 @@ namespace Enforcer5.Helpers
         /// <summary>The member's level with the counts behind it, for /user. <paramref name="isAdmin"/> as in <see cref="OfAsync"/>.</summary>
         internal static async Task<Description> DescribeAsync(long chatId, long userId, Func<bool> isAdmin)
         {
-            var db = Redis.db;
-            var values = await db.HashGetAsync($"{chatId}:users:{userId}", new RedisValue[] { "msgs", "first", "joined" }) ?? Array.Empty<RedisValue>();
+            var values = await ValuesAsync(chatId, userId);
             var level = await OfAsync(chatId, userId, isAdmin);
             var first = Long(values, 1);
             var joined = Long(values, 2);

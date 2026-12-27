@@ -4245,4 +4245,49 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="joinLogLeftRaid">
     <value>⏳ Join request left for the admins: raid mode is on</value>
   </string>
+  <string key="accUsage">
+    <value>Name two accounts: reply to one with the ID or @username of the other, or send both, like /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>These accounts can't be joined. Both must have been seen in this group, neither may be a bot, and neither may be joined to another account already (/unjoinaccounts undoes that).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;Is this the same person?&lt;/b&gt;\nOnly in {0}, the second account goes on from the first:\n• warns added: {1}, prewarns {2}, media warns {3}\n• messages counted for trust: {4}, and the time here\nNot carried over, set again if needed: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Same person</value>
+  </string>
+  <string key="accNotSame">
+    <value>Not the same</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Joined by {0}: the same person in this group.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} said this is not the same person.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} took these accounts apart. The warns that were added are off again.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>This account is not joined to another one here.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} joined {1}. Is this {2} with a new account?\nMatch: {3}\n\n{4} Same username\n{5} Same name\n{6} Old account deleted\n{7} Old account left\n{8} Old account banned here\n{9} Newer account\nOld account last active: {10} days ago</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Same person as: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Tells Enforcer that two accounts are the same person in this group, for example after an account was deleted. The new account gets the old one's warns, and its messages and time here count for trust. Roles are not carried over. You see what happens first and confirm it. Also works in the group's admin chat.\n\nExample:\n/{0} [ID or username of the other account] while replying to a user\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Undoes /joinaccounts: the accounts are separate again and the added warns are taken off.\n\nExample:\n/{0} while replying to a user\n/{0} [ID or username]</value>
+  </string>
+  <string key="cmdjoinaccounts">
+    <value>Two accounts are the same person</value>
+  </string>
+  <string key="cmdunjoinaccounts">
+    <value>Undo joined accounts</value>
+  </string>
 </strings>

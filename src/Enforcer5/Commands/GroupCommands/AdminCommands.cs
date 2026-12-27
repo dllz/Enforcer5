@@ -178,7 +178,8 @@ namespace Enforcer5
                 };
 
                 var text = Methods.GetUserInfo(userid, update.Message.Chat.Id, update.Message.Chat.Title, lang)
-                           + "\n" + TrustText(update.Message.Chat.Id, userid, lang);
+                           + "\n" + TrustText(update.Message.Chat.Id, userid, lang)
+                           + LinkedAccountsText(update.Message.Chat.Id, userid, lang);
                 Bot.SendReply(text, update, Key.CreateMarkupFromMenu(userMenu));
             }
             catch (Exception e)

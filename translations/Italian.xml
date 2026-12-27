@@ -3027,4 +3027,43 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Richiesta di ingresso lasciata agli admin: la modalità raid è attiva</value>
   </string>
+  <string key="accUsage">
+    <value>Indica due account: rispondi a uno con l'ID o l'@username dell'altro, oppure inviali entrambi, ad esempio /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>Questi account non possono essere uniti. Entrambi devono essere stati visti in questo gruppo, nessuno dei due può essere un bot o essere già unito a un altro account (/unjoinaccounts annulla l'unione).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;È la stessa persona?&lt;/b&gt;\nSolo in {0}, il secondo account continua il primo:\n• warn aggiunti: {1}, prewarn {2}, warn per media {3}\n• messaggi che contano per la fiducia: {4}, e il tempo qui\nNon trasferiti, da reimpostare se serve: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Stessa persona</value>
+  </string>
+  <string key="accNotSame">
+    <value>Non è la stessa</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Uniti da {0}: la stessa persona in questo gruppo.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} ha detto che non è la stessa persona.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} ha separato questi account. I warn aggiunti sono stati tolti.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Questo account non è unito a un altro qui.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} è entrato in {1}. È {2} con un nuovo account?\nCorrispondenza: {3}\n\n{4} Stesso username\n{5} Stesso nome\n{6} Vecchio account eliminato\n{7} Vecchio account uscito\n{8} Vecchio account bannato qui\n{9} Account più recente\nUltima attività del vecchio account: {10} giorni fa</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Stessa persona di: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Dice a Enforcer che due account sono la stessa persona in questo gruppo, ad esempio dopo che un account è stato eliminato. Il nuovo riceve i warn del vecchio, i cui messaggi e tempo qui contano per la fiducia. I ruoli non vengono trasferiti. Prima vedi cosa succede e poi confermi. Funziona anche nella chat admin del gruppo.\n\nEsempio:\n/{0} [ID o username dell'altro account] in risposta a un utente\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Annulla /joinaccounts: gli account tornano separati e i warn aggiunti vengono tolti.\n\nEsempio:\n/{0} in risposta a un utente\n/{0} [ID o username]</value>
+  </string>
 </strings>

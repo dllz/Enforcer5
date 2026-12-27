@@ -34,10 +34,10 @@ namespace Enforcer5
                 Bot.SendReply(Methods.GetLocaleString(lang, "UnableToGetID"), update);
                 return;
             }
-            string text;
+            IReadOnlyList<string> texts;
             try
             {
-                text = UserHistoryText(Repositories.MemberHistory.GetAsync(chat.Id, userId).GetAwaiter().GetResult(), userId, chat.Title, lang);
+                texts = UserHistoryTexts(chat.Id, userId, chat.Title, lang);
             }
             catch (Exception e)
             {
@@ -45,9 +45,16 @@ namespace Enforcer5
                 Bot.SendReply(Methods.GetLocaleString(lang, "failed"), update);
                 return;
             }
-            Bot.SendPrivately(update, lang, text);
+            foreach (var text in texts) Bot.SendPrivately(update, lang, text);
             Service.LogCommand(update, update.Message.Text);
         }
+
+        /// <summary>The history of the account, then of the same person's other accounts here (<see cref="Accounts.AccountLinks"/>), a message each.</summary>
+        internal static IReadOnlyList<string> UserHistoryTexts(long chatId, long userId, string title, XDocument lang) =>
+            new[] { userId }.Concat(Accounts.AccountLinks.Others(chatId, userId)).Take(5)
+                .Select(id => UserHistoryText(Repositories.MemberHistory.GetAsync(chatId, id).GetAwaiter().GetResult(), id, title, lang)
+                              + (id == userId ? LinkedAccountsText(chatId, userId, lang) : ""))
+                .ToList();
 
         /// <summary>When someone joined the group and what they were called (Daniel, 2026-12-22), as an admin gets it in private.</summary>
         internal static string UserHistoryText(MemberHistory history, long userId, string title, XDocument lang)
@@ -99,9 +106,9 @@ namespace Enforcer5
             string answer;
             try
             {
-                var history = Repositories.MemberHistory.GetAsync(chatId, userId).GetAwaiter().GetResult();
-                Bot.Api.SendMessage(call.From.Id, Commands.UserHistoryText(history, userId, Commands.GroupTitle(chatId), lang), ParseMode.Html,
-                    linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }).GetAwaiter().GetResult();
+                foreach (var text in Commands.UserHistoryTexts(chatId, userId, Commands.GroupTitle(chatId), lang))
+                    Bot.Api.SendMessage(call.From.Id, text, ParseMode.Html,
+                        linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }).GetAwaiter().GetResult();
                 answer = "botPm";
             }
             catch (Exception e) when (Bot.AsApiError(e)?.ErrorCode == 403)

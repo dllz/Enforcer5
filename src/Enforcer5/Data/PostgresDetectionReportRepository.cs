@@ -62,7 +62,7 @@ JOIN groups g ON g.group_id = r.group_id
 JOIN telegram_chats c ON c.chat_id = g.chat_id
 LEFT JOIN telegram_accounts a ON a.account_id = r.account_id
 WHERE c.telegram_chat_id = @ChatId AND r.kind = @Kind AND r.edition = @Edition AND r.opened_at = @OpenedAt
-  AND (@Kind NOT IN ('member', 'restore') OR a.telegram_user_id = @UserId)
+  AND (@Kind NOT IN ('member', 'restore', 'join') OR a.telegram_user_id = @UserId)
   AND (@Kind <> 'trial' OR r.filter_id = @FilterId)
   AND (@Kind <> 'learn' OR r.adjustment_id = @AdjustmentId)";
 
@@ -98,7 +98,13 @@ ORDER BY r.copy_id", Args(key)))).ToList();
             return Stored(key, rows);
         }
 
-        public async Task<StoredReport> LatestMemberReportAsync(long chatId, long userId, DateTimeOffset since)
+        public Task<StoredReport> LatestMemberReportAsync(long chatId, long userId, DateTimeOffset since) =>
+            LatestAsync(ReportKey.Member, chatId, userId, since);
+
+        public Task<StoredReport> LatestJoinQuestionAsync(long chatId, long userId, DateTimeOffset since) =>
+            LatestAsync(ReportKey.Join, chatId, userId, since);
+
+        private async Task<StoredReport> LatestAsync(string kind, long chatId, long userId, DateTimeOffset since)
         {
             await using var connection = await Database.OpenConnectionAsync();
             var opened = await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition(@"
@@ -107,11 +113,11 @@ FROM report_copies r
 JOIN groups g ON g.group_id = r.group_id
 JOIN telegram_chats c ON c.chat_id = g.chat_id
 JOIN telegram_accounts a ON a.account_id = r.account_id
-WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND r.kind = 'member' AND r.edition = @Edition
+WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND r.kind = @Kind AND r.edition = @Edition
   AND r.opened_at >= @Since",
-                new { ChatId = chatId, UserId = userId, BanHistory.Edition, Since = Utc(since) }));
+                new { ChatId = chatId, UserId = userId, Kind = kind, BanHistory.Edition, Since = Utc(since) }));
             if (opened == null) return null;
-            return await GetAsync(ReportKey.ForMember(chatId, userId, Offset(opened.Value)));
+            return await GetAsync(new ReportKey(kind, chatId, userId, null, Offset(opened.Value)));
         }
 
         public async Task<(string Decision, long? By)> DecideAsync(ReportKey key, string decision, long actorId, DateTimeOffset at)
@@ -139,7 +145,7 @@ UPDATE report_copies r SET decision = @Decision, decided_by_account_id = @Actor,
 FROM groups g, telegram_chats c
 WHERE g.group_id = r.group_id AND c.chat_id = g.chat_id AND c.telegram_chat_id = @ChatId
   AND r.kind = @Kind AND r.edition = @Edition AND r.opened_at = @OpenedAt AND r.decision IS NULL
-  AND (@Kind NOT IN ('member', 'restore') OR r.account_id = (SELECT account_id FROM telegram_accounts WHERE telegram_user_id = @UserId))
+  AND (@Kind NOT IN ('member', 'restore', 'join') OR r.account_id = (SELECT account_id FROM telegram_accounts WHERE telegram_user_id = @UserId))
   AND (@Kind <> 'trial' OR r.filter_id = @FilterId)
   AND (@Kind <> 'learn' OR r.adjustment_id = @AdjustmentId)",
                 new

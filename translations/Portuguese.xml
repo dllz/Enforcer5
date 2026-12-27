@@ -3012,4 +3012,43 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Pedido de entrada deixado para os admins: o modo raid está ligado</value>
   </string>
+  <string key="accUsage">
+    <value>Indique duas contas: responda a uma com o ID ou @username da outra, ou envie as duas, como /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>Estas contas não podem ser unidas. As duas precisam ter sido vistas neste grupo, nenhuma pode ser um bot nem já estar unida a outra conta (/unjoinaccounts desfaz isso).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;É a mesma pessoa?&lt;/b&gt;\nSó em {0}, a segunda conta continua a primeira:\n• warns adicionados: {1}, prewarns {2}, warns por mídia {3}\n• mensagens que contam para a confiança: {4}, e o tempo aqui\nNão transferido, defina de novo se precisar: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Mesma pessoa</value>
+  </string>
+  <string key="accNotSame">
+    <value>Não é a mesma</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Unidas por {0}: a mesma pessoa neste grupo.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} disse que não é a mesma pessoa.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} separou estas contas. Os warns adicionados foram retirados.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Esta conta não está unida a outra aqui.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} entrou em {1}. É {2} com uma conta nova?\nCorrespondência: {3}\n\n{4} Mesmo username\n{5} Mesmo nome\n{6} Conta antiga excluída\n{7} Conta antiga saiu\n{8} Conta antiga banida aqui\n{9} Conta mais nova\nÚltima atividade da conta antiga: há {10} dias</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Mesma pessoa que: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Diz ao Enforcer que duas contas são a mesma pessoa neste grupo, por exemplo depois que uma conta foi excluída. A nova recebe os warns da antiga, e as mensagens e o tempo dela aqui contam para a confiança. Cargos não são transferidos. Primeiro você vê o que acontece e depois confirma. Também funciona no chat de admins do grupo.\n\nExemplo:\n/{0} [ID ou username da outra conta] enquanto responde a um usuário\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Desfaz /joinaccounts: as contas ficam separadas de novo e os warns adicionados são retirados.\n\nExemplo:\n/{0} enquanto responde a um usuário\n/{0} [ID ou username]</value>
+  </string>
 </strings>

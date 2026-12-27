@@ -63,6 +63,10 @@ namespace Enforcer5.Data
         internal static PostgresMemberHistoryRepository MemberHistory { get; set; } =
             new(() => Storage.PostgresStorage.Database);
 
+        // PostgreSQL. Which accounts are one person in a group (Accounts/AccountLinks).
+        internal static PostgresAccountLinkRepository AccountLinks { get; set; } =
+            new(() => Storage.PostgresStorage.Database);
+
         internal static IRaidCaptureRepository RaidCapture { get; set; } =
             new PostgresRaidCaptureRepository(() => Storage.PostgresStorage.Database);
 

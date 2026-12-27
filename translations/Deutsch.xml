@@ -3073,4 +3073,43 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="joinLogLeftRaid">
     <value>⏳ Beitrittsanfrage den Admins überlassen: Raid-Modus ist an</value>
   </string>
+  <string key="accUsage">
+    <value>Nenne zwei Accounts: Antworte auf einen mit der ID oder dem @Benutzernamen des anderen, oder sende beide, z. B. /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>Diese Accounts können nicht verbunden werden. Beide müssen in dieser Gruppe gesehen worden sein, keiner darf ein Bot oder schon mit einem anderen Account verbunden sein (/unjoinaccounts macht das rückgängig).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;Ist das dieselbe Person?&lt;/b&gt;\nNur in {0} führt der zweite Account den ersten fort:\n• Verwarnungen dazu: {1}, Vorverwarnungen {2}, wegen Medien {3}\n• Nachrichten, die für das Vertrauen zählen: {4}, und die Zeit hier\nNicht übernommen, bei Bedarf neu setzen: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Dieselbe Person</value>
+  </string>
+  <string key="accNotSame">
+    <value>Nicht dieselbe</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Verbunden von {0}: in dieser Gruppe dieselbe Person.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} sagt, das ist nicht dieselbe Person.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} hat diese Accounts getrennt. Die übernommenen Verwarnungen sind wieder weg.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Dieser Account ist hier mit keinem anderen verbunden.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} ist {1} beigetreten. Ist das {2} mit einem neuen Account?\nÜbereinstimmung: {3}\n\n{4} Gleicher Benutzername\n{5} Gleicher Name\n{6} Alter Account gelöscht\n{7} Alter Account hat die Gruppe verlassen\n{8} Alter Account hier gebannt\n{9} Neuerer Account\nAlter Account zuletzt aktiv: vor {10} Tagen</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Dieselbe Person wie: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Sagt Enforcer, dass zwei Accounts in dieser Gruppe dieselbe Person sind, z. B. nachdem ein Account gelöscht wurde. Der neue bekommt die Verwarnungen des alten, und dessen Nachrichten und Zeit hier zählen für das Vertrauen. Rollen werden nicht übernommen. Du siehst zuerst, was passiert, und bestätigst es. Geht auch im Admin-Chat der Gruppe.\n\nBeispiel:\n/{0} [ID oder Benutzername des anderen Accounts] mit Antwort auf einen Benutzer\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Macht /joinaccounts rückgängig: Die Accounts sind wieder getrennt und die übernommenen Verwarnungen werden entfernt.\n\nBeispiel:\n/{0} mit Antwort auf einen Benutzer\n/{0} [ID oder Benutzername]</value>
+  </string>
 </strings>

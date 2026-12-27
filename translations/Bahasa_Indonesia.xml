@@ -3253,4 +3253,43 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Permintaan bergabung diserahkan ke admin: mode raid aktif</value>
   </string>
+  <string key="accUsage">
+    <value>Sebutkan dua akun: balas salah satunya dengan ID atau @username akun lainnya, atau kirim keduanya, misalnya /joinaccounts 123 456.</value>
+  </string>
+  <string key="accRefused">
+    <value>Akun-akun ini tidak bisa digabungkan. Keduanya harus pernah terlihat di grup ini, bukan bot, dan belum digabungkan dengan akun lain (/unjoinaccounts membatalkannya).</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;Apakah ini orang yang sama?&lt;/b&gt;\nHanya di {0}, akun kedua melanjutkan akun pertama:\n• peringatan ditambahkan: {1}, pra-peringatan {2}, peringatan media {3}\n• pesan yang dihitung untuk kepercayaan: {4}, dan lamanya di sini\nTidak dipindahkan, atur lagi jika perlu: {5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ Orang yang sama</value>
+  </string>
+  <string key="accNotSame">
+    <value>Bukan orang yang sama</value>
+  </string>
+  <string key="accDone">
+    <value>✅ Digabungkan oleh {0}: orang yang sama di grup ini.</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} bilang ini bukan orang yang sama.</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} memisahkan akun-akun ini. Peringatan yang ditambahkan sudah dihapus lagi.</value>
+  </string>
+  <string key="accNotJoined">
+    <value>Akun ini tidak digabungkan dengan akun lain di sini.</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} bergabung ke {1}. Apakah ini {2} dengan akun baru?\nKecocokan: {3}\n\n{4} Username sama\n{5} Nama sama\n{6} Akun lama dihapus\n{7} Akun lama sudah keluar\n{8} Akun lama diban di sini\n{9} Akun lebih baru\nAkun lama terakhir aktif: {10} hari lalu</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 Orang yang sama dengan: {0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>Memberi tahu Enforcer bahwa dua akun adalah orang yang sama di grup ini, misalnya setelah sebuah akun dihapus. Akun baru menerima peringatan akun lama, dan pesan serta lamanya di sini dihitung untuk kepercayaan. Peran tidak dipindahkan. Kamu melihat dulu apa yang terjadi lalu mengonfirmasinya. Bisa juga di chat admin grup.\n\nContoh:\n/{0} [ID atau username akun lainnya] sambil membalas pengguna\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>Membatalkan /joinaccounts: akun-akun terpisah lagi dan peringatan yang ditambahkan dihapus.\n\nContoh:\n/{0} sambil membalas pengguna\n/{0} [ID atau username]</value>
+  </string>
 </strings>

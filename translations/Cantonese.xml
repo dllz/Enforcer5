@@ -2603,4 +2603,43 @@ UPDATE LOG
   <string key="joinLogLeftRaid">
     <value>⏳ 入群申請留返俾管理員決定：突襲模式開緊</value>
   </string>
+  <string key="accUsage">
+    <value>請講明兩個帳號：回覆其中一個，再寫另一個嘅 ID 或 @用戶名，或者兩個一齊打，例如 /joinaccounts 123 456。</value>
+  </string>
+  <string key="accRefused">
+    <value>呢兩個帳號合併唔到。兩個都要喺呢個群組出現過，唔可以係機械人，亦唔可以已經同其他帳號合併咗（/unjoinaccounts 可以還原）。</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;係咪同一個人？&lt;/b&gt;\n只限喺 {0}，第二個帳號會接續第一個：\n• 加上嘅警告：{1}，預先警告 {2}，多媒體警告 {3}\n• 計入信任嘅訊息：{4}，同埋喺度嘅時間\n唔會轉移，有需要請重新設定：{5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ 同一個人</value>
+  </string>
+  <string key="accNotSame">
+    <value>唔係同一個人</value>
+  </string>
+  <string key="accDone">
+    <value>✅ {0} 已合併：喺呢個群組係同一個人。</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} 話唔係同一個人。</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} 已經將呢兩個帳號分開，加咗嘅警告已經攞走。</value>
+  </string>
+  <string key="accNotJoined">
+    <value>呢個帳號喺度冇同其他帳號合併。</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} 入咗 {1}。係咪 {2} 用新帳號返嚟？\n吻合程度：{3}\n\n{4} 用戶名一樣\n{5} 名一樣\n{6} 舊帳號已刪除\n{7} 舊帳號已經退群\n{8} 舊帳號喺度被封鎖\n{9} 帳號比較新\n舊帳號最後活躍：{10} 日前</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 同一個人：{0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>話俾 Enforcer 知兩個帳號喺呢個群組係同一個人，例如舊帳號刪除咗之後。新帳號會攞到舊帳號嘅警告，舊帳號嘅訊息同喺度嘅時間會計入信任。身分權限唔會轉移。你會先睇到結果再確認。喺群組嘅管理員群組都用得。\n\n例子:\n/{0} [另一個帳號嘅 ID 或用戶名] 回覆其他人時使用\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>還原 /joinaccounts：帳號重新分開，加咗嘅警告會攞走。\n\n例子:\n/{0} 回覆其他人時使用\n/{0} [ID 或用戶名]</value>
+  </string>
 </strings>

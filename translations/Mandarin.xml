@@ -2738,4 +2738,43 @@ Example:
   <string key="joinLogLeftRaid">
     <value>⏳ 入群申请留给管理员处理：突袭模式已开启</value>
   </string>
+  <string key="accUsage">
+    <value>请指定两个账号：回复其中一个并写上另一个的 ID 或 @用户名，或者把两个都发出来，例如 /joinaccounts 123 456。</value>
+  </string>
+  <string key="accRefused">
+    <value>无法关联这两个账号。两个都必须在本群出现过，不能是机器人，也不能已经和其他账号关联（/unjoinaccounts 可以撤销）。</value>
+  </string>
+  <string key="accPreview">
+    <value>&lt;b&gt;这是同一个人吗？&lt;/b&gt;\n仅在 {0} 中，第二个账号将延续第一个账号：\n• 增加的警告：{1}，预警告 {2}，媒体警告 {3}\n• 计入信任的消息：{4}，以及在这里的时间\n不会转移，如有需要请重新设置：{5}</value>
+  </string>
+  <string key="accSame">
+    <value>✅ 同一个人</value>
+  </string>
+  <string key="accNotSame">
+    <value>不是同一个人</value>
+  </string>
+  <string key="accDone">
+    <value>✅ 已由 {0} 关联：在本群是同一个人。</value>
+  </string>
+  <string key="accDeclined">
+    <value>➖ {0} 表示这不是同一个人。</value>
+  </string>
+  <string key="accUndone">
+    <value>↩️ {0} 已取消关联这两个账号，之前增加的警告已去除。</value>
+  </string>
+  <string key="accNotJoined">
+    <value>这个账号在这里没有和其他账号关联。</value>
+  </string>
+  <string key="accSuggest">
+    <value>👥 {0} 加入了 {1}。这是换了新账号的 {2} 吗？\n匹配程度：{3}\n\n{4} 用户名相同\n{5} 名字相同\n{6} 旧账号已注销\n{7} 旧账号已退群\n{8} 旧账号在本群被封禁\n{9} 账号较新\n旧账号最后活跃：{10} 天前</value>
+  </string>
+  <string key="accLinked">
+    <value>👥 同一个人：{0}</value>
+  </string>
+  <string key="hcommandjoinaccounts">
+    <value>告诉 Enforcer 两个账号在本群是同一个人，例如旧账号被注销之后。新账号会得到旧账号的警告，旧账号的消息和在这里的时间会计入信任。权限身份不会转移。你会先看到结果再确认。也可以在本群的管理员群里使用。\n\n例子:\n/{0} [另一个账号的 ID 或用户名] 回复用户\n/{0} [ID] [ID]</value>
+  </string>
+  <string key="hcommandunjoinaccounts">
+    <value>撤销 /joinaccounts：账号重新分开，增加的警告会去除。\n\n例子:\n/{0} 回复用户\n/{0} [ID 或用户名]</value>
+  </string>
 </strings>
