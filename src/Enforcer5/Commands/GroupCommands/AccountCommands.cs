@@ -81,7 +81,7 @@ namespace Enforcer5
         /// <summary>The groups an accounts command is about: this one, or in an admin chat those the sender is an admin of.</summary>
         private static IReadOnlyList<long> GroupsFor(Message message) =>
             AdminChats.IsAdminChat(message.Chat.Id)
-                ? AdminChats.GroupsOf(message.Chat.Id).Where(g => Methods.IsGroupAdmin(message.From.Id, g)).ToList()
+                ? AdminChats.GroupsOf(message.Chat.Id).Where(g => Handlers.AdminChatCommands.IsGroupsAdmin(message.From.Id, g)).ToList()
                 : new[] { message.Chat.Id };
 
         /// <summary>

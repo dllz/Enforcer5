@@ -119,21 +119,22 @@ namespace Enforcer5.Helpers
                 case Refusal.BotNotAdmin:
                     // Removed, or muted (it then leaves unless it is an admin): nothing to say there. Otherwise at most
                     // every 3 hours, for every way it comes up (Daniel, 2026-11-06; it was every 10 minutes).
-                    if (BotRights.CannotPost(chatId) || !MutedGroups.MayTellNotAdmin(chatId)) break;
-                    Bot.Send(GetLocaleString(doc, "botNotAdmin"), chatId);
+                    var toldIn = AdminChatRun.AnswerChat(chatId);
+                    if (toldIn == chatId && (BotRights.CannotPost(chatId) || !MutedGroups.MayTellNotAdmin(chatId))) break;
+                    Bot.Send(GetLocaleString(doc, "botNotAdmin"), toldIn);
                     break;
                 case Refusal.TargetIsAdmin:
-                    if (targetIsAdminKey != null) Bot.Send(GetLocaleString(doc, targetIsAdminKey), chatId);
+                    if (targetIsAdminKey != null) Bot.Send(GetLocaleString(doc, targetIsAdminKey), AdminChatRun.AnswerChat(chatId));
                     break;
                 case Refusal.NotFound:
                     // The person is not (or no longer) in the chat: nothing to tell.
                     break;
                 case Refusal.Blocked:
                     // An action hook's own words, if it had any.
-                    if (!string.IsNullOrEmpty(result.Error?.Message)) Bot.Send(result.Error.Message, chatId);
+                    if (!string.IsNullOrEmpty(result.Error?.Message)) Bot.Send(result.Error.Message, AdminChatRun.AnswerChat(chatId));
                     break;
                 default:
-                    if (result.Error != null) SendError(result.Error, chatId, doc);
+                    if (result.Error != null) SendError(result.Error, AdminChatRun.AnswerChat(chatId), doc);
                     break;
             }
             return false;

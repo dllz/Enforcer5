@@ -48,6 +48,7 @@ namespace Enforcer5.Helpers
             // as running until the call is done, not only while it waits for its slot: otherwise the
             // test harness saw it as finished the moment its wait ended and moved time on before the
             // request went out.
+            AdminChatRun.Redirect(request);
             var chatId = request is IChatTargetable { ChatId.Identifier: { } id } ? id : 0;
             // Marked ids: <code> in HTML, nothing elsewhere. Mentions link, except a group's own admins in that group: a
             // link notifies them like an @mention (Daniel, 2026-11-30).
@@ -72,6 +73,7 @@ namespace Enforcer5.Helpers
                     result = await SendPacedAsync(request, cancellationToken).ConfigureAwait(false);
                 }
                 if (chatId < 0) BotRights.Succeeded(chatId, request.MethodName);
+                AdminChatRun.Sent(result);
                 return result;
             }
             catch (Exception e) when (chatId < 0 && e is ApiRequestException { ErrorCode: not 429 })

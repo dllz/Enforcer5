@@ -29,10 +29,13 @@ namespace Enforcer5
                     return;
                 }
                 RaidGuard.End(chatId, update.Message.From.Id);
+                AdminChatRun.Echo(Methods.GetLocaleString(lang, "raidDone"));
                 Service.LogCommand(update, update.Message.Text);
                 return;
             }
             RaidGuard.Activate(chatId, RaidActions.All, "command", update.Message.From.Id);
+            // The raid notice itself goes to the group.
+            AdminChatRun.Echo(Methods.GetLocaleString(lang, "raidDone"));
             Service.LogCommand(update, update.Message.Text);
         }
 

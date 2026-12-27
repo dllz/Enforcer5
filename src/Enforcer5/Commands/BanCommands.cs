@@ -48,8 +48,9 @@ namespace Enforcer5
                         // As /ban: what the admin typed, or the message the kick replied to.
                         var reason = args.Length > 1 && !string.IsNullOrEmpty(args[1]) ? args[1] : update.Message.ReplyToMessage?.Text;
                         // The group hears it from the kick's own message (KickNotices), edited once they can rejoin.
-                        Methods.KickUser(update.Message.Chat.Id, userid, lang.Doc, reason, update.Message.From.Id,
-                            stat: "kick");
+                        if (Methods.KickUser(update.Message.Chat.Id, userid, lang.Doc, reason, update.Message.From.Id,
+                                stat: "kick"))
+                            AdminChatRun.Echo(Methods.GetLocaleString(lang.Doc, "done"));
                     }
                     catch (Exception e)
                     {
@@ -158,7 +159,7 @@ namespace Enforcer5
                     ? WarnLimitText(lang.Doc, result, targetnick)
                     : Methods.GetLocaleString(lang.Doc, "warn", targetnick, result.Count, result.Max);
                 var markup = result.Escalation != null ? null : Key.CreateMarkupFromMenu(WarnButtons(lang.Doc, chatId, warnedId));
-                if (update != null) Bot.SendReply(made + warnText, update, markup);
+                if (update != null) Bot.SendNotice(made + warnText, update, markup);
                 else Bot.Send(made + warnText, chatId, customMenu: markup);
                 return result;
             }
@@ -177,7 +178,7 @@ namespace Enforcer5
                             $"removePrewarn:{chatId}:{warnedId}") { Style = ButtonStyles.Positive },
                     }
                 };
-                if (update != null) Bot.SendReply(text, update, Key.CreateMarkupFromMenu(solvedMenu));
+                if (update != null) Bot.SendNotice(text, update, Key.CreateMarkupFromMenu(solvedMenu));
                 else Bot.Send(text, chatId, customMenu: Key.CreateMarkupFromMenu(solvedMenu));
                 return result;
             }
@@ -189,7 +190,7 @@ namespace Enforcer5
                 var limitText = WarnLimitText(lang.Doc, result, targetnick);
                 if (update != null)
                 {
-                    Bot.SendReply(preText + limitText, update.Message);
+                    Bot.SendNotice(preText + limitText, update);
                 }
                 else if (!string.IsNullOrEmpty(callbackid))
                 {
@@ -207,7 +208,7 @@ namespace Enforcer5
                 var solvedMenu = WarnButtons(lang.Doc, chatId, warnedId);
                 if (update != null)
                 {
-                    Bot.SendReply(preText + text, update, Key.CreateMarkupFromMenu(solvedMenu));
+                    Bot.SendNotice(preText + text, update, Key.CreateMarkupFromMenu(solvedMenu));
                 }
                 else if (!string.IsNullOrEmpty(callbackid) && !string.IsNullOrEmpty(targetnick))
                 {
@@ -333,7 +334,7 @@ namespace Enforcer5
                                 $"{userid}:\n{update.Message.Chat.Id} {update.Message.Chat.Title} {update.Message.From.Id} {update.Message.From.FirstName}");
                         }
                         _ = ForwardBannedAsync(update.Message);
-                         Bot.SendReply(Methods.GetLocaleString(lang.Doc, "SuccesfulBan", arguments), update.Message);
+                        Bot.SendNotice(Methods.GetLocaleString(lang.Doc, "SuccesfulBan", arguments), update);
                     }
                 }
                 catch (Exception e)
@@ -397,6 +398,9 @@ namespace Enforcer5
             if (res)
             {
                 Bot.SendReply(Methods.GetLocaleString(lang, "userUnbanned"), update);
+                // The text names nobody, so the group gets their name with it.
+                if (AdminChatRun.Is(chatId))
+                    Bot.Send(Methods.GetLocaleString(lang, "userUnbanned") + "\n" + Ids.Named(userId, Detection.DetectionReports.StoredName(userId)).FormatHTML(), chatId);
             }
         }
 
@@ -417,6 +421,7 @@ namespace Enforcer5
             message ??= Methods.GetLocaleString(lang, "tempbanned", timeText, nick, Ids.Mark(userId));
             if (update != null) Bot.SendReply(message, update);
             else Bot.Send(message, chatId);
+            AdminChatRun.Echo(message);
             return true;
         }
 
@@ -518,7 +523,7 @@ namespace Enforcer5
                     Methods.GetNick(update.Message, args, userId),
                     Methods.GetNick(update.Message, args, true)
                 };
-                Bot.SendReply(Methods.GetLocaleString(lang, "muted", arguments), update);
+                Bot.SendNotice(Methods.GetLocaleString(lang, "muted", arguments), update);
             }
             catch (Exception e)
             {
@@ -558,7 +563,7 @@ namespace Enforcer5
                 if (!Methods.TempMuteUser(chatId, userId, until, lang, update.Message.ReplyToMessage?.Text,
                         update.Message.From.Id)) return;
 
-                Bot.SendReply(Methods.GetLocaleString(lang, "temmpmuted", Duration.ToDisplay(duration),
+                Bot.SendNotice(Methods.GetLocaleString(lang, "temmpmuted", Duration.ToDisplay(duration),
                     Methods.GetNick(update.Message, args, userId), userId), update);
             }
             catch (Exception e)
@@ -587,7 +592,7 @@ namespace Enforcer5
                     Methods.GetNick(update.Message, args, userId),
                     Methods.GetNick(update.Message, args, true)
                 };
-                Bot.SendReply(Methods.GetLocaleString(lang, "unmuted", arguments), update);
+                Bot.SendNotice(Methods.GetLocaleString(lang, "unmuted", arguments), update);
             }
             catch (Exception e)
             {

@@ -393,7 +393,7 @@ namespace Enforcer5
             "userbuttonresetwarn", "userbuttonremwarns", "usermediaremwarns", "usermediaresetwarn",
             "warnreason", Recovery.RecoveryOffers.Trigger,
             // The join itself, as /joinaccounts; looking and turning round are not worth a line.
-            CallBacks.AccountJoin, Accounts.AccountSuggestions.Trigger,
+            CallBacks.AccountJoin, Handlers.AdminChatCommands.Trigger, Accounts.AccountSuggestions.Trigger,
             // One line for the whole batch, at its end.
             Actions.Batches.Trigger
         };
@@ -618,6 +618,8 @@ namespace Enforcer5
         internal static void SendToLogChannel(long chatId, XDocument lang, Func<string> text, long? linkMessageId = null,
             bool digestDuringRaid = false)
         {
+            // A message id of the admin chat links to nothing in the group.
+            if (AdminChatRun.Is(chatId)) linkMessageId = null;
             if (LogChannelOf(chatId) is { } logChat)
             {
                 try

@@ -85,7 +85,7 @@ namespace Enforcer5
                     update.Message, lang);
                 return;
             }
-            Bot.SendReply(Methods.GetLocaleString(lang, "channelBanned", channel,
+            Bot.SendNotice(Methods.GetLocaleString(lang, "channelBanned", channel,
                 Methods.GetNick(update.Message, null, true)), update);
         }
 
@@ -105,7 +105,7 @@ namespace Enforcer5
                     update.Message, lang);
                 return;
             }
-            Bot.SendReply(Methods.GetLocaleString(lang, "channelUnbanned", channel), update);
+            Bot.SendNotice(Methods.GetLocaleString(lang, "channelUnbanned", channel), update);
         }
 
         /// <summary>

@@ -212,13 +212,15 @@ namespace Enforcer5.Handlers
                     var ctx = await MessageContext.BuildAsync(update, receivedAt);
 
                     // A group's admin chat: the bot is there to talk to the admins, never to moderate. Only
-                    // commands and extras (Detection/AdminChats).
+                    // commands, which run on the group (AdminChatCommands), and extras (Detection/AdminChats).
                     if (ctx.IsGroup && Detection.AdminChats.IsAdminChat(update.Message.Chat.Id))
                     {
                         CollectNames(update.Message);
                         if (update.Message.Type == MessageType.Text &&
                             (update.Message.Text.StartsWith("/") || update.Message.Text.StartsWith("#")))
                             Bot.DispatchInteractive(() => ExecuteTextCommands(update, adminChat: true), "ExecuteTextCommands");
+                        else if (WarnRemovals.MayBeReasonReply(update.Message, Bot.Me.Id))
+                            Bot.DispatchInteractive(() => AdminChatCommands.Reason(update.Message), "AdminChatWarnReason");
                         return;
                     }
 
@@ -408,9 +410,13 @@ namespace Enforcer5.Handlers
                 var command = Bot.Commands.FirstOrDefault(
                     x => String.Equals(x.Trigger, args[0], StringComparison.CurrentCultureIgnoreCase));
                 if (command != null && !AnswersHere(command, address, update.Message.Chat.Id)) return;
-                if (command != null && adminChat && !AdminChatCommands.Contains(command.Trigger) && !command.DevOnly)
+                if (command != null && adminChat && !AdminChatCommands.Own.Contains(command.Trigger) &&
+                    !command.DevOnly && !command.GlobalAdminOnly && !command.UploadAdmin)
                 {
-                    if (CommandGate.Admit(update.Message)) AnswerAdminChat(update.Message);
+                    if (!CommandGate.Admit(update.Message)) return;
+                    if (AdminChatCommands.GroupOnly.Contains(command.Trigger)) AnswerAdminChat(update.Message);
+                    else AdminChatCommands.Typed(update.Message, command);
+                    Log(update, "text", command);
                     return;
                 }
                 if (command != null)
@@ -552,16 +558,7 @@ namespace Enforcer5.Handlers
             }
         }
 
-        /// <summary>
-        /// The commands that work in a group's admin chat: linking it, and its own extras (the group's are
-        /// sent too, and listed). Everything else acts on a group, and the admins use it in the group.
-        /// </summary>
-        internal static readonly HashSet<string> AdminChatCommands = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "start", "extra", "extradel", "extralist", "joinaccounts", "unjoinaccounts"
-        };
-
-        /// <summary>A group command in an admin chat: says what the bot is for here.</summary>
+        /// <summary>A command that only works in the group itself, in an admin chat: says what the bot is for here.</summary>
         private static void AnswerAdminChat(Message message)
         {
             var lang = Methods.GetGroupLanguage(message, true).Doc;
@@ -1004,7 +1001,9 @@ namespace Enforcer5.Handlers
                         var capture = MenuCapture.Begin();
                         try
                         {
-                            callbacks.Method.Invoke(update, args);
+                            // Under an answer in the admin chat: as if it were in the group.
+                            if (!AdminChatCommands.Button(update, callbacks.Trigger, logGroup, call => callbacks.Method.Invoke(call, args)))
+                                callbacks.Method.Invoke(update, args);
                         }
                         catch (Exception e)
                         {

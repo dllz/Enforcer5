@@ -12,7 +12,7 @@ namespace Enforcer5.Tests.Harness
 {
     /// <summary>
     /// A group's admin chat (Detection/AdminChats): the bot is there to talk to the admins, never to moderate.
-    /// Nothing is enforced there, group commands get one line saying so, extras work (its own and the group's),
+    /// Nothing is enforced there, commands about a message in the group get one line saying so (the rest: AdminChatCommandScenarios), extras work (its own and the group's),
     /// and the premium edition stays in it, also while it is being linked. Needs the test database.
     /// </summary>
     [TestClass]
@@ -79,7 +79,7 @@ namespace Enforcer5.Tests.Harness
             Assert.IsFalse(group.Keys.Keys.Any(k => k.StartsWith($"{AdminChatId}:users:")), "no messages counted");
 
             // A group command: one line saying what the bot is for here, and nothing done.
-            await adminChat.SendAsync(admin, "/warn", replyTo: post);
+            await adminChat.SendAsync(admin, "/delmsg", replyTo: post);
             Assert.AreEqual(S(group, "adminChatMode", group.Title), adminChat.Replies.Last());
             Assert.AreEqual(0L, await Enforcer5.Data.Repositories.Warns.GetCountAsync(AdminChatId, Enforcer5.Models.WarnKind.Warn, member.Id));
             AssertNoErrors(group);

@@ -1051,6 +1051,8 @@ namespace Enforcer5.Helpers
         }
         internal static Message SendReply(string message, long chatid, int msgid, InlineKeyboardMarkup keyboard = null, [CallerMemberName]string parentMethod = "")
         {
+            // Here too, not only in the gateway: a message put off by a rate limit is sent again by its chat.
+            chatid = AdminChatRun.ReplyChat(chatid, msgid);
             Interlocked.Increment(ref MessagesSent);
             Message result = null;
             try
@@ -1096,6 +1098,17 @@ namespace Enforcer5.Helpers
             }
             return result;
         }
+        /// <summary>
+        /// What a command did to a member (banned, muted, warned, ...): a reply to it. Run from the admin chat, the notice
+        /// goes to the group, with its buttons, and the admin chat is told too.
+        /// </summary>
+        internal static void SendNotice(string message, Update command, InlineKeyboardMarkup keyboard = null)
+        {
+            var chatId = command.Message.Chat.Id;
+            if (AdminChatRun.Is(chatId)) Send(message, chatId, keyboard);
+            SendReply(message, command, AdminChatRun.Is(chatId) ? null : keyboard);
+        }
+
         internal static Message SendReply(string message, Update msg,[CallerMemberName]string parentMethod = "")
         {            
             return SendReply(message, msg.Message.Chat.Id, msg.Message.MessageId, parentMethod:parentMethod);
@@ -1189,6 +1202,7 @@ namespace Enforcer5.Helpers
         /// </summary>
         public static Boolean DeleteMessage(long chatId, int msgid)
         {
+            chatId = AdminChatRun.MessageChat(chatId, msgid);
             var result = Enforcement.EnforcementQueue.Run(Enforcement.EnforcementJob.Delete(chatId, msgid));
             if (result.Succeeded) return true;
             // Refused without asking Telegram (the bot lacks its rights there): said the way Telegram would, so callers

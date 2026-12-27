@@ -198,6 +198,7 @@ namespace Enforcer5
         private static void Complete(long chatId, XDocument lang, WarnChange change, long adminId, string adminName,
             string target, string reason, int sourceMessageId, bool sourceIsBotMessage)
         {
+            AdminChatRun.Include(sourceMessageId);
             var result = ActionSeam.Run(new ActionRequest
             {
                 Kind = change.Reset ? ActionKind.ResetWarns : ActionKind.RemoveWarn,
@@ -239,6 +240,8 @@ namespace Enforcer5
                 }
             }
             if (!shown) Bot.SendReply(text, chatId, sourceMessageId);
+            // Asked for in the admin chat, which has the answer: the group is told too.
+            if (AdminChatRun.Is(chatId)) Bot.Send(text, chatId);
         }
 
         private static void TryDelete(long chatId, int messageId)
