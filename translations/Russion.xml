@@ -2722,4 +2722,37 @@ $title - заменяется названием группы.
   <string key="hcommandhistory">
     <value>Показывает тебе в личке, когда участник вступал в эту группу и какие имена и юзернеймы у него были.\n\nПример:\n/{0} в ответ на сообщение пользователя\n/{0} [ID пользователя]\n/{0} [имя пользователя]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Заявка на вступление одобрена: капча решена</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Заявка на вступление одобрена: уже в доверенных в этой группе</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Заявка на вступление одобрена: давний участник другой группы</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Заявка на вступление одобрена: достаточно игр в Werewolf</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Заявка на вступление отклонена: два неверных ответа</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Заявка на вступление отклонена: глобальный бан</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Заявка на вступление оставлена админам: два неверных ответа</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Заявка на вступление оставлена админам: нет ответа за 5 минут</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Заявка на вступление оставлена админам: не удалось отправить капчу</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Заявка на вступление оставлена админам: слишком много нерешённых капч за последний час</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Заявка на вступление оставлена админам: включён режим рейда</value>
+  </string>
 </strings>

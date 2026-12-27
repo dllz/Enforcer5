@@ -2976,4 +2976,37 @@
   <string key="hcommandhistory">
     <value>Bir üyenin bu gruba ne zaman katıldığını ve kullandığı adları ve kullanıcı adlarını sana özelden gösterir.\n\nÖrnek:\n/{0} bir kullanıcıyı yanıtlayarak\n/{0} [Kullanıcı kimliği]\n/{0} [Kullanıcı adı]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Katılma isteği onaylandı: captcha doğru çözüldü</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Katılma isteği onaylandı: bu grupta zaten güvenilir</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Katılma isteği onaylandı: başka bir grubun yerleşik üyesi</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Katılma isteği onaylandı: yeterince Werewolf oyunu oynamış</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Katılma isteği reddedildi: iki yanlış cevap</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Katılma isteği reddedildi: genel olarak yasaklı</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Katılma isteği yöneticilere bırakıldı: iki yanlış cevap</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Katılma isteği yöneticilere bırakıldı: 5 dakika içinde cevap yok</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Katılma isteği yöneticilere bırakıldı: captcha gönderilemedi</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Katılma isteği yöneticilere bırakıldı: son bir saatte çok fazla başarısız captcha</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Katılma isteği yöneticilere bırakıldı: baskın modu açık</value>
+  </string>
 </strings>

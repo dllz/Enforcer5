@@ -3220,4 +3220,37 @@
   <string key="hcommandhistory">
     <value>Menampilkan kepadamu di chat pribadi kapan seorang anggota bergabung ke grup ini serta nama dan username yang pernah dipakainya.\n\nContoh:\n/{0} sambil membalas pengguna\n/{0} [ID pengguna]\n/{0} [Username]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Permintaan bergabung disetujui: captcha terjawab benar</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Permintaan bergabung disetujui: sudah dipercaya di grup ini</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Permintaan bergabung disetujui: anggota lama di grup lain</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Permintaan bergabung disetujui: cukup banyak main Werewolf</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Permintaan bergabung ditolak: dua kali salah jawab</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Permintaan bergabung ditolak: diblokir secara global</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Permintaan bergabung diserahkan ke admin: dua kali salah jawab</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Permintaan bergabung diserahkan ke admin: tidak dijawab dalam 5 menit</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Permintaan bergabung diserahkan ke admin: captcha tidak bisa dikirim</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Permintaan bergabung diserahkan ke admin: terlalu sering gagal captcha dalam satu jam terakhir</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Permintaan bergabung diserahkan ke admin: mode raid aktif</value>
+  </string>
 </strings>

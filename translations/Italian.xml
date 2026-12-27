@@ -2994,4 +2994,37 @@
   <string key="hcommandhistory">
     <value>Ti mostra in privato quando un membro è entrato in questo gruppo e i nomi e username che ha avuto.\n\nEsempio:\n/{0} in risposta a un utente\n/{0} [ID utente]\n/{0} [Username]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Richiesta di ingresso approvata: captcha risolto</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Richiesta di ingresso approvata: già fidato in questo gruppo</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Richiesta di ingresso approvata: membro consolidato in un altro gruppo</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Richiesta di ingresso approvata: abbastanza partite a Werewolf</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Richiesta di ingresso rifiutata: due risposte sbagliate</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Richiesta di ingresso rifiutata: bannato globalmente</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Richiesta di ingresso lasciata agli admin: due risposte sbagliate</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Richiesta di ingresso lasciata agli admin: nessuna risposta in 5 minuti</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Richiesta di ingresso lasciata agli admin: impossibile inviare il captcha</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Richiesta di ingresso lasciata agli admin: troppi captcha falliti nell'ultima ora</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Richiesta di ingresso lasciata agli admin: la modalità raid è attiva</value>
+  </string>
 </strings>

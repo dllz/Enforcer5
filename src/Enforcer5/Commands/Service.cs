@@ -361,8 +361,15 @@ namespace Enforcer5
         public static void LogBotAction(long chatId, string line, long? targetId = null)
         {
             var target = targetId.HasValue ? GetCachedUserName(targetId.Value) : "";
-            LogCommand(chatId, -1, "Enforcer", GetCachedGroupTitle(chatId), PlainText(line), target, digestDuringRaid: true);
+            LogBotLine(chatId, line, target);
         }
+
+        /// <summary><see cref="LogBotAction(long, string, long?)"/> about someone the bot may never have seen, so with their name.</summary>
+        internal static void LogBotAction(long chatId, string line, long targetId, string targetName) =>
+            LogBotLine(chatId, line, Ids.Named(targetId, targetName));
+
+        private static void LogBotLine(long chatId, string line, string target) =>
+            LogCommand(chatId, -1, "Enforcer", GetCachedGroupTitle(chatId), PlainText(line), target, digestDuringRaid: true);
 
         /// <summary>HTML as the reader sees it: tags dropped, entities decoded. Marked ids and mentions are kept.</summary>
         internal static string PlainText(string html) =>

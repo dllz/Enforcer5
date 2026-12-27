@@ -2979,4 +2979,37 @@
   <string key="hcommandhistory">
     <value>Mostra no privado quando um membro entrou neste grupo e os nomes e usernames que teve.\n\nExemplo:\n/{0} enquanto responde a um usuário\n/{0} [ID do usuário]\n/{0} [Username]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Pedido de entrada aprovado: resolveu o captcha</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Pedido de entrada aprovado: já é de confiança neste grupo</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Pedido de entrada aprovado: membro estabelecido em outro grupo</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Pedido de entrada aprovado: partidas de Werewolf suficientes</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Pedido de entrada recusado: duas respostas erradas</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Pedido de entrada recusado: banido globalmente</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Pedido de entrada deixado para os admins: duas respostas erradas</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Pedido de entrada deixado para os admins: nenhuma resposta em 5 minutos</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Pedido de entrada deixado para os admins: não foi possível enviar o captcha</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Pedido de entrada deixado para os admins: captchas errados demais na última hora</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Pedido de entrada deixado para os admins: o modo raid está ligado</value>
+  </string>
 </strings>

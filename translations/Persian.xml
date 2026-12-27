@@ -2987,4 +2987,37 @@ exaple: /{0}
   <string key="hcommandhistory">
     <value>در چت خصوصی به شما نشان می‌دهد یک عضو چه زمانی وارد این گروه شده و چه نام‌ها و نام‌های کاربری داشته است.\n\nمثال:\n/{0} در پاسخ به یک کاربر\n/{0} [شناسه کاربر]\n/{0} [نام کاربری]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ درخواست عضویت تأیید شد: کپچا را درست حل کرد</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ درخواست عضویت تأیید شد: از قبل در این گروه مورد اعتماد است</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ درخواست عضویت تأیید شد: عضو باسابقه یک گروه دیگر است</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ درخواست عضویت تأیید شد: به اندازه کافی گرگینه بازی کرده است</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ درخواست عضویت رد شد: دو پاسخ اشتباه</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ درخواست عضویت رد شد: به صورت سراسری مسدود است</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ درخواست عضویت به مدیران سپرده شد: دو پاسخ اشتباه</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ درخواست عضویت به مدیران سپرده شد: در ۵ دقیقه پاسخی نداد</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ درخواست عضویت به مدیران سپرده شد: ارسال کپچا ممکن نبود</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ درخواست عضویت به مدیران سپرده شد: کپچاهای ناموفق زیاد در یک ساعت گذشته</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ درخواست عضویت به مدیران سپرده شد: حالت حمله روشن است</value>
+  </string>
 </strings>

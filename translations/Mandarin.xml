@@ -2705,4 +2705,37 @@ Example:
   <string key="hcommandhistory">
     <value>在私聊中向你显示某位成员何时加入本群，以及用过的名字和用户名。\n\n例子:\n/{0} 回复用户\n/{0} [用户ID]\n/{0} [用户名]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ 入群申请已批准：通过了验证码</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ 入群申请已批准：在本群已受信任</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ 入群申请已批准：是其他群组的老成员</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ 入群申请已批准：狼人游戏场数足够</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ 入群申请已拒绝：答错两次</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ 入群申请已拒绝：已被全局封禁</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ 入群申请留给管理员处理：答错两次</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ 入群申请留给管理员处理：5 分钟内未回答</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ 入群申请留给管理员处理：无法发送验证码</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ 入群申请留给管理员处理：过去一小时内验证失败次数过多</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ 入群申请留给管理员处理：突袭模式已开启</value>
+  </string>
 </strings>

@@ -4212,4 +4212,37 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="cmdhistory">
     <value>When a member joined, and their names</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Join request approved: solved the captcha</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Join request approved: already trusted in this group</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Join request approved: established in another group</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Join request approved: enough Werewolf games</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Join request declined: two wrong answers</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Join request declined: globally banned</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Join request left for the admins: two wrong answers</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Join request left for the admins: no answer in 5 minutes</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Join request left for the admins: the captcha could not be sent</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Join request left for the admins: too many failed captchas in the last hour</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Join request left for the admins: raid mode is on</value>
+  </string>
 </strings>

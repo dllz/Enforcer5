@@ -112,6 +112,8 @@ namespace Enforcer5
 
             // Werewolf games of people asking to join, when WerewolfApiKey is set (Joins).
             Joins.WerewolfStats.Start();
+            // Join captchas nobody answered, for the log channel; those open before a restart too.
+            Joins.JoinLog.Start(Bot.ShutdownToken);
 
             new Thread(() => Bot.Initialize().GetAwaiter().GetResult()) { IsBackground = true }.Start();
             new Thread(Bot.MonitorLanguageDirectory) { IsBackground = true }.Start();

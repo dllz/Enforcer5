@@ -389,7 +389,7 @@ namespace Enforcer5.Tests.Harness
         [DataRow(true)]
         public async Task EstablishedInAnotherGroup_IsLetInAtOnce_UnlessBannedThere(bool banned)
         {
-            await using var chat = await StartAsync();
+            await using var chat = await StartLoggedAsync();
             var other = chat.Group(-1009990001);
             var user = other.Add("Veteran");
             await other.SendAsync(user, "hello");
@@ -411,6 +411,8 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             await chat.AskToJoinAsync(user);
             Assert.AreEqual(!banned, IsIn(chat, user));
             Assert.AreEqual(banned, GotCaptcha(chat, user));
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(!banned, chat.Telegram.SentMessages.Any(m => m.Chat.Id == LogChannel && m.Text.Contains("established in another group")));
             AssertNoErrors(chat);
         }
 
@@ -624,6 +626,175 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             await chat.PressAsync(admin, menu, $"captchalink:{chat.ChatId}:make");
             StringAssert.Contains(chat.Telegram.LastMessageTo(admin.Id).Text, "can't invite users");
             AssertNoErrors(chat);
+        }
+
+        private const long LogChannel = -1009990077;
+
+        private static async Task<HarnessChat> StartLoggedAsync(Func<JoinCaptchaConfig, JoinCaptchaConfig> change = null)
+        {
+            var chat = await StartAsync(change);
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetLogChat(LogChannel));
+            return chat;
+        }
+
+        /// <summary>The log channel says exactly this about requests so far, each line with who it is about.</summary>
+        private static async Task AssertLoggedAsync(HarnessChat chat, HarnessUser user, params string[] lines)
+        {
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(5)); // the log posts are paced
+            var logged = chat.Telegram.SentMessages.Where(m => m.Chat.Id == LogChannel && m.Text.Contains("Join request")).Select(m => m.Text).ToList();
+            Assert.AreEqual(lines.Length, logged.Count, string.Join("\n", logged));
+            for (var i = 0; i < lines.Length; i++)
+            {
+                StringAssert.Contains(logged[i], lines[i]);
+                StringAssert.Contains(logged[i], user.Id.ToString());
+                StringAssert.Contains(logged[i], "Stranger");
+            }
+        }
+
+        private static readonly TimeSpan PastTheEnd = JoinRequests.AnswerWithin + TimeSpan.FromMinutes(1);
+
+        [TestMethod]
+        public async Task TheLog_SaysSolved_Once()
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AnswerAsync(chat, user, right: false);
+            await AssertLoggedAsync(chat, user); // one more try: nothing is decided
+            await AnswerAsync(chat, user, right: true);
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user, "approved: solved the captcha");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysWhyNoCaptchaWasNeeded()
+        {
+            await using var chat = await StartLoggedAsync();
+            WerewolfStats.Source = (_, _) => Task.FromResult(50);
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AssertLoggedAsync(chat, user, "approved: enough Werewolf games");
+            await chat.RoleAsync(RoleList.Authorized, user.Id);
+            await chat.AskToJoinAsync(user);
+            await AssertLoggedAsync(chat, user, "enough Werewolf games", "approved: already trusted in this group");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(true, "declined: two wrong answers")]
+        [DataRow(false, "left for the admins: two wrong answers")]
+        public async Task TheLog_SaysTwoWrongAnswers(bool declines, string says)
+        {
+            await using var chat = await StartLoggedAsync(c => c with { FailDeclines = declines });
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AnswerAsync(chat, user, right: false);
+            await AnswerAsync(chat, user, right: false);
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user, says);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task TheLog_SaysNoAnswer_AlsoAfterARestart(bool restart)
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            if (restart) await chat.CrashAndRestartAsync();
+            await chat.AdvanceAsync(JoinRequests.AnswerWithin - TimeSpan.FromSeconds(20));
+            await AssertLoggedAsync(chat, user);
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user, "left for the admins: no answer in 5 minutes");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_AnAnswerInTheLastSecond_IsAnAnswer()
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await chat.AdvanceAsync(JoinRequests.AnswerWithin - TimeSpan.FromSeconds(1));
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user, "approved: solved the captcha");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysNothing_WhenAnAdminLetThemInMeanwhile()
+        {
+            await using var chat = await StartLoggedAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            chat.Deliver(chat.MemberJoined(user, null, addedBy: admin, viaRequest: true));
+            await chat.CompleteAsync();
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysWhenTheCaptchaCouldNotBeSent()
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            chat.Telegram.SetNotStarted(user.Id);
+            await chat.AskToJoinAsync(user);
+            await chat.AdvanceAsync(PastTheEnd);
+            await AssertLoggedAsync(chat, user, "left for the admins: the captcha could not be sent");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysGloballyBanned()
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await GlobalBans.BanAsync(user.Id, "spam", 1);
+            await chat.AskToJoinAsync(user);
+            await AssertLoggedAsync(chat, user, "declined: globally banned");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysTooManyFailed()
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await Redis.db.StringIncrementAsync(JoinRequests.FailsKey(chat.ChatId, user.Id), JoinRequests.MaxFails);
+            await chat.AskToJoinAsync(user);
+            await AssertLoggedAsync(chat, user, "left for the admins: too many failed captchas");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task TheLog_SaysRaidMode_InTheDigest()
+        {
+            await using var chat = await StartLoggedAsync();
+            RaidGuard.Activate(chat.ChatId, RaidActions.Quarantine, "test", null);
+            await chat.CompleteAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await chat.AdvanceAsync(LogDigest.Every + TimeSpan.FromSeconds(5));
+            await AssertLoggedAsync(chat, user, "left for the admins: raid mode is on");
+        }
+
+        [TestMethod]
+        public void EveryLanguage_HasTheLogLines()
+        {
+            foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(TestEnvironment.RepoRoot, "translations"), "*.xml")
+                         .Append(TestEnvironment.EnglishXmlPath))
+            {
+                var keys = System.Xml.Linq.XDocument.Load(file).Descendants("string").Select(s => (string)s.Attribute("key")).ToHashSet();
+                CollectionAssert.IsSubsetOf(JoinLog.All, keys.ToArray(), file);
+            }
         }
 
         private sealed class Answers : HttpMessageHandler

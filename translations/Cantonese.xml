@@ -2570,4 +2570,37 @@ UPDATE LOG
   <string key="hcommandhistory">
     <value>喺私訊話你知一個成員幾時入群，同埋佢用過嘅名同用戶名。\n\n例子:\n/{0} 回覆其他人時使用\n/{0} [User ID]\n/{0} [用戶名]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ 入群申請已批准：答啱驗證碼</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ 入群申請已批准：喺呢個群組已經受信任</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ 入群申請已批准：喺另一個群組係老成員</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ 入群申請已批准：玩過足夠場數嘅狼人遊戲</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ 入群申請已拒絕：答錯兩次</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ 入群申請已拒絕：已被全域封鎖</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ 入群申請留返俾管理員決定：答錯兩次</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ 入群申請留返俾管理員決定：5 分鐘內冇回答</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ 入群申請留返俾管理員決定：驗證碼傳送唔到</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ 入群申請留返俾管理員決定：過去一個鐘驗證失敗太多次</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ 入群申請留返俾管理員決定：突襲模式開緊</value>
+  </string>
 </strings>

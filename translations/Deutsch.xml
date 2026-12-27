@@ -3040,4 +3040,37 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="hcommandhistory">
     <value>Zeigt dir privat, wann ein Mitglied dieser Gruppe beigetreten ist und welche Namen und Benutzernamen es hatte.\n\nBeispiel:\n/{0} mit Antwort auf einen Benutzer\n/{0} [Benutzer-ID]\n/{0} [Benutzername]</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Beitrittsanfrage bestätigt: Captcha gelöst</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Beitrittsanfrage bestätigt: in dieser Gruppe schon vertrauenswürdig</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Beitrittsanfrage bestätigt: in einer anderen Gruppe etabliert</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Beitrittsanfrage bestätigt: genug Werwolf-Spiele</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Beitrittsanfrage abgelehnt: zwei falsche Antworten</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Beitrittsanfrage abgelehnt: global gebannt</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Beitrittsanfrage den Admins überlassen: zwei falsche Antworten</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Beitrittsanfrage den Admins überlassen: keine Antwort innerhalb von 5 Minuten</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Beitrittsanfrage den Admins überlassen: Captcha konnte nicht gesendet werden</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Beitrittsanfrage den Admins überlassen: zu viele falsch gelöste Captchas in der letzten Stunde</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Beitrittsanfrage den Admins überlassen: Raid-Modus ist an</value>
+  </string>
 </strings>

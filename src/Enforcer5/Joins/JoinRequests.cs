@@ -27,7 +27,7 @@ namespace Enforcer5.Joins
     /// No answer, or a message that cannot be sent, leaves the request for the admins too.</item>
     /// </list>
     /// An open captcha is in Redis for those 5 minutes, so a restart loses none. Joins approved here still count for raid
-    /// detection (<see cref="JoinEvent.ApprovedByBot"/>).
+    /// detection (<see cref="JoinEvent.ApprovedByBot"/>). What became of each request is in the log channel (<see cref="JoinLog"/>).
     /// </summary>
     internal static class JoinRequests
     {
@@ -81,36 +81,38 @@ namespace Enforcer5.Joins
             long chatId = request.Chat.Id, userId = request.From.Id;
             if (GlobalBans.Get(userId) != null && !await Roles.ContainsAsync(chatId, RoleList.Exempt, userId))
             {
-                await AnswerAsync(chatId, userId, approve: false, "globally banned");
+                if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) JoinLog.Write(chatId, request.From, JoinLog.DeclinedBanned);
                 return;
             }
             if (Raids.RaidGuard.IsActive(chatId))
             {
                 LogHelper.Info($"Join request in {chatId} left for the admins: raid mode");
+                JoinLog.Write(chatId, request.From, JoinLog.LeftRaid);
                 return;
             }
             if (await MemberTrust.OfAsync(chatId, userId) != TrustLevel.New)
             {
-                await AnswerAsync(chatId, userId, approve: true, "trusted here");
+                if (await AnswerAsync(chatId, userId, approve: true, "trusted here")) JoinLog.Write(chatId, request.From, JoinLog.TrustedHere);
                 return;
             }
             // An admin set them back to new here: neither other groups nor games make up for that.
             var untrusted = Detection.TrustOverrides.IsSet(chatId, userId);
             if (!untrusted && await EstablishedElsewhereAsync(chatId, userId))
             {
-                await AnswerAsync(chatId, userId, approve: true, "established in another group");
+                if (await AnswerAsync(chatId, userId, approve: true, "established in another group")) JoinLog.Write(chatId, request.From, JoinLog.Established);
                 return;
             }
             var captcha = config.Captcha;
             var games = captcha.SkipGames > 0 || captcha.LowGames > 0 ? await WerewolfStats.GamesAsync(userId) : null;
             if (!untrusted && captcha.SkipGames > 0 && games >= captcha.SkipGames)
             {
-                await AnswerAsync(chatId, userId, approve: true, "Werewolf games");
+                if (await AnswerAsync(chatId, userId, approve: true, "Werewolf games")) JoinLog.Write(chatId, request.From, JoinLog.Games);
                 return;
             }
             if ((long)await Redis.db.StringGetAsync(FailsKey(chatId, userId)) >= MaxFails)
             {
                 LogHelper.Info($"Join request in {chatId} left for the admins: too many failed captchas");
+                JoinLog.Write(chatId, request.From, JoinLog.LeftTooMany);
                 return;
             }
             // Games not known: the usual captcha.
@@ -138,9 +140,9 @@ namespace Enforcer5.Joins
             var lang = LanguageOf(request.From, chatId);
             var captcha = CaptchaTypes.Create(type, config, lang, Methods.GetGroupLanguage(chatId).Doc, Random.Shared);
             var open = new Open(NewToken(), type, captcha.Right, 0, request.Chat.Title ?? "", captcha.Code);
-            await SaveAsync(chatId, userId, open);
+            await SaveAsync(chatId, request.From, open);
             var rules = captcha.Rules ?? (config.Captcha.ShowRules ? config.Text(ContentKind.Rules) : null);
-            if (await SendAsync(request.UserChatId, chatId, userId, open, captcha, Methods.GetLocaleString(lang, "captchaIntro", open.Title), rules))
+            if (await SendAsync(request.UserChatId, chatId, request.From, open, captcha, Methods.GetLocaleString(lang, "captchaIntro", open.Title), rules))
                 LogHelper.Info($"Join request in {chatId}: captcha {type} sent");
         }
 
@@ -148,7 +150,7 @@ namespace Enforcer5.Joins
         /// Sends the captcha under <paramref name="lead"/> and the rules, in a message of their own when they are long or an
         /// image follows. False when it could not be sent: there is nothing to answer then, and the admins decide.
         /// </summary>
-        private static async Task<bool> SendAsync(long to, long chatId, long userId, Open open, Captcha captcha, string lead, string rules)
+        private static async Task<bool> SendAsync(long to, long chatId, User user, Open open, Captcha captcha, string lead, string rules)
         {
             try
             {
@@ -173,7 +175,9 @@ namespace Enforcer5.Joins
             catch (Exception e)
             {
                 // They blocked the bot, say.
-                await Redis.db.KeyDeleteAsync(OpenKey(chatId, userId));
+                await Redis.db.KeyDeleteAsync(OpenKey(chatId, user.Id));
+                await JoinLog.ClosedAsync(chatId, user.Id);
+                JoinLog.Write(chatId, user, JoinLog.LeftUnreachable);
                 if (TelegramErrors.IsExpected(e)) LogHelper.Info($"Join request in {chatId} left for the admins: no captcha could be sent");
                 else ErrorReporter.Report(e, "Sending a join captcha");
                 return false;
@@ -231,20 +235,22 @@ namespace Enforcer5.Joins
             if (right)
             {
                 // Raid mode came on while they were answering: the admins decide.
-                var approved = !Raids.RaidGuard.IsActive(chatId) && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
+                var raid = Raids.RaidGuard.IsActive(chatId);
+                var approved = !raid && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
+                if (raid || approved) JoinLog.Write(chatId, user, raid ? JoinLog.LeftRaid : JoinLog.Solved);
                 await Say(approved ? "captchaApproved" : "captchaLeft");
                 return;
             }
             var config = await GroupConfigs.GetAsync(chatId);
             if (open.Tries + 1 >= MaxTries)
             {
-                await Say(await FailedAsync(chatId, userId, config) ? "captchaDeclined" : "captchaLeft");
+                await Say(await FailedAsync(chatId, user, config) ? "captchaDeclined" : "captchaLeft");
                 return;
             }
             // A new one, not the same with one answer less.
             var captcha = CaptchaTypes.Create(open.Type, config, lang, Methods.GetGroupLanguage(chatId).Doc, Random.Shared);
             var again = open with { Token = NewToken(), Right = captcha.Right, Tries = open.Tries + 1, Code = captcha.Code };
-            await SaveAsync(chatId, userId, again);
+            await SaveAsync(chatId, user, again);
             var wrong = Methods.GetLocaleString(lang, "captchaWrong");
             if (shown != null && captcha.Code == null && (captcha.Rules?.Length ?? 0) <= MaxTogether)
             {
@@ -253,7 +259,7 @@ namespace Enforcer5.Joins
                 return;
             }
             if (shown != null) await ShowAsync(shown, userId, wrong); // its buttons go
-            await SendAsync(userId, chatId, userId, again, captcha, wrong, captcha.Rules);
+            await SendAsync(userId, chatId, user, again, captcha, wrong, captcha.Rules);
         }
 
         /// <summary>
@@ -267,22 +273,32 @@ namespace Enforcer5.Joins
             if (stored.IsNullOrEmpty) return null;
             var open = JsonConvert.DeserializeObject<Open>(stored.ToString());
             if (open == null || (token == null ? open.Code == null : open.Token != token)) return null;
-            return await Redis.db.KeyDeleteAsync(key) ? open : null;
+            if (!await Redis.db.KeyDeleteAsync(key)) return null;
+            await JoinLog.ClosedAsync(chatId, userId);
+            return open;
         }
 
-        private static async Task SaveAsync(long chatId, long userId, Open open)
+        private static async Task SaveAsync(long chatId, User user, Open open)
         {
-            await Redis.db.StringSetAsync(OpenKey(chatId, userId), JsonConvert.SerializeObject(open), AnswerWithin, When.Always);
-            if (open.Code != null) await Redis.db.StringSetAsync(TypingKey(userId), chatId, AnswerWithin, When.Always);
+            await Redis.db.StringSetAsync(OpenKey(chatId, user.Id), JsonConvert.SerializeObject(open), AnswerWithin, When.Always);
+            if (open.Code != null) await Redis.db.StringSetAsync(TypingKey(user.Id), chatId, AnswerWithin, When.Always);
+            await JoinLog.OpenedAsync(chatId, user);
         }
 
         /// <summary>Counts the failure; true when the request was declined, false when it is left for the admins.</summary>
-        private static async Task<bool> FailedAsync(long chatId, long userId, GroupConfig config)
+        private static async Task<bool> FailedAsync(long chatId, User user, GroupConfig config)
         {
-            var fails = FailsKey(chatId, userId);
+            var fails = FailsKey(chatId, user.Id);
             await Redis.db.StringIncrementAsync(fails);
             await Redis.db.KeyExpireAsync(fails, FailMemory);
-            if (config.Captcha.FailDeclines && await AnswerAsync(chatId, userId, approve: false, "captcha failed")) return true;
+            if (config.Captcha.FailDeclines)
+            {
+                // Refused: the request is gone, or an admin was faster. Nothing to log then.
+                if (!await AnswerAsync(chatId, user.Id, approve: false, "captcha failed")) return false;
+                JoinLog.Write(chatId, user, JoinLog.DeclinedWrong);
+                return true;
+            }
+            JoinLog.Write(chatId, user, JoinLog.LeftWrong);
             LogHelper.Info($"Join request in {chatId} left for the admins: captcha failed");
             return false;
         }

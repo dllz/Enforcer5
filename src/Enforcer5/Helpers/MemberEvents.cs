@@ -97,6 +97,7 @@ namespace Enforcer5.Helpers
                     // Big groups get no service message for a join, so no welcome from it.
                     else Service.WelcomeFromMemberUpdate(update.Chat, user, update.From);
                     Detection.NameSigns.OnJoin(update.Chat.Id, user);
+                    Bot.Dispatch(() => Joins.JoinLog.JoinedAsync(update.Chat.Id, user.Id), "JoinLog.Joined");
                     // via_join_request is only for a request made without a link: one through a link that asks says so on
                     // the link, and comes from whoever approved it (22 such links on prod counted as plain ones, 2026-12-22).
                     var asked = update.ViaJoinRequest || update.InviteLink?.CreatesJoinRequest == true;

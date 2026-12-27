@@ -4014,4 +4014,37 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="cmdhistory">
     <value>Cuándo entró un miembro y sus nombres</value>
   </string>
+  <string key="joinLogSolved">
+    <value>✅ Solicitud de ingreso aprobada: resolvió el captcha</value>
+  </string>
+  <string key="joinLogTrusted">
+    <value>✅ Solicitud de ingreso aprobada: ya es de confianza en este grupo</value>
+  </string>
+  <string key="joinLogEstablished">
+    <value>✅ Solicitud de ingreso aprobada: miembro consolidado en otro grupo</value>
+  </string>
+  <string key="joinLogGames">
+    <value>✅ Solicitud de ingreso aprobada: suficientes partidas de Werewolf</value>
+  </string>
+  <string key="joinLogDeclinedWrong">
+    <value>❌ Solicitud de ingreso rechazada: dos respuestas incorrectas</value>
+  </string>
+  <string key="joinLogDeclinedBanned">
+    <value>❌ Solicitud de ingreso rechazada: baneado globalmente</value>
+  </string>
+  <string key="joinLogLeftWrong">
+    <value>⏳ Solicitud de ingreso en manos de los admins: dos respuestas incorrectas</value>
+  </string>
+  <string key="joinLogLeftNoAnswer">
+    <value>⏳ Solicitud de ingreso en manos de los admins: sin respuesta en 5 minutos</value>
+  </string>
+  <string key="joinLogLeftUnreachable">
+    <value>⏳ Solicitud de ingreso en manos de los admins: no se pudo enviar el captcha</value>
+  </string>
+  <string key="joinLogLeftTooMany">
+    <value>⏳ Solicitud de ingreso en manos de los admins: demasiados captchas fallidos en la última hora</value>
+  </string>
+  <string key="joinLogLeftRaid">
+    <value>⏳ Solicitud de ingreso en manos de los admins: el modo raid está activado</value>
+  </string>
 </strings>
