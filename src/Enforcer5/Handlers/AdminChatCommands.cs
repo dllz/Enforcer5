@@ -124,8 +124,8 @@ namespace Enforcer5.Handlers
                 new(Methods.GetLocaleString(lang, "batchRun"), $"{Trigger}:{token}:run") { Style = ButtonStyles.Removes },
                 InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "batchCancel"), $"{Trigger}:{token}:no")
             };
-            if (Announced.Contains(command.Trigger)) buttons.Insert(1, InlineKeyboardButton.WithCallbackData("🤫", $"{Trigger}:{token}:silent"));
-            Show(pending, shown, Described(pending), new InlineKeyboardMarkup(new[] { buttons.ToArray() }));
+            if (Announced.Contains(command.Trigger)) buttons.Insert(1, InlineKeyboardButton.WithCallbackData(Methods.GetLocaleString(lang, "adminChatSilent"), $"{Trigger}:{token}:silent"));
+            Show(pending, shown, Described(pending), new InlineKeyboardMarkup(buttons.Select(b => new[] { b })));
         }
 
         /// <summary><c>acmd:{token}:{group|run|silent|no}</c>: only for the admin who typed the command, still one of the group's.</summary>

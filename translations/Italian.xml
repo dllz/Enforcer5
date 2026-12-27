@@ -2417,7 +2417,7 @@
     <value>Ripristina la lista dei motivi per togliere gli avvertimenti com'era stata cambiata</value>
   </string>
   <string key="adminChatMode">
-    <value>Sono la chat degli admin di {0}: qui invio segnalazioni e offerte e non modero questa chat. Usa i comandi nel gruppo.</value>
+    <value>Questo comando funziona solo nel gruppo stesso. La maggior parte degli altri funziona qui e agisce su {0}.</value>
   </string>
   <string key="extraListAdminChat">
     <value>Chat degli admin:</value>
@@ -3065,5 +3065,8 @@
   </string>
   <string key="hcommandunjoinaccounts">
     <value>Annulla /joinaccounts: gli account tornano separati e i warn aggiunti vengono tolti.\n\nEsempio:\n/{0} in risposta a un utente\n/{0} [ID o username]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 Esegui in silenzio</value>
   </string>
 </strings>

@@ -240,9 +240,9 @@ namespace Enforcer5.Tests.Harness
             var s = await SetUpAsync();
             await using var _ = s.Group;
             await s.Chat.SendAsync(s.Admin, "/resetSettings");
-            Assert.AreEqual(2, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Single().Count());
+            Assert.AreEqual(2, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Count());
             await s.Chat.SendAsync(s.Admin, $"/kick {s.Member.Id}");
-            Assert.AreEqual(3, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Single().Count());
+            Assert.AreEqual(3, s.Chat.LastBotMessage.ReplyMarkup.InlineKeyboard.Count());
             AssertNoErrors(s.Group);
         }
 

@@ -2433,7 +2433,7 @@
     <value>Uyarı kaldırma nedenleri listesini değiştirildiği hâliyle geri yükle</value>
   </string>
   <string key="adminChatMode">
-    <value>Burası {0} için yönetici sohbeti: burada rapor ve teklif gönderirim, bu sohbeti yönetmem. Komutları grupta kullanın.</value>
+    <value>Bu komut yalnızca grubun kendisinde çalışır. Diğerlerinin çoğu burada da çalışır ve şurada uygulanır: {0}.</value>
   </string>
   <string key="extraListAdminChat">
     <value>Yönetici sohbeti:</value>
@@ -3047,5 +3047,8 @@
   </string>
   <string key="hcommandunjoinaccounts">
     <value>/joinaccounts işlemini geri alır: hesaplar yeniden ayrılır ve eklenen uyarılar kaldırılır.\n\nÖrnek:\n/{0} bir kullanıcıyı yanıtlayarak\n/{0} [Kimlik veya kullanıcı adı]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 Sessizce çalıştır</value>
   </string>
 </strings>

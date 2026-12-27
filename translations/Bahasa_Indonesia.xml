@@ -2645,7 +2645,7 @@
     <value>Pulihkan daftar alasan menghapus peringatan seperti yang diubah</value>
   </string>
   <string key="adminChatMode">
-    <value>Ini chat admin untuk {0}: saya mengirim laporan dan tawaran di sini dan tidak memoderasi chat ini. Gunakan perintah di grup.</value>
+    <value>Perintah ini hanya bisa dipakai di grupnya sendiri. Kebanyakan perintah lain bisa dipakai di sini dan berlaku untuk {0}.</value>
   </string>
   <string key="extraListAdminChat">
     <value>Chat admin:</value>
@@ -3291,5 +3291,8 @@
   </string>
   <string key="hcommandunjoinaccounts">
     <value>Membatalkan /joinaccounts: akun-akun terpisah lagi dan peringatan yang ditambahkan dihapus.\n\nContoh:\n/{0} sambil membalas pengguna\n/{0} [ID atau username]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 Jalankan diam-diam</value>
   </string>
 </strings>

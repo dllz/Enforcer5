@@ -2032,7 +2032,7 @@ UPDATE LOG
     <value>按改過嘅樣恢復移除警告嘅理由列表</value>
   </string>
   <string key="adminChatMode">
-    <value>呢度係 {0} 嘅管理員群組：我喺度發報告同提議，唔會管理呢個群組。請喺群組用指令。</value>
+    <value>呢個指令只可以喺群組入面用。其他大部分指令都可以喺度用，會套用到 {0}。</value>
   </string>
   <string key="extraListAdminChat">
     <value>管理員群組：</value>
@@ -2641,5 +2641,8 @@ UPDATE LOG
   </string>
   <string key="hcommandunjoinaccounts">
     <value>還原 /joinaccounts：帳號重新分開，加咗嘅警告會攞走。\n\n例子:\n/{0} 回覆其他人時使用\n/{0} [ID 或用戶名]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 靜靜執行</value>
   </string>
 </strings>

@@ -3485,7 +3485,7 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
     <value>Restaurar la lista de motivos para quitar advertencias tal como se cambió</value>
   </string>
   <string key="adminChatMode">
-    <value>Soy el chat de admins de {0}: aquí envío reportes y ofertas y no modero este chat. Usa los comandos en el grupo.</value>
+    <value>Este comando solo funciona en el propio grupo. La mayoría de los demás funcionan aquí y actúan sobre {0}.</value>
   </string>
   <string key="extraListAdminChat">
     <value>Chat de admins:</value>
@@ -4091,5 +4091,8 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   </string>
   <string key="cmdunjoinaccounts">
     <value>Separar cuentas unidas</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 Ejecutar en silencio</value>
   </string>
 </strings>

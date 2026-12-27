@@ -2410,7 +2410,7 @@ exaple: /{0}
     <value>بازگرداندن فهرست دلایل حذف اخطار به شکلی که تغییر داده شده بود</value>
   </string>
   <string key="adminChatMode">
-    <value>اینجا چت ادمین‌های {0} است: من اینجا گزارش‌ها و پیشنهادها را می‌فرستم و این چت را مدیریت نمی‌کنم. دستورها را در گروه به کار ببرید.</value>
+    <value>این دستور فقط در خود گروه کار می‌کند. بیشتر دستورهای دیگر اینجا هم کار می‌کنند و روی {0} اجرا می‌شوند.</value>
   </string>
   <string key="extraListAdminChat">
     <value>چت ادمین‌ها:</value>
@@ -3058,5 +3058,8 @@ exaple: /{0}
   </string>
   <string key="hcommandunjoinaccounts">
     <value>/joinaccounts را برمی‌گرداند: حساب‌ها دوباره جدا می‌شوند و اخطارهای اضافه‌شده برداشته می‌شود.\n\nمثال:\n/{0} در پاسخ به یک کاربر\n/{0} [شناسه یا نام کاربری]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 اجرای بی‌صدا</value>
   </string>
 </strings>

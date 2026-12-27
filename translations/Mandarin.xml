@@ -2162,7 +2162,7 @@ Example:
     <value>按修改后的样子恢复移除警告的理由列表</value>
   </string>
   <string key="adminChatMode">
-    <value>这里是 {0} 的管理员群：我在这里发送报告和提议，不管理这个群。请在群里使用命令。</value>
+    <value>这个命令只能在群里使用。其他大多数命令可以在这里使用，并作用于 {0}。</value>
   </string>
   <string key="extraListAdminChat">
     <value>管理员群：</value>
@@ -2776,5 +2776,8 @@ Example:
   </string>
   <string key="hcommandunjoinaccounts">
     <value>撤销 /joinaccounts：账号重新分开，增加的警告会去除。\n\n例子:\n/{0} 回复用户\n/{0} [ID 或用户名]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 静默执行</value>
   </string>
 </strings>

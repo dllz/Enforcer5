@@ -2463,7 +2463,7 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
     <value>Die Liste der Gründe zum Entfernen von Verwarnungen wiederherstellen, wie sie geändert wurde</value>
   </string>
   <string key="adminChatMode">
-    <value>Ich bin der Admin-Chat für {0}: Ich schicke hier Meldungen und Angebote und moderiere diesen Chat nicht. Nutze Befehle in der Gruppe.</value>
+    <value>Dieser Befehl geht nur in der Gruppe selbst. Die meisten anderen gehen auch hier und wirken auf {0}.</value>
   </string>
   <string key="extraListAdminChat">
     <value>Admin-Chat:</value>
@@ -3111,5 +3111,8 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   </string>
   <string key="hcommandunjoinaccounts">
     <value>Macht /joinaccounts rückgängig: Die Accounts sind wieder getrennt und die übernommenen Verwarnungen werden entfernt.\n\nBeispiel:\n/{0} mit Antwort auf einen Benutzer\n/{0} [ID oder Benutzername]</value>
+  </string>
+  <string key="adminChatSilent">
+    <value>🤫 Still ausführen</value>
   </string>
 </strings>
