@@ -97,7 +97,7 @@ set blocks, plus everything new.
 | `first_post_media` | inline | 1 | score |
 | `posted_soon`: first post within 60s of joining | inline | 1 | score |
 | `same_as_newcomers`: same content as another newcomer in 24h | inline | 2 | score |
-| `name_impersonation`: of an admin or a bot of the group | inline | 4 | report |
+| `name_impersonation`: of an admin or a bot of the group (weight 1 and not reported when the admin took the name under 7 days ago and the member was here before: a special game) | inline | 4 | report |
 | `name_keyword`: admin, support, official... | inline | 2 | score |
 | `bio_link`, `bio_mention`, `personal_channel` | enriched | 1 | score |
 | `channel_reputation` (section 8) | enriched | 3 | score |

@@ -98,7 +98,7 @@ namespace Enforcer5.Helpers
                     ErrorReporter.Report($"PostgreSQL observation buffer full; {dropped} observations dropped");
                 if (batch.IsEmpty || !PostgresStorage.Ready) return;
                 batch = await WithRedisDetailsAsync(batch);
-                await Repositories.Principals.ApplyAsync(batch, DateTimeOffset.UtcNow);
+                await Repositories.Principals.ApplyAsync(batch, new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero));
                 batch = null;
             }
             catch (Exception e)

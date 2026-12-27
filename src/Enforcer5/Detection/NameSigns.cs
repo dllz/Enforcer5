@@ -5,8 +5,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Enforcer5.Data;
 using Enforcer5.Helpers;
 using Enforcer5.Models;
+using Enforcer5.Storage;
 using Telegram.Bot.Types;
 
 namespace Enforcer5.Detection
@@ -35,6 +37,13 @@ namespace Enforcer5.Detection
 
         internal static readonly TimeSpan RememberFor = TimeSpan.FromHours(24);
         internal static readonly TimeSpan WarmEvery = TimeSpan.FromMinutes(10);
+
+        /// <summary>An admin's name younger than this may be one for a special game (<see cref="IsPassingName"/>).</summary>
+        internal static readonly TimeSpan PassingNameFor = TimeSpan.FromDays(7);
+
+        /// <summary>What sharing such a name adds to the score: under the report level on its own.</summary>
+        private const int PassingNameWeight = 1;
+
         private const int BotsPerChat = 20;
         private const int RememberedLimit = 50_000;
 
@@ -116,11 +125,15 @@ namespace Enforcer5.Detection
             try
             {
                 if (found.Likeness is { } like)
+                {
+                    var passing = await IsPassingNameAsync(chatId, person, like);
                     await DetectionEngine.HitAsync(chatId, person.Id, message,
-                        new SignHit(SignCatalog.NameImpersonation.Name, JsonSerializer.Serialize(new { of = like.Of.Id, role = like.Role, how = like.How }))
+                        new SignHit(SignCatalog.NameImpersonation.Name, JsonSerializer.Serialize(new { of = like.Of.Id, role = like.Role, how = like.How }),
+                            passing ? PassingNameWeight : null)
                         {
-                            Detail = Describe(like.Of), Similarity = like.Similarity
+                            Detail = Describe(like.Of), Similarity = like.Similarity, Report = passing ? false : null
                         });
+                }
                 if (found.Keyword)
                     await DetectionEngine.HitAsync(chatId, person.Id, message, new SignHit(SignCatalog.NameKeyword.Name));
             }
@@ -128,6 +141,39 @@ namespace Enforcer5.Detection
             {
                 ErrorReporter.Report(e, $"Name signs of {person.Id} in {chatId}");
             }
+        }
+
+        /// <summary>
+        /// The admin only just took the name, and the member was here before that: people renaming themselves for a
+        /// special game, not someone posing as the admin (Daniel, 2026-12-27). Scored, not reported. When it cannot be
+        /// looked up the sign counts in full.
+        /// </summary>
+        private static async Task<bool> IsPassingNameAsync(long chatId, User person, Likeness like)
+        {
+            if (like.Role != "admin" || !PostgresStorage.Ready) return false;
+            try
+            {
+                var (since, names) = await Repositories.MemberHistory.SharedNameAsync(chatId, person.Id, like.Of.Id);
+                return IsPassingName(person, like.Of.Id, since, names, Clock.UtcNow);
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, $"Looking up how long {like.Of.Id} has had their name");
+                return false;
+            }
+        }
+
+        /// <summary>The rule of <see cref="IsPassingNameAsync"/>. <paramref name="names"/>: the admin's, oldest first. Pure, for tests.</summary>
+        internal static bool IsPassingName(User person, long adminId, DateTime? memberSince, IReadOnlyList<PastName> names, DateTime now)
+        {
+            if (memberSince is not { } since || names.Count == 0) return false;
+            var first = names.ToList().FindIndex(n =>
+                Impersonates(person, new[] { (new User { Id = adminId, FirstName = n.Name ?? "", Username = n.Username }, "admin") }) != null);
+            // The first name the bot saw them with: they may have had it for years.
+            if (first == 0) return false;
+            // Not stored yet (names are written once a minute): taken just now.
+            var taken = first < 0 ? now : names[first].FromUtc;
+            return now - taken < PassingNameFor && since < taken;
         }
 
         private static async Task NearAsync(long chatId, User person, Found found)

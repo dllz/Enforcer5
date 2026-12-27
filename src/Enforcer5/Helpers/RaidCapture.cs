@@ -100,7 +100,7 @@ namespace Enforcer5.Helpers
             if (batch.IsEmpty || !PostgresStorage.Ready) return;
             try
             {
-                await Repositories.RaidCapture.ApplyAsync(batch, DateTimeOffset.UtcNow);
+                await Repositories.RaidCapture.ApplyAsync(batch, new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero));
             }
             catch (Exception e)
             {

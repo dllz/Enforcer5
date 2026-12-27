@@ -56,6 +56,27 @@ WHERE account_id = @AccountId ORDER BY valid_from", member);
         }
 
         /// <summary>
+        /// Since when <paramref name="memberId"/> is known in the group (null: not yet), and every name
+        /// <paramref name="otherId"/> has had, oldest first. For a name two people share (Detection/NameSigns).
+        /// </summary>
+        internal async Task<(DateTime? MemberSince, IReadOnlyList<PastName> OtherNames)> SharedNameAsync(long telegramChatId,
+            long memberId, long otherId)
+        {
+            var database = _database() ?? throw new InvalidOperationException("PostgreSQL is not ready.");
+            await using var connection = await database.OpenConnectionAsync();
+            var since = await connection.QuerySingleOrDefaultAsync<DateTime?>(@"
+SELECT m.first_seen_at
+FROM group_members m JOIN groups g ON g.group_id = m.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = m.account_id
+WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId", new { ChatId = telegramChatId, UserId = memberId });
+            var names = await connection.QueryAsync<NameRow>(@"
+SELECT p.valid_from AS At, p.display_name AS Name, p.username AS Username
+FROM telegram_account_profiles p JOIN telegram_accounts a ON a.account_id = p.account_id
+WHERE a.telegram_user_id = @UserId ORDER BY p.valid_from", new { UserId = otherId });
+            return (since is { } at ? Utc(at) : null, names.Select(n => new PastName(Utc(n.At), n.Name, n.Username)).ToList());
+        }
+
+        /// <summary>
         /// Newest first, each join once: Telegram reports one both as a message and as a member update, and only the
         /// latter says how. From oldest first.
         /// </summary>

@@ -138,6 +138,53 @@ WHERE d.sign IN ('name_impersonation', 'name_keyword') ORDER BY d.detection_id")
         }
 
         [TestMethod]
+        public async Task ANameAnAdminJustTook_SharedByAMemberFromBefore_IsScoredNotReported()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            await GoLive(chat);
+            var admin = chat.Add("Daniel", MemberState.Administrator);
+            var player = chat.Add("Player");
+            await chat.SendAsync(admin, "special game tonight");
+            await chat.SendAsync(player, "nice");
+            await chat.AdvanceAsync(TimeSpan.FromDays(10));
+
+            // Both renamed for the game.
+            var renamedAdmin = chat.Add("Rudolph", MemberState.Administrator);
+            await chat.SendAsync(renamedAdmin with { FirstName = "Santa" }, "hello");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(2));
+            await chat.SendAsync(renamedAdmin, "I am Rudolph");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(15));
+            await chat.SendAsync(player with { FirstName = "Rudolph" }, "me too");
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(1));
+
+            CollectionAssert.AreEqual(new[] { "name_impersonation" }, SignsOf(await Signs(chat), player));
+            Assert.IsNull(ReportTo(chat, admin), "nobody poses as anyone");
+
+            // Someone who joins with it now does get reported.
+            await chat.JoinAsync(chat.Add("Rudolph"));
+            Assert.IsNotNull(ReportTo(chat, admin));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public void APassingName_IsRecent_NotTheFirstSeen_AndTheMemberWasThereBefore()
+        {
+            var now = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
+            var person = new Telegram.Bot.Types.User { Id = 2, FirstName = "Rudolph" };
+            Data.PastName Name(string name, double daysAgo) => new(now.AddDays(-daysAgo), name, null);
+            bool Passing(double memberDays, params Data.PastName[] names) =>
+                NameSigns.IsPassingName(person, 1, now.AddDays(-memberDays), names, now);
+
+            Assert.IsTrue(Passing(50, Name("Daniel", 60), Name("Rudolph", 0.02)));
+            Assert.IsTrue(Passing(50, Name("Daniel", 60)), "taken this minute, not stored yet");
+            Assert.IsFalse(Passing(50, Name("Daniel", 60), Name("Rudolph", 8)), "theirs for over a week");
+            Assert.IsFalse(Passing(50, Name("Rudolph", 60), Name("Santa", 3), Name("Rudolph", 1)), "their own name, back again");
+            Assert.IsFalse(Passing(50, Name("Rudolph", 1)), "the first name seen may be years old");
+            Assert.IsFalse(Passing(0.01, Name("Daniel", 60), Name("Rudolph", 0.02)), "came after the admin took it");
+            Assert.IsFalse(NameSigns.IsPassingName(person, 1, null, new[] { Name("Daniel", 60) }, now), "a member not known yet");
+        }
+
+        [TestMethod]
         public async Task WhileWatching_ItIsRecorded_AndNobodyIsTold()
         {
             await using var chat = await HarnessChat.StartAsync();
