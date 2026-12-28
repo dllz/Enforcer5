@@ -11,6 +11,10 @@ namespace Enforcer5.Storage
         internal sealed record UserIds(long AccountId, long UserId);
         internal sealed record GroupIds(long ChatId, long GroupId);
 
+        /// <summary>
+        /// The user's ids, created if missing. Most callers know only the id, so <paramref name="isBot"/> false means "not
+        /// known to be one" and never clears what is stored: an account stays a bot or a person for good.
+        /// </summary>
         internal static async Task<UserIds> EnsureUserAsync(DbConnection connection,
             DbTransaction transaction, long telegramUserId, string displayName = null,
             string username = null, bool isBot = false,
@@ -29,7 +33,7 @@ VALUES (@TelegramUserId, @IsBot, @Now, @Now) RETURNING account_id",
                     cancellationToken: cancellationToken));
             else
                 await connection.ExecuteAsync(new CommandDefinition(@"
-UPDATE telegram_accounts SET is_bot = @IsBot, last_seen_at = @Now WHERE account_id = @AccountId",
+UPDATE telegram_accounts SET is_bot = is_bot OR @IsBot, last_seen_at = @Now WHERE account_id = @AccountId",
                     new { AccountId = accountId.Value, IsBot = isBot, Now = now }, transaction,
                     cancellationToken: cancellationToken));
 
