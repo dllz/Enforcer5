@@ -401,6 +401,13 @@ namespace Enforcer5.Handlers
         /// </summary>
         private static void ExecuteTextCommands(Update update, bool adminChat = false, bool extraOnly = false)
         {
+            // Not in an admin chat: a reply there points at none of the group's messages.
+            if (!adminChat && update.Message.ReplyToMessage != null && update.Message.Chat.Type != ChatType.Private &&
+                CommandChain.Split(update.Message.Text, Bot.Me.Username) is { } chain)
+            {
+                ExecuteChain(update, chain, extraOnly);
+                return;
+            }
             if (update.Message.Text.StartsWith("/"))
             {
                 var args = GetParameters(update.Message.Text);
@@ -555,6 +562,41 @@ namespace Enforcer5.Handlers
                     Interlocked.Increment(ref Bot.CommandsReceived);
                     command.Method.Invoke(update, args);
                 }
+            }
+        }
+
+        private static readonly System.Reflection.MethodInfo CloneMethod =
+            typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>
+        /// Runs each command of a chain (<see cref="CommandChain"/>) as a message of its own with the same reply: its own
+        /// rights check, cost, answer and log line. One that fails does not stop the next.
+        /// </summary>
+        private static void ExecuteChain(Update update, IReadOnlyList<string> chain, bool extraOnly)
+        {
+            var before = ErrorReporter.Current;
+            try
+            {
+                foreach (var text in chain)
+                {
+                    var message = (Message)CloneMethod.Invoke(update.Message, null);
+                    message.Text = text;
+                    message.Entities = null; // their places are the whole text's; the reply says who is meant
+                    var part = new Update { Id = update.Id, Message = message };
+                    ErrorReporter.Current = ErrorContext.From(part); // what the log channel and the labels read
+                    try
+                    {
+                        ExecuteTextCommands(part, extraOnly: extraOnly);
+                    }
+                    catch (Exception e)
+                    {
+                        ErrorReporter.Report(e, "A command in a chain");
+                    }
+                }
+            }
+            finally
+            {
+                ErrorReporter.Current = before;
             }
         }
 

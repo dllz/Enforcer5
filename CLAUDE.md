@@ -82,6 +82,10 @@ you are already working; don't start a global rewrite.
 trimming and NativeAOT** — `PublishTrimmed` is off deliberately. A new command is just a
 new attributed static method; nothing needs registering.
 
+Several commands in one reply (`/ban spam /d`; Daniel, 2026-12-28): `Models/CommandChain` splits them and each runs as a
+message of its own. Only `/s`, `/d` and `/delmsg` can be added to a ban, kick, mute or warn, straight after it or at the
+end, so a reason never acts on anyone; saving runs first, deleting last. Not in admin chats.
+
 The command menus Telegram shows are set by the bot at startup (`Helpers/CommandMenus.cs`, as in
 blackwolf), not in BotFather, which they overwrite. A command in a public menu needs a short
 `cmd{trigger}` description in `English.xml` (a test checks); staff commands take the attribute's
