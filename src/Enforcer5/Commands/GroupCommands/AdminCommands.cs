@@ -456,41 +456,25 @@ namespace Enforcer5
             }
         }
 
+        /// <summary>
+        /// Saves the link /link shows. In a public group it overrides the public link; "no" takes it away again, and
+        /// without a link the public one is saved (Daniel, 2026-12-28).
+        /// </summary>
         [Command(Trigger = "setlink", InGroupOnly = true, GroupAdminOnly = true)]
         public static void SetLink(Update update, string[] args)
         {
             var lang = Methods.GetGroupLanguage(update.Message, true).Doc;
-            var link = "";
-            if (update.Message.Chat.Username != null)
+            var chat = update.Message.Chat;
+            var link = args.Length == 2 && !string.IsNullOrWhiteSpace(args[1]) ? args[1].Trim() : Methods.PublicLink(chat);
+            if (link == null)
             {
-                link = $"https://t.me/{update.Message.Chat.Username}";
-                GroupConfigs.Change(update.Message.Chat.Id, ConfigChange.SetContent(ContentKind.Link, link));
-                Bot.SendReply(Methods.GetLocaleString(lang, "linkSet"), update);
-                Service.LogCommand(update, update.Message.Text);
+                Bot.SendReply(Methods.GetLocaleString(lang, "NoLinkInputed"), update);
+                return;
             }
-            else
-            {
-                if (args.Length == 2)
-                {
-                    if (args[1].ToLower().Equals("no"))
-                    {
-                        GroupConfigs.Change(update.Message.Chat.Id, ConfigChange.SetContent(ContentKind.Link, null));
-                        Bot.SendReply(Methods.GetLocaleString(lang, "linkSet"), update);
-                        Service.LogCommand(update, update.Message.Text);
-                    }
-                    else
-                    {
-                        link = args[1];
-                        GroupConfigs.Change(update.Message.Chat.Id, ConfigChange.SetContent(ContentKind.Link, link));
-                        Bot.SendReply(Methods.GetLocaleString(lang, "linkSet"), update);
-                        Service.LogCommand(update, update.Message.Text);
-                    }
-                }
-                else
-                {
-                    Bot.SendReply(Methods.GetLocaleString(lang, "NoLinkInputed"), update);
-                }
-            }
+            if (link.Equals("no", StringComparison.OrdinalIgnoreCase)) link = null;
+            GroupConfigs.Change(chat.Id, ConfigChange.SetContent(ContentKind.Link, link));
+            Bot.SendReply(Methods.GetLocaleString(lang, "linkSet"), update);
+            Service.LogCommand(update, update.Message.Text);
         }
 
         [Command(Trigger = "status", InGroupOnly = true, GroupAdminOnly = true)]

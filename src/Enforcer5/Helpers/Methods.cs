@@ -56,6 +56,10 @@ namespace Enforcer5.Helpers
             return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _displayZone);
         }
 
+        /// <summary>The link of a public group; null for a private one.</summary>
+        internal static string PublicLink(Chat chat) =>
+            string.IsNullOrEmpty(chat.Username) ? null : $"https://t.me/{chat.Username}";
+
         public static string GetChatMessageLink(long chatId, string messageId, string chatLink = null, string username = null)
         {
             var stringId = chatId.ToString();

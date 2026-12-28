@@ -791,20 +791,21 @@
   </string>
   <string key="hcommandlink">
     <value>
-      Returns the link of the group. Only works if an admin set the link with setlink command before. When used in public supergroup with reply, it returns the message link of the replied message.
+      Returns the link of the group: the one an admin set with /setlink, or else the public link if the group is public. As a reply to a message in a public group, it returns the link of that message.
 
       Example:
       /{0}
-      /{0} with reply to a message
+      /{0} as a reply to a message
     </value>
   </string>
   <string key="hcommandsetlink">
     <value>
-      Sets the link of this group, necessary for using the link command. Must be followed by the group link of it is a private group.
+      Sets the link that /link shows. In a public group it replaces the public link. Without a link, the public link is saved (public groups only). With no, the saved link is removed, and a public group shows its public link again.
 
       Example:
-      /{0} [Group Link] (private group)
+      /{0} [Group link]
       /{0} (public group)
+      /{0} no
     </value>
   </string>
   <string key="hcommandstatus">

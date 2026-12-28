@@ -255,7 +255,9 @@ namespace Enforcer5
             else
             {
                 var link = GroupConfigs.For(update.Message.Chat.Id).Text(ContentKind.Link);
-                if (string.IsNullOrEmpty(link) || link == "no")
+                // The link an admin saved goes before the public one.
+                if (string.IsNullOrEmpty(link) || link == "no") link = Methods.PublicLink(update.Message.Chat);
+                if (link == null)
                 {
                     Bot.SendReply(Methods.GetLocaleString(lang, "linkMissing"), update);
                 }
