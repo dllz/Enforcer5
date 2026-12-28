@@ -393,7 +393,7 @@ namespace Enforcer5
             "userbuttonresetwarn", "userbuttonremwarns", "usermediaremwarns", "usermediaresetwarn",
             "warnreason", Recovery.RecoveryOffers.Trigger,
             // The join itself, as /joinaccounts; looking and turning round are not worth a line.
-            CallBacks.AccountJoin, Handlers.AdminChatCommands.Trigger, Accounts.AccountSuggestions.Trigger,
+            CallBacks.AccountJoin, Handlers.AdminChatCommands.Trigger, ElevationPrompt.Trigger, Accounts.AccountSuggestions.Trigger,
             // One line for the whole batch, at its end.
             Actions.Batches.Trigger
         };

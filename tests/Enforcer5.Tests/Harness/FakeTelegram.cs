@@ -325,6 +325,7 @@ namespace Enforcer5.Tests.Harness
                 case BanChatMemberRequest r: return Limited("banChatMember", r.ChatId, r.UserId, null, r, () => Ban(Id(r.ChatId), r.UserId, r.RevokeMessages, r.UntilDate));
                 case UnbanChatMemberRequest r: return Limited("unbanChatMember", r.ChatId, r.UserId, null, r, () => Unban(Id(r.ChatId), r.UserId, r.OnlyIfBanned == true));
                 case RestrictChatMemberRequest r: return Limited("restrictChatMember", r.ChatId, r.UserId, null, r, () => Restrict(Id(r.ChatId), r.UserId, r.Permissions));
+                case PromoteChatMemberRequest r: return Limited("promoteChatMember", r.ChatId, r.UserId, null, r, () => Promote(Id(r.ChatId), r));
                 case SetChatPermissionsRequest r: return Limited("setChatPermissions", r.ChatId, null, null, r, () => SetPermissions(Id(r.ChatId), r.Permissions));
                 case BanChatSenderChatRequest r: return Limited("banChatSenderChat", r.ChatId, r.SenderChatId, null, r, () => BanSenderChat(Id(r.ChatId), r.SenderChatId, true));
                 case UnbanChatSenderChatRequest r: return Limited("unbanChatSenderChat", r.ChatId, r.SenderChatId, null, r, () => BanSenderChat(Id(r.ChatId), r.SenderChatId, false));
@@ -621,11 +622,11 @@ namespace Enforcer5.Tests.Harness
             if (userId == Me.Id && _botMuted.ContainsKey(chatId))
                 return new ChatMemberRestricted { User = user, IsMember = true, CanSendMessages = false };
             if (userId == Me.Id)
-                return new ChatMemberAdministrator { User = user, CanRestrictMembers = BotCanRestrict(chatId), CanDeleteMessages = BotCanRestrict(chatId) };
+                return new ChatMemberAdministrator { User = user, CanRestrictMembers = BotCanRestrict(chatId), CanDeleteMessages = BotCanRestrict(chatId), CanPromoteMembers = BotCanPromote };
             return GetMember(chatId, userId) switch
             {
                 MemberState.Creator => new ChatMemberOwner { User = user },
-                MemberState.Administrator => new ChatMemberAdministrator { User = user, CanRestrictMembers = true },
+                MemberState.Administrator => new ChatMemberAdministrator { User = user, CanRestrictMembers = true, CanBeEdited = BotCanPromote && _promotedByBot.ContainsKey((chatId, userId)) },
                 MemberState.Member => new ChatMemberMember { User = user },
                 MemberState.Restricted => new ChatMemberRestricted { User = user, IsMember = true },
                 MemberState.Left => new ChatMemberLeft { User = user },
@@ -802,6 +803,32 @@ namespace Enforcer5.Tests.Harness
                     foreach (var key in _posted.Where(p => p.Key.Chat == chatId && p.Value == userId).Select(p => p.Key).ToList())
                         _posted.Remove(key);
                 }
+            }
+            return true;
+        }
+
+        private readonly ConcurrentDictionary<(long Chat, long User), byte> _promotedByBot = new();
+
+        /// <summary>Whether the bot has the right to add admins (it has not by default).</summary>
+        internal bool BotCanPromote { get; set; }
+
+        // Every right the request gives must be one the bot has; none at all takes the admin away.
+        private bool Promote(long chatId, PromoteChatMemberRequest r)
+        {
+            var state = GetMember(chatId, r.UserId);
+            if (!BotCanPromote || r.CanInviteUsers && !BotCanInvite || (r.CanRestrictMembers || r.CanDeleteMessages) && !BotCanRestrict(chatId) || r.CanPinMessages)
+                throw new ApiRequestException("Bad Request: not enough rights", 400);
+            if (state == MemberState.Creator || state == MemberState.Administrator && !_promotedByBot.ContainsKey((chatId, r.UserId)))
+                throw new ApiRequestException("Bad Request: CHAT_ADMIN_REQUIRED", 400);
+            if (r.CanManageChat || r.CanRestrictMembers || r.CanDeleteMessages || r.CanInviteUsers)
+            {
+                _promotedByBot[(chatId, r.UserId)] = 0;
+                SetMember(chatId, r.UserId, MemberState.Administrator);
+            }
+            else
+            {
+                _promotedByBot.TryRemove((chatId, r.UserId), out _);
+                SetMember(chatId, r.UserId, MemberState.Member);
             }
             return true;
         }

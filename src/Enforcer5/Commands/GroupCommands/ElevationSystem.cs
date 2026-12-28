@@ -25,23 +25,17 @@ namespace Enforcer5
                 if (update.Message.From.Id == userid)
                     return;
                 var chat = update.Message.Chat.Id;
-                var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-                var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
+                if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
+                {
+                    ElevationPrompt.Ask(update, userid);
+                    return;
+                }
                 var upriv = Roles.Contains(chat, Data.RoleList.ElevationBlocked, update.Message.From.Id);
                 var blocked = Redis.db.StringGetAsync($"chat:{chat}:blockList:{update.Message.From.Id}").Result;
                 var alreadyElevated = Roles.Contains(chat, Data.RoleList.Moderator, userid);
                 if (alreadyElevated)
                     return;
-                if ((role.Result.Status == ChatMemberStatus.Creator || priv))
-                {
-                    Roles.Set(chat, Data.RoleList.Moderator, userid, true, update.Message.From.Id);
-                    Redis.db.StringSetAsync($"chat:{chat}:adminses:{userid}", "true");
-                    if (blocked.HasValue)
-                        Redis.db.SetRemoveAsync($"chat:{chat}:blockList", userid);
-                    Bot.SendReply(Methods.GetLocaleString(lang, "evlavated", Ids.Named(userid, Redis.db.HashGetAsync($"user:{userid}", "name").Result), Ids.Named(update.Message.From.Id, update.Message.From.FirstName)), update);
-                    Service.LogCommand(update, update.Message.Text);
-                }
-                else if (!upriv & blocked.HasValue == false & Methods.IsGroupAdmin(update))
+                if (!upriv & blocked.HasValue == false & Methods.IsGroupAdmin(update))
                 {
                     Redis.db.StringSetAsync($"chat:{chat}:adminses:{userid}", "true", TimeSpan.FromMinutes(30));
                     Redis.db.SetAddAsync($"chat:{chat}:modlog",
@@ -69,6 +63,13 @@ namespace Enforcer5
             }
         }
 
+        /// <summary>Elevated in the bot until /deelevate.</summary>
+        internal static void ElevateForGood(long chat, long userid, long by)
+        {
+            Roles.Set(chat, Data.RoleList.Moderator, userid, true, by);
+            Redis.db.StringSetAsync($"chat:{chat}:adminses:{userid}", "true").Wait();
+        }
+
         [Command(Trigger = "deelevate", InGroupOnly = true, Menu = Attributes.CommandMenu.GroupAdmins)]
         public static void deElavateUser(Update update, string[] args)
         {
@@ -86,6 +87,8 @@ namespace Enforcer5
                     // Removing the elevation; a "false" here used to hide a real admin as well.
                     Redis.db.KeyDeleteAsync($"chat:{chat}:adminses:{userid}").Wait();
                     Roles.Set(chat, Data.RoleList.Moderator, userid, false, update.Message.From.Id);
+                    // Made an admin in Telegram by /elevate: that goes too.
+                    TelegramAdmins.Demote(chat, userid);
                     Bot.SendReply(Methods.GetLocaleString(lang, "devlavated", Ids.Named(userid, Redis.db.HashGetAsync($"user:{userid}", "name").Result), Ids.Named(update.Message.From.Id, update.Message.From.FirstName)), update);
                     Service.LogCommand(update, update.Message.Text);
                 }
