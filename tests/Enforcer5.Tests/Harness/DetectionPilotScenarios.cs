@@ -85,6 +85,50 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task AllowDetection_KeepsItWithoutDaniel_AfterARestart_UntilTakenAway()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            DetectionPilot.ResetForTests(everywhere: false);
+            var admin = chat.Add("Boss", MemberState.Administrator, lastName: "Person");
+            var member = chat.Add("Member");
+            var dev = chat.Add("Dev", id: Enforcer5.Models.Constants.Devs[0]);
+            chat.Telegram.SetMember(chat.ChatId, DetectionPilot.Owner, MemberState.Left);
+            await chat.SendAsync(member, $"/allowdetection {chat.ChatId}");
+            Assert.IsFalse(await DetectionPilot.IncludesAsync(chat.ChatId), "devs only");
+
+            await chat.SendAsync(dev, "/allowdetection");
+            StringAssert.Contains(chat.LastBotMessage.Text, "group's id");
+            await chat.SendAsync(dev, $"/allowdetection {chat.ChatId}");
+            StringAssert.Contains(chat.LastBotMessage.Text, "on for good");
+            Assert.IsFalse(chat.LastBotMessage.Text.Contains("not an admin"));
+            var engine = DetectionSettings.For(chat.ChatId).Engine;
+            Assert.IsFalse(engine.Observing(chat.Clock.GetUtcNow()), "live at once");
+            Assert.IsTrue(engine.For("image_nsfw").Enabled && engine.For("profile_nsfw").Enabled);
+            Assert.AreEqual((AiModes.Live, AiModes.Live), (engine.AiText, engine.AiImage));
+
+            await chat.CrashAndRestartAsync();
+            DetectionPilot.ResetForTests(everywhere: false);
+            await Enforcer5.Helpers.Roles.LoadAsync();
+            Assert.IsTrue(DetectionPilot.Includes(chat.ChatId));
+            Assert.AreEqual(AiModes.Live, DetectionSettings.For(chat.ChatId).Engine.AiText);
+            await chat.JoinAsync(chat.Add("Воss", lastName: "Person"));
+            Assert.IsTrue(Reported(chat, admin), "it works without Daniel");
+            await chat.SendAsync(dev, "/detectiongroups");
+            StringAssert.Contains(chat.LastBotMessage.Text, chat.ChatId.ToString());
+
+            await chat.AdvanceAsync(System.TimeSpan.FromMinutes(1));
+            await chat.SendAsync(dev, $"/disallowdetection {chat.ChatId}");
+            Assert.IsFalse(await DetectionPilot.IncludesAsync(chat.ChatId));
+            Assert.IsTrue(DetectionSettings.For(chat.ChatId).Engine.For("image_nsfw").Enabled, "the settings are kept");
+
+            await chat.SendAsync(dev, "/allowdetection -1007778889990");
+            chat.Telegram.SetBotMember(-1007778889991);
+            await chat.SendAsync(dev, "/allowdetection -1007778889991");
+            StringAssert.Contains(chat.LastBotMessage.Text, "not an admin");
+            Assert.AreEqual(0, chat.Errors.Count, string.Join("\n", chat.Errors));
+        }
+
+        [TestMethod]
         public async Task AGroupDanielIsAlreadyIn_IsAskedOnce_AndIncluded()
         {
             await using var chat = await StartAsync();

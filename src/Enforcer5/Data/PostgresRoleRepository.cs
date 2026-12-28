@@ -33,7 +33,9 @@ namespace Enforcer5.Data
         /// <summary>/allowp (<c>premiumBot</c>): groups the premium edition serves. Global, by group id.</summary>
         Premium,
         /// <summary>/bangroup (<c>bot:bannedGroups</c>): groups and users the bot ignores. Global, by Telegram id.</summary>
-        BotBanned
+        BotBanned,
+        /// <summary>/allowdetection: groups where Detection works whether or not Daniel is in them. Global, by group id.</summary>
+        Detection
     }
 
     /// <summary>One member (or group) on one list.</summary>
@@ -41,7 +43,7 @@ namespace Enforcer5.Data
 
     internal static class RoleLists
     {
-        internal static bool IsGlobal(this RoleList list) => list is RoleList.LanguageAdmin or RoleList.Premium or RoleList.BotBanned;
+        internal static bool IsGlobal(this RoleList list) => list is RoleList.LanguageAdmin or RoleList.Premium or RoleList.BotBanned or RoleList.Detection;
 
         internal static readonly RoleList[] GroupLists =
         {
@@ -49,7 +51,7 @@ namespace Enforcer5.Data
             RoleList.ReportBlocked, RoleList.PingMe
         };
 
-        internal static readonly RoleList[] GlobalLists = { RoleList.LanguageAdmin, RoleList.Premium, RoleList.BotBanned };
+        internal static readonly RoleList[] GlobalLists = { RoleList.LanguageAdmin, RoleList.Premium, RoleList.BotBanned, RoleList.Detection };
 
         /// <summary>The Redis set the list was kept in until step 14.</summary>
         internal static string LegacyKey(long chatId, RoleList list) => list switch
@@ -64,6 +66,7 @@ namespace Enforcer5.Data
             RoleList.LanguageAdmin => "langAdmins",
             RoleList.Premium => "premiumBot",
             RoleList.BotBanned => "bot:bannedGroups",
+            RoleList.Detection => "detectionGroups", // newer than the sets: never written
             _ => throw new ArgumentOutOfRangeException(nameof(list), list, null)
         };
     }
@@ -72,7 +75,7 @@ namespace Enforcer5.Data
     /// The lists in PostgreSQL, in the approved design's tables: <c>group_role_assignments</c> (authorized,
     /// moderator) and <c>group_elevation_blocks</c> as periods; <c>group_user_preferences</c> (exempt, no reports, report
     /// blocked, ping me) as flags; <c>global_role_assignments</c> (<c>language_admin</c>), <c>group_entitlements</c>
-    /// (<c>premium</c>), and <c>bot_bans</c>, which is new. All of it is small (about 90 members in groups and 80 global
+    /// (<c>premium</c>, <c>detection</c>), and <c>bot_bans</c>, which is new. All of it is small (about 90 members in groups and 80 global
     /// entries on 2026-11-06), so it is read whole.
     /// </summary>
     internal sealed class PostgresRoleRepository
@@ -121,9 +124,9 @@ JOIN user_identity_links l ON l.user_id = r.user_id AND l.unlinked_at IS NULL
 JOIN telegram_accounts a ON a.account_id = l.account_id
 WHERE r.revoked_at IS NULL AND r.role = 'language_admin'
 UNION ALL
-SELECT 0, 'premium', c.telegram_chat_id
+SELECT 0, e.entitlement, c.telegram_chat_id
 FROM group_entitlements e JOIN groups g ON g.group_id = e.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
-WHERE e.entitlement = 'premium' AND e.enabled AND (e.expires_at IS NULL OR e.expires_at > now())
+WHERE e.entitlement IN ('premium', 'detection') AND e.enabled AND (e.expires_at IS NULL OR e.expires_at > now())
 UNION ALL
 SELECT 0, 'botbanned', telegram_id FROM bot_bans");
             var imported = await connection.QueryAsync<string>(
@@ -146,6 +149,7 @@ SELECT 0, 'botbanned', telegram_id FROM bot_bans");
             "language_admin" => RoleList.LanguageAdmin,
             "premium" => RoleList.Premium,
             "botbanned" => RoleList.BotBanned,
+            "detection" => RoleList.Detection,
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
         };
 
@@ -246,12 +250,13 @@ ON CONFLICT (group_id, user_id) DO UPDATE SET {column} = EXCLUDED.{column}, upda
                     break;
                 }
                 case RoleList.Premium:
+                case RoleList.Detection:
                 {
                     var group = await Group(entry.Id);
                     await connection.ExecuteAsync(Sql(@"
-INSERT INTO group_entitlements (group_id, entitlement, enabled) VALUES (@Group, 'premium', @On)
+INSERT INTO group_entitlements (group_id, entitlement, enabled) VALUES (@Group, @Entitlement, @On)
 ON CONFLICT (group_id, entitlement) DO UPDATE SET enabled = EXCLUDED.enabled",
-                        new { Group = group, On = on }));
+                        new { Group = group, Entitlement = entry.List == RoleList.Premium ? "premium" : "detection", On = on }));
                     break;
                 }
                 case RoleList.BotBanned:

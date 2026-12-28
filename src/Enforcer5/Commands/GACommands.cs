@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Enforcer5.Attributes;
+using Enforcer5.Detection;
 using Enforcer5.Handlers;
 using Enforcer5.Helpers;
 using Enforcer5.Models;
@@ -357,6 +358,76 @@ namespace Enforcer5
         {
              Roles.Set(0, Data.RoleList.Premium, update.Message.Chat.Id, false, update.Message.From.Id);
              Bot.SendReply("Deactivated", update);
+        }
+
+        /// <summary>
+        /// /allowdetection (Daniel, 2026-12-28): Detection in the group for good, whoever is in it (<see cref="DetectionPilot"/>),
+        /// live at once with the model checks on. Its admins can change all of that in the menu.
+        /// </summary>
+        [Command(Trigger = "allowdetection", DevOnly = true, Description = "Give a group Detection for good, live with the AI checks: group id")]
+        public static void AllowDetection(Update update, string[] args)
+        {
+            if (DetectionGroup(update, args) is not { } group) return;
+            Roles.Set(0, Data.RoleList.Detection, group, true, update.Message.From.Id);
+            var now = new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero);
+            var changed = DetectionSettings.TryUpdate(group, p =>
+            {
+                var signs = new Dictionary<string, SignPolicy>(p.Engine.Signs);
+                foreach (var sign in new[] { SignCatalog.ImageNsfw.Name, SignCatalog.ProfileNsfw.Name })
+                    signs[sign] = p.Engine.For(sign) with { Enabled = true };
+                return p with
+                {
+                    Engine = p.Engine with
+                    {
+                        // One that is live already keeps its date.
+                        ObserveUntil = p.Engine.Observing(now) ? now : p.Engine.ObserveUntil,
+                        AiText = AiModes.Live, AiImage = AiModes.Live, Signs = signs
+                    }
+                };
+            }) != null;
+            var text = changed
+                ? $"Detection is on for good in {Ids.Mark(group)}: live, with NSFW images, NSFW profiles and Like removed posts on."
+                : $"Detection is allowed for good in {Ids.Mark(group)}, but its settings could not be changed. Try again.";
+            if (!IsAdminIn(group)) text += "\n⚠️ This bot is not an admin there, so it does nothing in that group yet.";
+            Bot.SendReply(text, update);
+        }
+
+        [Command(Trigger = "disallowdetection", DevOnly = true, Description = "Take a group's permanent Detection away: group id")]
+        public static void DisallowDetection(Update update, string[] args)
+        {
+            if (DetectionGroup(update, args) is not { } group) return;
+            Roles.Set(0, Data.RoleList.Detection, group, false, update.Message.From.Id);
+            Bot.SendReply($"Detection is no longer permanent in {Ids.Mark(group)}. Its settings are kept.", update);
+        }
+
+        [Command(Trigger = "detectiongroups", DevOnly = true, Description = "Groups with permanent Detection")]
+        public static void DetectionGroups(Update update, string[] args)
+        {
+            var groups = Roles.Members(0, Data.RoleList.Detection);
+            Bot.SendReply(groups.Count == 0
+                ? "No group has permanent Detection."
+                : "Permanent Detection:\n" + string.Join("\n", groups.Take(100).Select(g =>
+                    $"• {DetectionReports.TitleAsync(g).GetAwaiter().GetResult().FormatHTML()} ({Ids.Mark(g)})")), update);
+        }
+
+        private static long? DetectionGroup(Update update, string[] args)
+        {
+            if (args.Length > 1 && long.TryParse(args[1]?.Trim(), out var id) && id < 0) return id;
+            Bot.SendReply("Give the group's id, e.g. -1001234567890.", update);
+            return null;
+        }
+
+        private static bool IsAdminIn(long group)
+        {
+            try
+            {
+                return Bot.Api.GetChatMember(group, Bot.Me.Id).GetAwaiter().GetResult() is ChatMemberAdministrator or ChatMemberOwner;
+            }
+            catch (ApiRequestException)
+            {
+                // Not in the group, or it is gone.
+                return false;
+            }
         }
 
         [Command(Trigger = "unrekt", GlobalAdminOnly = true, Description = "Lift a global ban: id:reason")]

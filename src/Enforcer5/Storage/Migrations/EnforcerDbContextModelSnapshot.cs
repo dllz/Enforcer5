@@ -1343,7 +1343,7 @@ namespace Enforcer5.Storage.Migrations
 
                     b.ToTable("group_entitlements", null, t =>
                         {
-                            t.HasCheckConstraint("group_entitlements_entitlement_check", "entitlement IN ('premium')");
+                            t.HasCheckConstraint("group_entitlements_entitlement_check", "entitlement IN ('premium', 'detection')");
                         });
                 });
 

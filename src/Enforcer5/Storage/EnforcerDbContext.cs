@@ -68,7 +68,7 @@ namespace Enforcer5.Storage
 
             modelBuilder.Entity<GroupEntitlementEntity>(entity =>
             {
-                entity.ToTable("group_entitlements", table => table.HasCheckConstraint("group_entitlements_entitlement_check", "entitlement IN ('premium')"));
+                entity.ToTable("group_entitlements", table => table.HasCheckConstraint("group_entitlements_entitlement_check", "entitlement IN ('premium', 'detection')"));
                 entity.HasKey(x => new { x.GroupId, x.Entitlement });
                 entity.HasOne<GroupEntity>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
             });

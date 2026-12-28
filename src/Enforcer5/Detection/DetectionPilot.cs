@@ -15,7 +15,8 @@ namespace Enforcer5.Detection
     /// the presets that replaced the Arabic and RTL checks, with their trials and reports), /block, and BotGuard.
     /// <para>
     /// Membership is asked of Telegram (getChatMember) and believed for <see cref="FreshFor"/>, and changed at once
-    /// when a member update says Daniel joined or left. <c>DetectionEverywhere=true</c> (env or appsettings) ends
+    /// when a member update says Daniel joined or left. A group given Detection with /allowdetection
+    /// (<see cref="Data.RoleList.Detection"/>) has it whether or not he is in it (2026-12-28). <c>DetectionEverywhere=true</c> (env or appsettings) ends
     /// the pilot without a release.
     /// </para>
     /// </summary>
@@ -35,6 +36,9 @@ namespace Enforcer5.Detection
         private static readonly ConcurrentDictionary<long, Known> Groups = new();
         private static readonly ConcurrentDictionary<long, Lazy<Task<bool>>> Asking = new();
 
+        /// <summary>Given Detection for good. Until the lists are loaded after a start: not known, so membership decides.</summary>
+        private static bool Given(long chatId) => Roles.Loaded && Roles.Contains(0, Data.RoleList.Detection, chatId);
+
         /// <summary>
         /// Whether Detection works in <paramref name="chatId"/>, without waiting: when it is not known (or no longer
         /// fresh), Telegram is asked in the background and the last answer (no, at first) is used meanwhile.
@@ -43,6 +47,7 @@ namespace Enforcer5.Detection
         {
             if (Everywhere) return true;
             if (chatId > 0) return false;
+            if (Given(chatId)) return true;
             Groups.TryGetValue(chatId, out var known);
             if (known == null || known.FreshUntil <= Clock.UtcNow) _ = AskAsync(chatId);
             return known?.In ?? false;
@@ -53,6 +58,7 @@ namespace Enforcer5.Detection
         {
             if (Everywhere) return true;
             if (chatId > 0) return false;
+            if (Given(chatId)) return true;
             if (Groups.TryGetValue(chatId, out var known) && known.FreshUntil > Clock.UtcNow) return known.In;
             return await AskAsync(chatId);
         }

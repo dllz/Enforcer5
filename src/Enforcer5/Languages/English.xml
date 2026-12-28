@@ -3796,6 +3796,15 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="reportShowImage">
     <value>👁 Show image</value>
   </string>
+  <string key="hcommandallowdetection">
+    <value>Devs only. Gives a group Detection for good, whoever is in it, and puts it live with the NSFW and Like removed posts checks on. /{0} [group id]</value>
+  </string>
+  <string key="hcommanddisallowdetection">
+    <value>Devs only. Takes a group's permanent Detection away; its settings are kept. /{0} [group id]</value>
+  </string>
+  <string key="hcommanddetectiongroups">
+    <value>Devs only. Lists the groups with permanent Detection.</value>
+  </string>
   <string key="hcommandnsfwscan">
     <value>Devs only. Evaluates the NSFW check: looks at the profile photos and personal channel of the group's members labelled bad and of members never labelled, does nothing to anyone, and sends you how many each way were flagged. /{0} [group id] [bad] [others]; in private, give the group's id.</value>
   </string>
