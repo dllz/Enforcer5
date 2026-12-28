@@ -113,9 +113,10 @@ namespace Enforcer5.Detection
                 entry.FreshUntil = Clock.UtcNow + RefreshEvery;
                 return Task.CompletedTask;
             }
-            entry.Loading = ReadAsync(chatId);
-            Bot.Dispatch(() => entry.Loading, "BannedMedia.Read");
-            return entry.Loading;
+            // The task itself, not the field: ReadAsync clears the field, possibly before the dispatched work starts.
+            var loading = entry.Loading = ReadAsync(chatId);
+            Bot.Dispatch(() => loading, "BannedMedia.Read");
+            return loading;
         }
 
         private static async Task LoadAsync(long chatId)
