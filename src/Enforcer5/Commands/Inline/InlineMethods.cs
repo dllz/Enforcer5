@@ -160,8 +160,8 @@ namespace Enforcer5
             {
                 results.Add(new HelpArticle()
                 {
-                    name = $"Nothing Found",
-                    details = ""
+                    name = "Nothing Found",
+                    details = "Nothing Found" // sent as the message; Telegram refuses an empty one
                 });
             }
             return results.ToArray();

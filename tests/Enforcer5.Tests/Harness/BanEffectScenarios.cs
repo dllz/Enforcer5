@@ -186,6 +186,23 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task AnInlineQueryThatMatchesNothing_SaysSo_WithATextTelegramAccepts()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var member = chat.Add("Member");
+
+            foreach (var query in new[] { "8637624973", "help 8637624973" })
+            {
+                var answer = await chat.InlineAsync(member, query);
+                var result = (Telegram.Bot.Types.InlineQueryResults.InlineQueryResultArticle)answer.Results.Single();
+                Assert.AreEqual("Nothing Found", result.Title);
+                var text = ((Telegram.Bot.Types.InlineQueryResults.InputTextMessageContent)result.InputMessageContent).MessageText;
+                StringAssert.Contains(text, "Nothing Found");
+            }
+            Assert.AreEqual(0, chat.Errors.Count, string.Join("\n", chat.Errors));
+        }
+
+        [TestMethod]
         public async Task ATempbanWhilePostgresIsDown_IsQueued_AndLiftedOnceItIsBack()
         {
             await using var chat = await HarnessChat.StartAsync();
