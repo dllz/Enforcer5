@@ -201,7 +201,9 @@ reason to refuse it. Four pieces, outermost first:
   with the slow lane (`slowlane:{user}` in Redis) instead of a ban. Real enforcement refunds the
   command's cost, so admins banning raiders are never slowed.
 - **`RaidGuard`** (`Raids/`): signs per group from untrusted members only (`MemberTrust`: admins,
-  the `auth`/`watch` lists and established members never count), raid mode per `RaidMode` (human by
+  the `auth`/`watch` lists and established members never count; nor do global admins, devs and anyone
+  elevated, whom raid mode never mutes or bans either, `IsStaffAsync`, 2026-12-28; the `raid` buttons also
+  work for global admins and devs), raid mode per `RaidMode` (human by
   default, auto, off; `/raid`, `/raidmode`), state in Redis (`raid:{edition}:{chat}`). Only harm
   (the same link, file or long text, floods, bare links) closes a group or touches people in auto
   mode; a surge of joins or the same plain text only holds new joiners back. Buttons carry their

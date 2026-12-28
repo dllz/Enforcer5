@@ -105,6 +105,69 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task GlobalAdminsAndElevatedMembers_AreNeverMutedOrBanned()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var global = chat.Add("Global", MemberState.Left, id: Enforcer5.Models.Constants.GlobalAdmins[0]);
+            var elevated = chat.Add("Elevated", MemberState.Left);
+            var halfHour = chat.Add("Half hour", MemberState.Left);
+            var plain = chat.Add("Plain", MemberState.Left);
+            var during = chat.Add("Elevated later");
+            await chat.RoleAsync(Enforcer5.Data.RoleList.Moderator, elevated.Id);
+            chat.Keys[$"chat:{chat.ChatId}:adminses:{halfHour.Id}"] = "true";
+
+            // A suspect before the raid (the same spam as others), elevated before it is turned on.
+            var early = Enumerable.Range(0, 4).Select(i => chat.Add($"Early {i}")).ToList();
+            foreach (var user in early.Append(during)) chat.Deliver(chat.Text(user, "https://spam.example/first come and get your prize"));
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(10));
+            await chat.RoleAsync(Enforcer5.Data.RoleList.Moderator, during.Id);
+            await chat.SendAsync(admin, "/raid");
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+            Assert.IsTrue(early.All(e => chat.Telegram.GetMember(chat.ChatId, e.Id) == MemberState.Kicked), "the other suspects");
+            foreach (var user in new[] { global, elevated, halfHour, plain }) chat.Deliver(chat.Join(user));
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+            Assert.AreEqual(MemberState.Restricted, chat.Telegram.GetMember(chat.ChatId, plain.Id), "raid mode is working");
+
+            var spammers = Enumerable.Range(0, 6).Select(i => chat.Add($"Spammer {i}")).ToList();
+            foreach (var user in spammers.Concat(new[] { global, elevated, halfHour, during }))
+                chat.Deliver(chat.Text(user, "https://spam.example/win everyone gets a prize today"));
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(30));
+            Assert.IsTrue(spammers.Any(s => chat.Telegram.GetMember(chat.ChatId, s.Id) == MemberState.Kicked), "spammers are banned");
+            foreach (var user in new[] { global, elevated, halfHour, during })
+                Assert.AreEqual(MemberState.Member, chat.Telegram.GetMember(chat.ChatId, user.Id), user.FirstName);
+            AssertOnly429s(chat);
+        }
+
+        [TestMethod]
+        public async Task ALockedRaid_IsEndedFromItsButton_ByAGlobalAdminOrAnElevatedMember_NotByAMember()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var global = chat.Add("Global", id: Enforcer5.Models.Constants.GlobalAdmins[0]);
+            var elevated = chat.Add("Elevated");
+            var member = chat.Add("Member");
+            await chat.RoleAsync(Enforcer5.Data.RoleList.Moderator, elevated.Id);
+            foreach (var ender in new[] { global, elevated })
+            {
+                await chat.SendAsync(admin, "/raid");
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+                Assert.IsTrue(Locked(chat));
+                var notice = chat.Telegram.SentMessages.Last(m => m.Chat.Id == chat.ChatId &&
+                    m.ReplyMarkup?.InlineKeyboard.SelectMany(r => r).Any(b => b.CallbackData?.Contains(":end:") == true) == true);
+                await chat.PressAsync(member, notice, $"raid:{chat.ChatId}:end");
+                Assert.IsNotNull(RaidGuard.IncidentIn(chat.ChatId), "not by a member");
+                StringAssert.Contains(chat.Telegram.Calls.Last(c => c.Method == "answerCallbackQuery").Text, "not an admin");
+                await chat.PressAsync(ender, notice, $"raid:{chat.ChatId}:end");
+                await chat.AdvanceAsync(TimeSpan.FromSeconds(20));
+                Assert.IsNull(RaidGuard.IncidentIn(chat.ChatId), ender.FirstName);
+                Assert.IsFalse(Locked(chat), "open again");
+                await chat.AdvanceAsync(TimeSpan.FromMinutes(1));
+            }
+            AssertOnly429s(chat);
+        }
+
+        [TestMethod]
         public async Task AutoMode_ActsAtOnce_EvenWhileEveryMessageIsRateLimited()
         {
             await using var chat = await HarnessChat.StartAsync();

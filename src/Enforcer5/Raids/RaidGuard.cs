@@ -172,7 +172,8 @@ namespace Enforcer5.Raids
                 var chatId = join.ChatId;
                 bool quarantine;
                 // A join request the bot approved itself was seen by no admin: raiders can solve a captcha too.
-                var vetted = join.Source == "request" && !join.ApprovedByBot || join.AddedBy is { } adder && IsKnownAdmin(chatId, adder);
+                var vetted = join.Source == "request" && !join.ApprovedByBot || join.AddedBy is { } adder && IsKnownAdmin(chatId, adder) ||
+                             IsStaffAsync(chatId, join.UserId).GetAwaiter().GetResult();
                 lock (Lock)
                 {
                     var signs = SignsFor(chatId);
@@ -499,6 +500,12 @@ namespace Enforcer5.Raids
             var now = Clock.UtcNow;
             lock (Lock)
             {
+                if (TrustSeen.TryGetValue((chatId, userId), out var seen) && now - seen.At < TrustFor && seen.Level != TrustLevel.New) return seen.Level;
+            }
+            // Before a remembered "new": someone elevated during the raid counts at once.
+            if (await IsStaffAsync(chatId, userId)) return TrustLevel.Admin;
+            lock (Lock)
+            {
                 if (TrustSeen.TryGetValue((chatId, userId), out var seen) && now - seen.At < TrustFor) return seen.Level;
             }
             var level = await MemberTrust.OfAsync(chatId, userId);
@@ -506,6 +513,28 @@ namespace Enforcer5.Raids
             if (level == TrustLevel.New && userId > 0 && (await AdminIdsAsync(chatId)).Contains(userId)) level = TrustLevel.Admin;
             lock (Lock) TrustSeen[(chatId, userId)] = (level, now);
             return level;
+        }
+
+        /// <summary>
+        /// Someone raid mode never touches (Daniel, 2026-12-28): a global admin or dev, anyone elevated (for good or for half
+        /// an hour), authorized or exempt in the group, and its Telegram admins as far as known. Never asks Telegram.
+        /// </summary>
+        private static async Task<bool> IsStaffAsync(long chatId, long userId)
+        {
+            if (userId <= 0) return false;
+            if (Methods.IsGlobalAdmin(userId) || Constants.Devs.Contains(userId) || IsKnownAdmin(chatId, userId)) return true;
+            try
+            {
+                foreach (var list in new[] { RoleList.Moderator, RoleList.Authorized, RoleList.Exempt })
+                    if (await Roles.ContainsAsync(chatId, list, userId)) return true;
+                return (await Redis.db.StringGetAsync($"chat:{chatId}:adminses:{userId}")).Equals("true");
+            }
+            catch (Exception e)
+            {
+                // Stopping the raid goes on without it.
+                ErrorReporter.Report(e, $"Whether {userId} is staff in {chatId}");
+                return false;
+            }
         }
 
         /// <summary>The chat's admins (<see cref="AdminDirectory"/>); none when Telegram has never said.</summary>
@@ -952,7 +981,11 @@ namespace Enforcer5.Raids
                 return;
             }
             var request = RaidAction(ActionKind.Ban, chatId, userId, BanReason) with { RevokeMessages = true };
-            Bot.Dispatch(async () => await ActionSeam.SubmitAsync(request), "RaidBan");
+            Bot.Dispatch(async () =>
+            {
+                // Elevated since they became a suspect.
+                if (!await IsStaffAsync(chatId, userId)) await ActionSeam.SubmitAsync(request);
+            }, "RaidBan");
             RaidTelemetry.Action(chatId, "ban", userId);
         }
 
@@ -968,6 +1001,7 @@ namespace Enforcer5.Raids
             var request = RaidAction(ActionKind.TempMute, chatId, userId, SuspectReason) with { UntilUtc = Clock.UtcNow + Limits.QuarantineFor };
             Bot.Dispatch(async () =>
             {
+                if (await IsStaffAsync(chatId, userId)) return;
                 await ActionSeam.SubmitAsync(request);
                 if (messages.Count > 0) await EnforcementQueue.SubmitAsync(EnforcementJob.Delete(chatId, messages.ToArray()));
             }, "RaidMute");
