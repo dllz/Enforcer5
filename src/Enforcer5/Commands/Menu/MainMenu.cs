@@ -43,7 +43,7 @@ namespace Enforcer5
             }
             var lang = Methods.GetGroupLanguage(message, false).Doc;
             var chatId = message.Chat.Id;
-            if (!Methods.IsGroupAdmin(update))
+            if (!Methods.MayManage(message.From.Id, chatId))
             {
                 Bot.SendReply(Methods.GetLocaleString(lang, "userNotAdmin"), update);
                 return;
@@ -93,7 +93,7 @@ namespace Enforcer5
             var userId = message.From.Id;
             var lang = Methods.GetGroupLanguage(shared.ChatId).Doc;
             // Telegram only lists groups where they are an admin, but that can change before they tap.
-            var allowed = Methods.IsGroupAdmin(userId, shared.ChatId);
+            var allowed = Methods.MayManage(userId, shared.ChatId);
             Bot.Api.SendMessage(userId,
                 Methods.GetLocaleString(lang, allowed ? "menuOpening" : "userNotAdmin", shared.Title ?? ""),
                 ParseMode.Html, replyMarkup: new ReplyKeyboardRemove()).GetAwaiter().GetResult();
@@ -104,7 +104,7 @@ namespace Enforcer5
         internal static void MenuFromStart(Message message, long chatId)
         {
             var lang = Methods.GetGroupLanguage(chatId).Doc;
-            if (!Methods.IsGroupAdmin(message.From.Id, chatId))
+            if (!Methods.MayManage(message.From.Id, chatId))
             {
                 Bot.Send(Methods.GetLocaleString(lang, "userNotAdmin"), message.From.Id);
                 return;

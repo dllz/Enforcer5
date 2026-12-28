@@ -29,10 +29,13 @@ namespace Enforcer5
 
         private static string Key(string token) => $"elevate:{token}";
 
-        /// <summary>The creator, or someone they authorized (/auth): elevates for good.</summary>
+        /// <summary>The creator, someone they authorized (/auth), or a global admin or dev: elevates for good.</summary>
         internal static bool MayElevateForGood(long chatId, long userId) =>
-            Roles.Contains(chatId, RoleList.Authorized, userId) ||
+            IsStaff(userId) || Roles.Contains(chatId, RoleList.Authorized, userId) ||
             Bot.Api.GetChatMember(chatId, userId).GetAwaiter().GetResult().Status == ChatMemberStatus.Creator;
+
+        /// <summary>Global admins and devs, who may also elevate themselves (Daniel, 2026-12-28).</summary>
+        internal static bool IsStaff(long userId) => Methods.IsGlobalAdmin(userId) || Models.Constants.Devs.Contains(userId);
 
         internal static void Ask(Update update, long target)
         {

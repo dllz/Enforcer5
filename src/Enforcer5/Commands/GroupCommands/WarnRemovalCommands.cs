@@ -148,7 +148,7 @@ namespace Enforcer5
                 case Answerer.Refused:
                     return;
                 case Answerer.AllowedIfAdmin:
-                    if (!Methods.IsGroupAdmin(message.From.Id, chatId)) return;
+                    if (!Methods.MayManage(message.From.Id, chatId)) return;
                     break;
             }
 

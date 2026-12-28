@@ -99,7 +99,7 @@ namespace Enforcer5
                 Bot.SendReply(Methods.GetLocaleString(lang, "adminChatSame"), message);
                 return;
             }
-            if (!Methods.IsGroupAdmin(from, group) || !Methods.IsGroupAdmin(from, chat))
+            if (!Methods.MayManage(from, group) || !Methods.MayManage(from, chat))
             {
                 // The link stays usable: whoever tried may just have been someone else in the chat.
                 Bot.SendReply(Methods.GetLocaleString(lang, "adminChatNotAdmin"), message);

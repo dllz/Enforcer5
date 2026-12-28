@@ -233,7 +233,7 @@ namespace Enforcer5.Handlers
             {
                 var question = message.ReplyToMessage.MessageId;
                 if (Data.Repositories.WarnReasons.GetPendingAsync(group, question).GetAwaiter().GetResult() == null) continue;
-                if (!IsGroupsAdmin(message.From.Id, group)) return;
+                if (!MayUse(message.From.Id, group)) return;
                 using var run = AdminChatRun.Begin(group, message.Chat.Id, message.MessageId, question, Silent(message.Chat.Id, question));
                 WarnRemovals.AnswerFromReply(new Message
                 {

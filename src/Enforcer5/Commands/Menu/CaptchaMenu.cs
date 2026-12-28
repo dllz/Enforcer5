@@ -77,7 +77,7 @@ namespace Enforcer5
         {
             var userId = message.From.Id;
             if (!Redis.db.StringGetAsync(LinkKey(userId)).GetAwaiter().GetResult().TryParse(out long chatId)) return;
-            if (!Methods.IsGroupAdmin(userId, chatId)) return;
+            if (!Methods.MayManage(userId, chatId)) return;
             var lang = Methods.GetGroupLanguage(chatId).Doc;
             var code = JoinSetup.CodeOf(message.Text);
             if (code == null)
@@ -116,7 +116,7 @@ namespace Enforcer5
         {
             var userId = message.From.Id;
             if (!Redis.db.StringGetAsync(QuestionKey(userId)).GetAwaiter().GetResult().TryParse(out long chatId)) return;
-            if (!Methods.IsGroupAdmin(userId, chatId)) return;
+            if (!Methods.MayManage(userId, chatId)) return;
             var lang = Methods.GetGroupLanguage(chatId).Doc;
             var question = CaptchaQuestion.Parse(message.Text);
             if (question == null)

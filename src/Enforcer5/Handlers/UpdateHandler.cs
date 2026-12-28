@@ -1029,12 +1029,8 @@ namespace Enforcer5.Handlers
                         {
                             // Anyone can send any data for a button: without a group to be admin of, nobody
                             // gets through (an empty id used to skip this check).
-                            // Raid mode's own buttons also work for global admins and devs, as /raid does: a locked group
-                            // must not stay locked because they cannot type there (Daniel, 2026-12-28).
                             var raid = string.Equals(callbacks.Trigger, "raid", StringComparison.OrdinalIgnoreCase);
-                            if (CallbackChat(args) is not { } adminOf ||
-                                !(raid && (Methods.IsGlobalAdmin(update.From.Id) || Constants.Devs.Contains(update.From.Id))) &&
-                                !Methods.IsGroupAdmin(update.From.Id, adminOf))
+                            if (CallbackChat(args) is not { } adminOf || !Methods.MayManage(update.From.Id, adminOf))
                             {
                                 if (raid && update.Message != null)
                                     Bot.Api.AnswerCallbackQuery(update.Id, Regex.Replace(Methods.GetLocaleString(

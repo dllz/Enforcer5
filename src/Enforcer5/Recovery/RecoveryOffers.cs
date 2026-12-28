@@ -120,7 +120,7 @@ namespace Enforcer5.Recovery
                 return;
             }
             lang = Methods.GetGroupLanguage(chatId).Doc;
-            if (!await Methods.IsGroupAdminAsync(user, chatId))
+            if (!Methods.MayManage(user, chatId))
             {
                 await Bot.Api.SendMessage(user, Methods.GetLocaleString(lang, "recoveryNotAdmin"));
                 return;

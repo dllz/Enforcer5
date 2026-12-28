@@ -123,7 +123,7 @@ namespace Enforcer5
         {
             var chatId = update.Message.Chat.Id;
             var own = update.Message.From.Id == update.Message.ReplyToMessage.From?.Id;
-            if (own || Methods.IsGroupAdmin(update))
+            if (own || Methods.MayManage(update.Message.From.Id, chatId))
             {
                 // An admin deleting someone else's post decided about them (Detection learns from it) and is
                 // logged; the seam leaves one's own post out of both.

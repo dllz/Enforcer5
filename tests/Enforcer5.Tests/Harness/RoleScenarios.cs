@@ -170,6 +170,70 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task AGlobalAdmin_ElevatesThemselves_AndRunsTheOwnersCommands_AMemberDoesNot()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            chat.Telegram.BotCanPromote = true;
+            var global = chat.Add("Global", id: Enforcer5.Models.Constants.GlobalAdmins[0]);
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var other = chat.Add("Other");
+
+            await chat.SendAsync(global, $"/elevate {global.Id}");
+            CollectionAssert.AreEqual(new[] { "telegram", "bot", "no" }, Choices(chat.LastBotMessage));
+            await PressElevateAsync(chat, global, "telegram");
+            Assert.AreEqual(MemberState.Administrator, chat.Telegram.GetMember(chat.ChatId, global.Id));
+            CollectionAssert.AreEqual(new[] { global.Id }, chat.RoleMembers(RoleList.Moderator));
+            await chat.SendAsync(global, $"/deelevate {global.Id}");
+            Assert.AreEqual(MemberState.Member, chat.Telegram.GetMember(chat.ChatId, global.Id));
+
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(1));
+            await chat.SendAsync(global, $"/auth {other.Id}");
+            CollectionAssert.AreEqual(new[] { other.Id }, chat.RoleMembers(RoleList.Authorized));
+            await chat.SendAsync(global, $"/deauth {other.Id}");
+            Assert.AreEqual(0, chat.RoleMembers(RoleList.Authorized).Length);
+            await chat.SendAsync(global, $"/blockelevate {admin.Id}");
+            CollectionAssert.AreEqual(new[] { admin.Id }, chat.RoleMembers(RoleList.ElevationBlocked));
+            await chat.SendAsync(global, $"/unblockelevate {admin.Id}");
+            Assert.AreEqual(0, chat.RoleMembers(RoleList.ElevationBlocked).Length);
+
+            await chat.AdvanceAsync(TimeSpan.FromMinutes(1));
+            var said = chat.Replies.Count;
+            await chat.SendAsync(member, $"/elevate {member.Id}");
+            await chat.SendAsync(member, $"/auth {member.Id}");
+            await chat.SendAsync(admin, $"/elevate {admin.Id}");
+            Assert.AreEqual(said, chat.Replies.Count, "nobody else elevates themselves");
+            Assert.AreEqual(0, chat.RoleMembers(RoleList.Authorized).Length + chat.RoleMembers(RoleList.Moderator).Length);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AGlobalAdmin_UsesTheMenuItsButtonsAndDelete_AMemberDoesNot()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var global = chat.Add("Global", id: Enforcer5.Models.Constants.GlobalAdmins[0]);
+            var member = chat.Add("Member");
+            var post = await chat.SendAsync(member, "hello");
+
+            await chat.SendAsync(member, "/menu");
+            Assert.IsFalse(chat.Telegram.SentMessages.Any(m => m.Chat.Id == member.Id), "no menu for a member");
+            await chat.SendAsync(global, "/menu");
+            var menu = chat.Telegram.LastMessageTo(global.Id);
+            Assert.IsNotNull(menu.ReplyMarkup, "the menu, in private");
+
+            bool Enabled() => Enforcer5.Detection.DetectionSettings.For(chat.ChatId).Engine.For("image_nsfw").Enabled;
+            var before = Enabled();
+            await chat.PressDataAsync(member, menu, $"nsfwtoggle:{chat.ChatId}:images");
+            Assert.AreEqual(before, Enabled(), "not by a member");
+            await chat.PressDataAsync(global, menu, $"nsfwtoggle:{chat.ChatId}:images");
+            Assert.AreEqual(!before, Enabled());
+
+            await chat.SendAsync(global, "/d", replyTo: post);
+            Assert.IsTrue(chat.Telegram.WasDeleted(chat.ChatId, post.MessageId));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task ABlockedAdmin_CannotElevate()
         {
             await using var chat = await HarnessChat.StartAsync();

@@ -629,6 +629,13 @@ namespace Enforcer5.Helpers
             }
         }
 
+        /// <summary>
+        /// Who may run the bot in the group: its admins, and global admins and devs in every group (Daniel, 2026-12-28).
+        /// For what someone asks the bot to do; whom the checks leave alone is <see cref="IsGroupAdmin(long, long)"/>.
+        /// </summary>
+        internal static bool MayManage(long user, long group) =>
+            IsGlobalAdmin(user) || Constants.Devs.Contains(user) || IsGroupAdmin(user, group);
+
         public static bool IsGlobalAdmin(long id)
         {
             return Constants.GlobalAdmins.Contains(id);

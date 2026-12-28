@@ -22,7 +22,7 @@ namespace Enforcer5
                 var userid = Methods.GetUserId(update, args);
                 if (userid == Bot.Me.Id)
                     return;
-                if (update.Message.From.Id == userid)
+                if (update.Message.From.Id == userid && !ElevationPrompt.IsStaff(userid))
                     return;
                 var chat = update.Message.Chat.Id;
                 if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
@@ -80,9 +80,7 @@ namespace Enforcer5
                 if (userid == Bot.Me.Id)
                     return;
                 var chat = update.Message.Chat.Id;
-                var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-                var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
-                if (role.Result.Status == ChatMemberStatus.Creator || priv)
+                if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
                 {
                     // Removing the elevation; a "false" here used to hide a real admin as well.
                     Redis.db.KeyDeleteAsync($"chat:{chat}:adminses:{userid}").Wait();
@@ -139,9 +137,7 @@ namespace Enforcer5
             var userid = Methods.GetUserId(update, args);
             if (userid == Bot.Me.Id)
                 return;
-            var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-            var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
-            if ((role.Result.Status == ChatMemberStatus.Creator || priv) || update.Message.From.Id == Constants.Devs[0])
+            if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
             {
                 var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
 
@@ -158,9 +154,7 @@ namespace Enforcer5
             var userid = Methods.GetUserId(update, args);
             if (userid == Bot.Me.Id)
                 return;
-            var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-            var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
-            if (role.Result.Status == ChatMemberStatus.Creator | priv)
+            if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
             {
                 var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
 
@@ -177,9 +171,7 @@ namespace Enforcer5
             var userid = Methods.GetUserId(update, args);
             if (userid == Bot.Me.Id)
                 return;
-            var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-            var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
-            if (role.Result.Status == ChatMemberStatus.Creator | priv)
+            if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
             {
                 var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
 
@@ -196,9 +188,7 @@ namespace Enforcer5
             var userid = Methods.GetUserId(update, args);
             if (userid == Bot.Me.Id)
                 return;
-            var role = Bot.Api.GetChatMember(chat, update.Message.From.Id);
-            var priv = Roles.Contains(chat, Data.RoleList.Authorized, update.Message.From.Id);
-            if (role.Result.Status == ChatMemberStatus.Creator || priv)
+            if (ElevationPrompt.MayElevateForGood(chat, update.Message.From.Id))
             {
                 var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
                 Roles.Set(chat, Data.RoleList.Authorized, userid, false, update.Message.From.Id);
