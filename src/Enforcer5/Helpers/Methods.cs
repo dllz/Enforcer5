@@ -725,14 +725,15 @@ namespace Enforcer5.Helpers
 
         public static string GetUserInfo(long userid, long? chatId, string chatTitle, XDocument lang)
         {
-            var text = GetLocaleString(lang, "userInfoGlobal");
+            var inGroup = chatId is < 0; // a private chat has a positive id, no title and no warns
             var hash = $"ban:{userid}";
             var banInfo = Redis.db.HashGetAllAsync(hash).Result;
             var completedList = new List<string>();
-            completedList.Add(text);
-            completedList = banInfo.
-                Select(member => GetLocaleString(lang, $"get{member.Name.ToString().ToLower()}", member.Value)).ToList();
-            if (chatId != null)
+            // Without a group section the text could be empty, which Telegram refuses.
+            if (!inGroup) completedList.Add(GetLocaleString(lang, "userInfoGlobal"));
+            completedList.AddRange(banInfo.
+                Select(member => GetLocaleString(lang, $"get{member.Name.ToString().ToLower()}", member.Value)));
+            if (inGroup)
             {
                 completedList.Add(GetLocaleString(lang, "userinfoGroup", chatTitle));
                 var counts = Data.Repositories.Warns.GetCountsAsync(chatId.Value, userid).GetAwaiter().GetResult();

@@ -288,6 +288,34 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task Me_InPrivate_HasNoGroupSection_AndInAGroupItDoes()
+        {
+            await using var chat = await HarnessChat.StartAsync();
+            var member = chat.Add("Member");
+            string Last() => chat.Telegram.SentMessages.Last(m => m.Chat.Id == member.Id).Text;
+            Task PrivateMe() => chat.PostAsync(new Telegram.Bot.Types.Message
+            {
+                Id = chat.Telegram.NextMessageId(),
+                Chat = new Telegram.Bot.Types.Chat { Id = member.Id, Type = Telegram.Bot.Types.Enums.ChatType.Private },
+                From = member.ToUser(), Date = Clock.UtcNow, Text = "/me"
+            });
+
+            await PrivateMe();
+            Assert.AreEqual("Global user info", Last().Trim(), "nothing known: still a text Telegram accepts");
+
+            chat.Hashes[$"ban:{member.Id}", "kick"] = "3";
+            await PrivateMe();
+            StringAssert.StartsWith(Last(), "Global user info\n");
+            StringAssert.Contains(Last(), "3");
+            Assert.IsFalse(Last().Contains("Info for group"), Last());
+
+            await chat.SendAsync(member, "/me");
+            StringAssert.Contains(Last(), "Info for group: Harness group");
+            Assert.IsFalse(Last().Contains("Global user info"), Last());
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task ReportBlockedMembers_AndAdminsWhoTurnedReportsOff()
         {
             await using var chat = await HarnessChat.StartAsync();
