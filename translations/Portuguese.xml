@@ -754,7 +754,7 @@
   </string>
   <string key="hcommandlink">
     <value>
-      Mostra o link do grupo. Só funciona se um administrador definir o link com o comando /setlink antes. Quando usado no supergrupo público com resposta, ele mostra o link da mensagem respondida.
+      Mostra o link do grupo: o que um administrador definiu com /setlink ou, se não houver, o link público, se o grupo for público. Ao responder uma mensagem em um grupo público, mostra o link dessa mensagem.
 
       Exemplo:
       /{0}
@@ -763,11 +763,12 @@
   </string>
   <string key="hcommandsetlink">
     <value>
-      Define o link deste grupo, necessário para usar o comando link. Deve ser seguido pelo link do grupo, que é um grupo privado.
+      Define o link que /link mostra. Em um grupo público, ele substitui o link público. Sem um link, o link público é salvo (somente grupos públicos). Com no, o link salvo é removido e um grupo público volta a mostrar seu link público.
 
       Exemplo:
-      /{0} [Link do grupo] (grupo privado)
+      /{0} [Link do grupo]
       /{0} (grupo público)
+      /{0} no
     </value>
   </string>
   <string key="hcommandstatus">
@@ -3053,5 +3054,41 @@
   </string>
   <string key="adminChatSilent">
     <value>🤫 Executar em silêncio</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 Você está banido de &lt;b&gt;{0}&lt;/b&gt;.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Termina {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 Você foi expulso de &lt;b&gt;{0}&lt;/b&gt;. Você pode entrar de novo.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Seu banimento de &lt;b&gt;{0}&lt;/b&gt; terminou. Você pode entrar de novo.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Motivo: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>Entrar em {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Seus banimentos temporários&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>Você não tem banimentos temporários ativos.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Avisar banidos</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ quem for banido (também temporariamente) ou expulso aqui recebe uma mensagem privada, e outra quando terminar. 🚫 nenhum aviso. Só para quem iniciou o bot.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Mostra seus banimentos temporários ativos em todos os grupos e quando cada um termina, e fixa a lista no seu chat privado com o bot.\n\nExemplo:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Seus banimentos temporários e quando terminam</value>
   </string>
 </strings>

@@ -43,8 +43,11 @@ namespace Enforcer5.Tests.Harness
 
             Assert.AreEqual(1, chat.Replies.Count, "one merged message once the pause is over");
             Assert.AreEqual(4, chat.Replies.Single().Split("\n\n").Length);
-            Assert.AreEqual(1, chat.Telegram.Calls.Count(c => c.Method == "sendMessage" && c.Refused),
+            Assert.AreEqual(1, chat.Telegram.Calls.Count(c => c.Method == "sendMessage" && c.Refused && c.ChatId == chat.ChatId),
                 "after the first 429 the bot stopped asking until the pause was over");
+            // The kicked members' private notices (Actions/MemberNotices) stopped at their first 429 as well, and went out later.
+            Assert.AreEqual(1, chat.Telegram.Calls.Count(c => c.Method == "sendMessage" && c.Refused && c.ChatId > 0));
+            Assert.IsTrue(members.All(m => chat.Telegram.SentMessages.Count(s => s.Chat.Id == m.Id) == 1));
             AssertOnly429s(chat);
         }
 

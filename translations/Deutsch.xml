@@ -777,21 +777,22 @@
   </string>	
   <string key="hcommandlink">
   <value>
-		Kann verwendet werden, um den Link zu dieser Gruppe zu erhalten, nur wenn dieser zuvor mit dem setlink Befehl definiert wurde. Wenn der Befehl in einer &#246;ffentlichen Supergruppe mit Antwort verwekdet wird, erh&#228;lt man den Link zur Nachricht auf die geantwortet wird.
-		
-		Beispiel:
-		/{0}
-		/{0} mit Antwort auf eine Nachricht
-	</value>
+      Zeigt den Link der Gruppe: den, den ein Admin mit /setlink festgelegt hat, sonst den öffentlichen Link, wenn die Gruppe öffentlich ist. Als Antwort auf eine Nachricht in einer öffentlichen Gruppe erhält man den Link zu dieser Nachricht.
+
+      Beispiel:
+      /{0}
+      /{0} als Antwort auf eine Nachricht
+    </value>
   </string>	
   <string key="hcommandsetlink">
   <value>
-		Kann verwendet werden, um den Link f&#252;r die Gruppe festzulegen, so dass dieser mit dem link Befehl abgerufen werden kann.
-		
-		Beispiel:
-		/{0} [Gruppenlink] (Private Gruppe)
-		/{0} (&#214;ffentliche Gruppe)
-	</value>
+      Legt den Link fest, den /link zeigt. In einer öffentlichen Gruppe ersetzt er den öffentlichen Link. Ohne Link wird der öffentliche Link gespeichert (nur öffentliche Gruppen). Mit no wird der gespeicherte Link entfernt, und eine öffentliche Gruppe zeigt wieder ihren öffentlichen Link.
+
+      Beispiel:
+      /{0} [Gruppenlink]
+      /{0} (öffentliche Gruppe)
+      /{0} no
+    </value>
   </string>	
   <string key="hcommandstatus">
   <value>
@@ -3114,5 +3115,41 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   </string>
   <string key="adminChatSilent">
     <value>🤫 Still ausführen</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 Du bist aus &lt;b&gt;{0}&lt;/b&gt; gebannt.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Endet {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 Du wurdest aus &lt;b&gt;{0}&lt;/b&gt; gekickt. Du kannst wieder beitreten.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Dein Bann aus &lt;b&gt;{0}&lt;/b&gt; ist vorbei. Du kannst wieder beitreten.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Grund: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>{0} beitreten</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Deine temporären Banns&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>Du hast keine laufenden temporären Banns.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Gebannte informieren</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ wer hier gebannt, temporär gebannt oder gekickt wird, erfährt es privat, auch wenn der Bann endet. 🚫 keine Nachricht. Nur für Leute, die den Bot gestartet haben.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Zeigt deine laufenden temporären Banns in allen Gruppen und wann sie enden, und heftet die Liste im privaten Chat mit dem Bot an.\n\nBeispiel:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Deine temporären Banns und wann sie enden</value>
   </string>
 </strings>

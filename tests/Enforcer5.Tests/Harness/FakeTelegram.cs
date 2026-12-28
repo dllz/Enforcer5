@@ -120,7 +120,7 @@ namespace Enforcer5.Tests.Harness
         internal bool ParsesHtml { get; set; }
 
         private static readonly System.Text.RegularExpressions.Regex HtmlTag = new(
-            @"\G<(/?)(b|strong|i|em|u|ins|s|strike|del|a|code|pre|tg-spoiler|span|blockquote|tg-emoji)(\s[^<>]*)?>",
+            @"\G<(/?)(b|strong|i|em|u|ins|s|strike|del|a|code|pre|tg-spoiler|span|blockquote|tg-emoji|tg-time)(\s[^<>]*)?>",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         private void Parse(string text, ParseMode? mode)
@@ -309,6 +309,8 @@ namespace Enforcer5.Tests.Harness
                 case EditMessageTextRequest r: return Limited("editMessageText", r.ChatId, null, r.Text, r, () => { Parse(r.Text, r.ParseMode); return Edited(r); });
                 case EditEphemeralMessageTextRequest r: return Limited("editEphemeralMessageText", r.ChatId, r.ReceiverUserId, r.Text, r, () => EditEphemeral(r));
                 case DeleteEphemeralMessageRequest r: return Limited("deleteEphemeralMessage", r.ChatId, r.ReceiverUserId, null, r, () => DeleteEphemeral(r));
+                case PinChatMessageRequest r: return Limited("pinChatMessage", r.ChatId, null, null, r, () => Pin(Id(r.ChatId), r.MessageId));
+                case UnpinChatMessageRequest r: return Limited("unpinChatMessage", r.ChatId, null, null, r, () => Unpin(Id(r.ChatId), r.MessageId));
                 case EditMessageReplyMarkupRequest r: return Limited("editMessageReplyMarkup", r.ChatId, null, null, r, () => NewMessage(r.ChatId));
                 case DeleteMessageRequest r: return Limited("deleteMessage", r.ChatId, null, null, r, () => Delete(Id(r.ChatId), new[] { r.MessageId }));
                 case DeleteMessagesRequest r: return Limited("deleteMessages", r.ChatId, null, null, r, () => Delete(Id(r.ChatId), r.MessageIds.ToArray()));
@@ -496,6 +498,41 @@ namespace Enforcer5.Tests.Harness
             else _notStarted.TryRemove(userId, out _);
         }
 
+        // Pinned in each chat, newest last.
+        private readonly Dictionary<long, List<Message>> _pinned = new();
+
+        /// <summary>What is pinned in the chat, newest last.</summary>
+        internal IReadOnlyList<Message> Pinned(long chatId)
+        {
+            lock (_lock) return _pinned.TryGetValue(chatId, out var pinned) ? pinned.ToList() : new List<Message>();
+        }
+
+        /// <summary>Someone pins <paramref name="message"/> in the chat (it was not the bot).</summary>
+        internal void PinByUser(long chatId, Message message)
+        {
+            lock (_lock)
+            {
+                if (!_pinned.TryGetValue(chatId, out var pinned)) _pinned[chatId] = pinned = new List<Message>();
+                pinned.RemoveAll(m => m.Id == message.Id);
+                pinned.Add(message);
+            }
+        }
+
+        private bool Pin(long chatId, int messageId)
+        {
+            PinByUser(chatId, _sent.FirstOrDefault(m => m.Chat.Id == chatId && m.Id == messageId) ??
+                              throw new ApiRequestException("Bad Request: message to pin not found", 400));
+            return true;
+        }
+
+        private bool Unpin(long chatId, int? messageId)
+        {
+            lock (_lock)
+                if (!_pinned.TryGetValue(chatId, out var pinned) || pinned.RemoveAll(m => m.Id == messageId) == 0)
+                    throw new ApiRequestException("Bad Request: message to unpin not found", 400);
+            return true;
+        }
+
         /// <summary>The title getChat gives a group.</summary>
         internal void SetTitle(long chatId, string title) => _titles[chatId] = title;
 
@@ -560,6 +597,10 @@ namespace Enforcer5.Tests.Harness
         // An edit changes the message the scenario holds, as a client would show it.
         private Message Edited(EditMessageTextRequest r)
         {
+            if (r.ChatId.Identifier is long to && to > 0 && _notStarted.ContainsKey(to))
+                throw new ApiRequestException("Forbidden: bot was blocked by the user", 403);
+            if (_deleted.ContainsKey((Id(r.ChatId), r.MessageId)))
+                throw new ApiRequestException("Bad Request: message to edit not found", 400);
             var message = _sent.FirstOrDefault(m => m.Chat.Id == Id(r.ChatId) && m.Id == r.MessageId);
             if (message == null) return NewMessage(r.ChatId, r.Text);
             message.Text = r.Text;
@@ -736,6 +777,7 @@ namespace Enforcer5.Tests.Harness
                 {
                     Id = chatId, Type = ChatType.Private, FirstName = user?.FirstName ?? $"User{chatId}", Username = user?.Username,
                     Bio = profile.Bio,
+                    PinnedMessage = Pinned(chatId).LastOrDefault(),
                     PersonalChat = profile.PersonalChannel is { } personal
                         ? new Chat { Id = personal, Type = ChatType.Channel, Title = _channels.TryGetValue(personal, out var c) ? c.Title : "channel" }
                         : null
@@ -778,6 +820,7 @@ namespace Enforcer5.Tests.Harness
             lock (_lock)
             {
                 foreach (var id in messageIds) { _posted.Remove((chatId, id)); _deleted[(chatId, id)] = 0; }
+                if (_pinned.TryGetValue(chatId, out var pinned)) pinned.RemoveAll(m => messageIds.Contains(m.Id));
             }
             return true;
         }

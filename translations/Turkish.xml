@@ -756,18 +756,21 @@
   </string>
   <string key="hcommandlink">
     <value>
-      Gruba link ayarla komut ile.
+      Grubun linkini gösterir: bir adminin /setlink ile ayarladığı linki, yoksa ve grup herkese açıksa herkese açık linki. Herkese açık bir grupta bir mesaja yanıt olarak kullanılırsa o mesajın linkini gösterir.
 
       Örnek:
       /{0}
+      /{0} bir mesaja yanıt olarak
     </value>
   </string>
   <string key="hcommandsetlink">
     <value>
-      Eğer grup gizli grup ise gruba komutla link ayarlayabilirsin
+      /link komutunun gösterdiği linki ayarlar. Herkese açık bir grupta herkese açık linkin yerine geçer. Link yazılmazsa herkese açık link kaydedilir (yalnızca herkese açık gruplar). no yazılırsa kayıtlı link silinir ve herkese açık grup yine herkese açık linkini gösterir.
+
       Örnek:
-      /{0} [grup linki] (gizli grup ise)
-      /{0} (gizli değil ise)
+      /{0} [grup linki]
+      /{0} (herkese açık grup)
+      /{0} no
     </value>
   </string>
   <string key="hcommandstatus">
@@ -3050,5 +3053,41 @@
   </string>
   <string key="adminChatSilent">
     <value>🤫 Sessizce çalıştır</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 &lt;b&gt;{0}&lt;/b&gt; grubundan yasaklandın.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Bitiş: {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 &lt;b&gt;{0}&lt;/b&gt; grubundan atıldın. Yeniden katılabilirsin.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ &lt;b&gt;{0}&lt;/b&gt; grubundaki yasağın bitti. Yeniden katılabilirsin.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Sebep: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>{0} grubuna katıl</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Geçici yasakların&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>Devam eden geçici yasağın yok.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Yasaklananlara bildir</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ burada yasaklanan (geçici de olsa) veya atılan kişiye özelden mesaj gider, yasak bitince de. 🚫 mesaj gitmez. Yalnızca botu başlatmış olanlar için.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Tüm gruplardaki devam eden geçici yasaklarını ve ne zaman biteceklerini gösterir, listeyi botla özel sohbetinde sabitler.\n\nÖrnek:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Geçici yasakların ve ne zaman bitecekleri</value>
   </string>
 </strings>

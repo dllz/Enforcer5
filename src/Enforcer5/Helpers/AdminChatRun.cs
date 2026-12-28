@@ -84,6 +84,9 @@ namespace Enforcer5.Helpers
         /// <summary>Whether the group is to be told as well: a run for it, and not a silent one.</summary>
         internal static bool TellGroup(long chatId) => Current is { _silent: false } run && run._group == chatId;
 
+        /// <summary>Whether a silent run for the group is on: nobody but the admin chat and the log channel hears of it.</summary>
+        internal static bool IsSilent(long chatId) => Current is { _silent: true } run && run._group == chatId;
+
         /// <summary>Where a message meant for <paramref name="chatId"/> goes: a silent run's never to the group.</summary>
         internal static long SendChat(long chatId) => Current is { _silent: true } run && run._group == chatId ? run._adminChat : chatId;
 

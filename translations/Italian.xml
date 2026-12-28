@@ -773,20 +773,22 @@
   </string>	
   <string key="hcommandlink">
   <value>
-		Restituisce il link al gruppo. Funziona solo se un admin ha precedentemente impostato il link con setlink.
-		
-		Esempio:
-		/{0}
-	</value>
+      Restituisce il link del gruppo: quello impostato da un admin con /setlink, oppure il link pubblico se il gruppo è pubblico. In risposta a un messaggio in un gruppo pubblico, restituisce il link di quel messaggio.
+
+      Esempio:
+      /{0}
+      /{0} in risposta a un messaggio
+    </value>
   </string>	
   <string key="hcommandsetlink">
   <value>
-		Imposta il link del gruppo, necessario per poter usare il comando link. Deve essere seguito dal link del gruppo se si tratta di una gruppo privato. 
-		
-		Esempio:
-		/{0} [Group Link] (private group)
-		/{0} (public group)
-	</value>
+      Imposta il link mostrato da /link. In un gruppo pubblico sostituisce il link pubblico. Senza link, viene salvato il link pubblico (solo gruppi pubblici). Con no, il link salvato viene rimosso e un gruppo pubblico mostra di nuovo il suo link pubblico.
+
+      Esempio:
+      /{0} [Link del gruppo]
+      /{0} (gruppo pubblico)
+      /{0} no
+    </value>
   </string>	
   <string key="hcommandstatus">
   <value>
@@ -3068,5 +3070,41 @@
   </string>
   <string key="adminChatSilent">
     <value>🤫 Esegui in silenzio</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 Sei bannato da &lt;b&gt;{0}&lt;/b&gt;.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Finisce {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 Sei stato espulso da &lt;b&gt;{0}&lt;/b&gt;. Puoi rientrare.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Il tuo ban da &lt;b&gt;{0}&lt;/b&gt; è finito. Puoi rientrare.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Motivo: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>Entra in {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;I tuoi ban temporanei&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>Non hai ban temporanei attivi.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Avvisa i bannati</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ chi viene bannato (anche temporaneamente) o espulso qui riceve un messaggio privato, e un altro quando finisce. 🚫 nessun avviso. Solo per chi ha avviato il bot.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Mostra i tuoi ban temporanei attivi in tutti i gruppi e quando finisce ognuno, e fissa la lista nella tua chat privata con il bot.\n\nEsempio:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>I tuoi ban temporanei e quando finiscono</value>
   </string>
 </strings>

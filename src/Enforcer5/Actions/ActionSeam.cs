@@ -10,7 +10,7 @@ namespace Enforcer5.Actions
     /// The one way to act on a member (<c>docs/action-seam.md</c>). The request is carried out through
     /// <see cref="EnforcementQueue"/> (warns by <see cref="WarnActions"/>), then what it owns is recorded (<see cref="ActionEffects"/>: the tempban
     /// schedule, the ban list, the ban record) and logged (<see cref="ActionLog"/>). Before hooks may block or change it first, after
-    /// hooks hear about it last (<see cref="ActionHooks"/>). Authorising and the guards stay with the dispatcher and the queue for now.
+    /// hooks hear about it last (<see cref="ActionHooks"/>), and the member is told in private (<see cref="MemberNotices"/>). Authorising and the guards stay with the dispatcher and the queue for now.
     /// </summary>
     internal static class ActionSeam
     {
@@ -81,6 +81,7 @@ namespace Enforcer5.Actions
                 ErrorReporter.Report(e, $"Telling observers about the {result.Applied.Kind} of {result.Applied.TargetId} in {result.Applied.ChatId}");
             }
             ActionHooks.After(result);
+            MemberNotices.After(result);
             return result;
         }
 

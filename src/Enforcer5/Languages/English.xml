@@ -4303,4 +4303,40 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="adminChatSilent">
     <value>🤫 Run silently</value>
   </string>
+  <string key="noticeBanned">
+    <value>🔨 You are banned from &lt;b&gt;{0}&lt;/b&gt;.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Ends {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 You were kicked from &lt;b&gt;{0}&lt;/b&gt;. You can join again.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Your ban from &lt;b&gt;{0}&lt;/b&gt; has ended. You can join again.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Reason: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>Join {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Your tempbans&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>You have no running tempbans.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Tell banned people</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ people get a private message when they are banned, tempbanned or kicked here, and when it ends. 🚫 they hear nothing. Only for those who started the bot.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Shows your running tempbans in every group and when each one ends, and pins the list in your private chat with the bot.\n\nExample:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Your running tempbans and when they end</value>
+  </string>
 </strings>

@@ -28,6 +28,16 @@ namespace Enforcer5.Data
             _database = database;
         }
 
+        /// <summary>The language of the user's Telegram app when the bot last saw one, or null.</summary>
+        internal async Task<string> LanguageCodeAsync(long telegramUserId)
+        {
+            var database = _database() ?? throw new InvalidOperationException("PostgreSQL is not ready.");
+            await using var connection = await database.OpenConnectionAsync();
+            return await connection.QueryFirstOrDefaultAsync<string>(@"
+SELECT p.language_code FROM telegram_account_profiles p JOIN telegram_accounts a ON a.account_id = p.account_id
+WHERE a.telegram_user_id = @UserId AND p.valid_to IS NULL", new { UserId = telegramUserId });
+        }
+
         /// <summary>
         /// Null for someone never seen in this group: their names were seen elsewhere, and are not for its admins.
         /// </summary>

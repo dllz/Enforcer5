@@ -368,6 +368,8 @@ namespace Enforcer5.Storage
         public bool HelpPrivateOnly { get; set; }
         /// <summary>Enforcer's commands show in the group's / menu (Daniel, 2026-12-15); off gives the group an empty one.</summary>
         public bool CommandMenuEnabled { get; set; }
+        /// <summary>People are told in private about their bans, tempbans and kicks (Daniel, 2026-12-28).</summary>
+        public bool MemberNoticesEnabled { get; set; }
         public long? LogChatId { get; set; }
         public string WelcomeType { get; set; }
         public string WelcomeContent { get; set; }

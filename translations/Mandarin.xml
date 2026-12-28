@@ -775,20 +775,22 @@
    </string>
    <string key="hcommandlink">
    <value>
- 		Returns the link of the group. Only works if an admin set the link with setlink command before.
+      显示群组链接：管理员用 /setlink 设置的链接；如果没有设置且群组是公开的，则显示公开链接。在公开群组中回复消息使用时，显示该消息的链接。
 
- 		例子:
- 		/{0}
- 	</value>
+      例子:
+      /{0}
+      /{0} （回复消息）
+    </value>
    </string>
    <string key="hcommandsetlink">
    <value>
- 		Sets the link of this group, necessary for using the link command. Must be followed by the group link of it is a private group.
+      设置 /link 显示的链接。在公开群组中，它会取代公开链接。不加链接时保存公开链接（仅限公开群组）。加 no 会移除已保存的链接，公开群组将重新显示公开链接。
 
- 		例子:
- 		/{0} [Group Link] (private group)
- 		/{0} (public group)
- 	</value>
+      例子:
+      /{0} [群组链接]
+      /{0} （公开群组）
+      /{0} no
+    </value>
    </string>
    <string key="hcommandstatus">
    <value>
@@ -2779,5 +2781,41 @@ Example:
   </string>
   <string key="adminChatSilent">
     <value>🤫 静默执行</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 你已被 &lt;b&gt;{0}&lt;/b&gt; 封禁。</value>
+  </string>
+  <string key="noticeEnds">
+    <value>{0}结束（{1}）</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 你已被移出 &lt;b&gt;{0}&lt;/b&gt;。你可以重新加入。</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ 你在 &lt;b&gt;{0}&lt;/b&gt; 的封禁已结束。你可以重新加入。</value>
+  </string>
+  <string key="noticeReason">
+    <value>原因：{0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>加入 {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;你的临时封禁&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>你没有正在生效的临时封禁。</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>通知被封禁者</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ 在本群被封禁（包括临时封禁）或移出的人会收到私聊通知，封禁结束时也会通知。🚫 不通知。仅限启动过机器人的人。</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>显示你在所有群组中正在生效的临时封禁及其结束时间，并在你与机器人的私聊中置顶该列表。\n\n例子:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>你的临时封禁及结束时间</value>
   </string>
 </strings>

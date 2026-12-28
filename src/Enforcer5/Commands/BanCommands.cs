@@ -635,6 +635,21 @@ namespace Enforcer5
             }
         }
 
+        [Command(Trigger = "mytempbans", Menu = Attributes.CommandMenu.Private)]
+        public static void MyTempbans(Update update, string[] args)
+        {
+            var lang = Methods.GetGroupLanguage(update.Message, false).Doc;
+            try
+            {
+                Actions.TempbanList.ShowAsync(update, lang).GetAwaiter().GetResult();
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, "Showing someone their tempbans");
+                Bot.SendReply(Methods.GetLocaleString(lang, "failed"), update);
+            }
+        }
+
         [Command(Trigger = "tempbanlist", GroupAdminOnly = true, InGroupOnly = true)]
         public static void TempbanList(Update update, string[] args)
         {

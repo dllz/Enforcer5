@@ -780,8 +780,12 @@ namespace Enforcer5.Handlers
         /// Someone tempbanned here is back (an admin let them in early): their tempban is forgotten, so the
         /// expiry check does not act on them later and /tempbans no longer lists them.
         /// </summary>
-        private static void ForgetTempban(long chatId, long userId) =>
+        private static void ForgetTempban(long chatId, long userId)
+        {
+            var had = (Data.Repositories.Tempbans as TempbanStore)?.MayHave(chatId, userId) != false;
             Data.Repositories.Tempbans.CancelAsync(chatId, userId).GetAwaiter().GetResult();
+            if (had) Actions.MemberNotices.Forgotten(chatId, userId);
+        }
 
         // The one-time Redis settings migrations (lenghtUpdate3, lenghtUpdate, dbUpdate:lenghtUpdate, dbUpdate:lenghtUpdat4)
         // went with rollout steps 12 and 15: the settings and warn counts are in PostgreSQL, and the import reads the old

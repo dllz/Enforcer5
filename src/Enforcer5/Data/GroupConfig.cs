@@ -38,7 +38,9 @@ namespace Enforcer5.Data
         /// Enforcer's commands show in the group's / menu (Daniel, 2026-12-15). Off: each edition gives the group an
         /// empty menu (Helpers/CommandMenus). New, so not in the old hash: on for every group.
         /// </summary>
-        CommandMenu
+        CommandMenu,
+        /// <summary>People are told in private about their bans, tempbans and kicks here (Actions/MemberNotices; Daniel, 2026-12-28). New: on for every group.</summary>
+        MemberNotices
     }
 
     /// <summary>
@@ -125,7 +127,8 @@ namespace Enforcer5.Data
             [ConfigFlag.ModlistPrivate] = true,
             [ConfigFlag.ExtraPrivate] = true,
             [ConfigFlag.HelpPrivate] = true,
-            [ConfigFlag.CommandMenu] = true
+            [ConfigFlag.CommandMenu] = true,
+            [ConfigFlag.MemberNotices] = true
         }.ToImmutableDictionary();
 
         internal static readonly GroupConfig NewGroup = new();

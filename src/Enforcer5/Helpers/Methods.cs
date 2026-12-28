@@ -910,6 +910,7 @@ namespace Enforcer5.Helpers
                             // Telegram lifts a tempban at its until date by itself, and the schedule
                             // forgets it below, so it has ended even when this unban failed.
                             BanHistory.Unbanned(entry.ChatId, entry.UserId, BanEnd.Expired, null);
+                            MemberNotices.Expired(entry.ChatId, entry.UserId);
                         }
                         Repositories.Tempbans.RemoveAsync(entry).GetAwaiter().GetResult();
                     }

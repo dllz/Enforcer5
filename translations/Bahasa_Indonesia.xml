@@ -900,21 +900,22 @@
   
   <string key="hcommandlink">
   <value>
-		Returns the link of the group. Only works if an admin set the link with setlink command before.
-		
-		Contoh:
-		/{0}
-		/{0} dengan mereplay pesan
-	</value>
+      Menampilkan link grup: link yang diatur admin dengan /setlink, atau link publik jika grupnya publik. Jika membalas pesan di grup publik, menampilkan link pesan tersebut.
+
+      Contoh:
+      /{0}
+      /{0} dengan membalas pesan
+    </value>
   </string>	
   <string key="hcommandsetlink">
   <value>
-		Sets the link of this group, necessary for using the link command. Must be followed by the group link of it is a private group.
-		
-		Contoh:
-		/{0} [Group Link] (private group)
-		/{0} (public group)
-	</value>
+      Mengatur link yang ditampilkan /link. Di grup publik, link ini menggantikan link publik. Tanpa link, link publik yang disimpan (hanya grup publik). Dengan no, link yang disimpan dihapus dan grup publik kembali menampilkan link publiknya.
+
+      Contoh:
+      /{0} [Link grup]
+      /{0} (grup publik)
+      /{0} no
+    </value>
   </string>	
   <string key="hcommandstatus">
   <value>
@@ -3294,5 +3295,41 @@
   </string>
   <string key="adminChatSilent">
     <value>🤫 Jalankan diam-diam</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 Kamu diblokir dari &lt;b&gt;{0}&lt;/b&gt;.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Berakhir {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 Kamu dikeluarkan dari &lt;b&gt;{0}&lt;/b&gt;. Kamu bisa bergabung lagi.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Blokirmu di &lt;b&gt;{0}&lt;/b&gt; sudah berakhir. Kamu bisa bergabung lagi.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Alasan: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>Gabung ke {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Blokir sementaramu&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>Kamu tidak punya blokir sementara yang masih berjalan.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Kabari yang diblokir</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ orang yang diblokir (juga sementara) atau dikeluarkan di sini mendapat pesan pribadi, juga saat blokirnya berakhir. 🚫 tidak dikabari. Hanya untuk yang sudah memulai bot.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Menampilkan blokir sementaramu yang masih berjalan di semua grup dan kapan berakhirnya, lalu menyematkan daftarnya di chat pribadimu dengan bot.\n\nContoh:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Blokir sementaramu dan kapan berakhir</value>
   </string>
 </strings>

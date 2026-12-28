@@ -406,6 +406,7 @@ namespace Enforcer5.Storage
                 entity.Property(x => x.ExtraPrivateOnly).HasDefaultValue(true);
                 entity.Property(x => x.HelpPrivateOnly).HasDefaultValue(true);
                 entity.Property(x => x.CommandMenuEnabled).HasDefaultValue(true);
+                entity.Property(x => x.MemberNoticesEnabled).HasDefaultValue(true);
                 // The few groups that turned their / menu off, read every few minutes (Helpers/GroupCommandMenus).
                 entity.HasIndex(x => x.GroupId, "group_settings_command_menu_off_idx").HasFilter("NOT command_menu_enabled");
                 entity.Property(x => x.WelcomeType).IsRequired().HasDefaultValue("composed");

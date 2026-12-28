@@ -776,7 +776,7 @@
   </string>
   <string key="hcommandlink">
     <value>
-      Muestra el enlace del grupo. Solo funciona si un admin estableció antes el enlace con el comando setlink. Si se usa respondiendo en un supergrupo público, muestra el enlace del mensaje respondido.
+      Muestra el enlace del grupo: el que un admin estableció con /setlink o, si no hay ninguno, el enlace público si el grupo es público. Si se usa respondiendo a un mensaje en un grupo público, muestra el enlace de ese mensaje.
 
       Ejemplo:
       /{0}
@@ -785,11 +785,12 @@
   </string>
   <string key="hcommandsetlink">
     <value>
-      Establece el enlace de este grupo, necesario para usar el comando link. Si es un grupo privado, debe ir seguido del enlace del grupo.
+      Establece el enlace que muestra /link. En un grupo público sustituye al enlace público. Sin enlace, se guarda el enlace público (solo grupos públicos). Con no, se elimina el enlace guardado y un grupo público vuelve a mostrar su enlace público.
 
       Ejemplo:
-      /{0} [Enlace del grupo] (grupo privado)
+      /{0} [Enlace del grupo]
       /{0} (grupo público)
+      /{0} no
     </value>
   </string>
   <string key="hcommandstatus">
@@ -4094,5 +4095,41 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   </string>
   <string key="adminChatSilent">
     <value>🤫 Ejecutar en silencio</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 Estás baneado de &lt;b&gt;{0}&lt;/b&gt;.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>Termina {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 Te han expulsado de &lt;b&gt;{0}&lt;/b&gt;. Puedes volver a unirte.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ Tu baneo de &lt;b&gt;{0}&lt;/b&gt; ha terminado. Puedes volver a unirte.</value>
+  </string>
+  <string key="noticeReason">
+    <value>Motivo: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>Unirse a {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;Tus baneos temporales&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>No tienes ningún baneo temporal activo.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>Avisar a baneados</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ quien sea baneado (también temporalmente) o expulsado aquí recibe un mensaje privado, y otro cuando termina. 🚫 no se le avisa. Solo a quienes iniciaron el bot.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>Muestra tus baneos temporales activos en todos los grupos y cuándo termina cada uno, y fija la lista en tu chat privado con el bot.\n\nEjemplo:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>Tus baneos temporales y cuándo terminan</value>
   </string>
 </strings>

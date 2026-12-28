@@ -751,19 +751,22 @@
   </string>	
   <string key="hcommandlink">
   <value>
+      لینک گروه را نشان می‌دهد: لینکی که ادمین با /setlink ثبت کرده، و اگر ثبت نشده و گروه عمومی باشد، لینک عمومی گروه. اگر در گروه عمومی روی پیامی ریپلای شود، لینک همان پیام را نشان می‌دهد.
 
-	اين دستور لينك گروه را در اختيارتان قرار ميدهد ، فقط زماني كارميكند ك ادمين قبلا  setlink  كرده باشد
-		Example:
-		/{0}
-	</value>
+      مثال:
+      /{0}
+      /{0} با ریپلای روی یک پیام
+    </value>
   </string>	
   <string key="hcommandsetlink">
   <value>
-		لينك گروه را ثبت ميكند ، براي مشاهده لينك گروه توسط دستور/link  لازم است ك لينك ثبت شده باشد 
-		Example:
-		/{0} [Group Link] (private group)
-		/{0} (public group)
-	</value>
+      لینکی را که /link نشان می‌دهد ثبت می‌کند. در گروه عمومی جایگزین لینک عمومی می‌شود. بدون لینک، لینک عمومی ذخیره می‌شود (فقط گروه‌های عمومی). با no لینک ذخیره‌شده حذف می‌شود و گروه عمومی دوباره لینک عمومی خود را نشان می‌دهد.
+
+      مثال:
+      /{0} [لینک گروه]
+      /{0} (گروه عمومی)
+      /{0} no
+    </value>
   </string>	
   <string key="hcommandstatus">
   <value>
@@ -3061,5 +3064,41 @@ exaple: /{0}
   </string>
   <string key="adminChatSilent">
     <value>🤫 اجرای بی‌صدا</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 شما از &lt;b&gt;{0}&lt;/b&gt; بن شده‌اید.</value>
+  </string>
+  <string key="noticeEnds">
+    <value>پایان: {0} ({1})</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 شما از &lt;b&gt;{0}&lt;/b&gt; اخراج شدید. می‌توانید دوباره عضو شوید.</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ بن شما در &lt;b&gt;{0}&lt;/b&gt; تمام شد. می‌توانید دوباره عضو شوید.</value>
+  </string>
+  <string key="noticeReason">
+    <value>دلیل: {0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>عضویت در {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;بن‌های موقت شما&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>شما هیچ بن موقت فعالی ندارید.</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>خبر دادن به بن‌شده‌ها</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ کسی که اینجا بن (حتی موقت) یا اخراج شود در پیام خصوصی باخبر می‌شود، و هنگام پایان بن هم. 🚫 خبری داده نمی‌شود. فقط برای کسانی که ربات را استارت کرده‌اند.</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>بن‌های موقت فعال شما در همه گروه‌ها و زمان پایان هر کدام را نشان می‌دهد و فهرست را در گفتگوی خصوصی شما با ربات سنجاق می‌کند.\n\nمثال:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>بن‌های موقت شما و زمان پایانشان</value>
   </string>
 </strings>

@@ -78,6 +78,9 @@ namespace Enforcer5.Helpers
             return until;
         }
 
+        /// <summary>False when the member certainly has no tempban here, from memory.</summary>
+        internal bool MayHave(long chatId, long userId) => !_knownLoaded || _known.ContainsKey((chatId, userId));
+
         public async Task CancelAsync(long chatId, long userId)
         {
             if (_knownLoaded && !_known.ContainsKey((chatId, userId))) return;

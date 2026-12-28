@@ -147,6 +147,8 @@ namespace Enforcer5
             Recovery.RecoveryOffers.Start(Bot.ShutdownToken);
             // /batch: carries on with the batches that were running when the bot stopped.
             Actions.Batches.Start(Bot.ShutdownToken);
+            // Private messages to people about their bans and kicks, those the other bot could not send too.
+            Actions.MemberNotices.Start(Bot.ShutdownToken);
             // Warn changes queued in Redis while PostgreSQL was down: written once it is back (Helpers/WarnStore).
             (Data.Repositories.Warns as WarnStore)?.Start(Bot.ShutdownToken);
             // The tempban schedule: the old Redis one imported once, then changes queued while PostgreSQL is down.

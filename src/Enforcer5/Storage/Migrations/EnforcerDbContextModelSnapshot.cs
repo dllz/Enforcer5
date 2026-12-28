@@ -1848,6 +1848,12 @@ namespace Enforcer5.Storage.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("maximum_warnings");
 
+                    b.Property<bool>("MemberNoticesEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("member_notices_enabled");
+
                     b.Property<bool>("ModlistPrivateOnly")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

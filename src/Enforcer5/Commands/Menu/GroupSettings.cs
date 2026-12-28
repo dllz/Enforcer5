@@ -42,6 +42,7 @@ namespace Enforcer5
             OnOff("Welcome", config.Flag(ConfigFlag.Welcome));
             OnOff("DeleteLastWelcome", config.Flag(ConfigFlag.DeleteLastWelcome));
             OnOff("CommandMenu", config.Flag(ConfigFlag.CommandMenu));
+            OnOff("MemberNotices", config.Flag(ConfigFlag.MemberNotices));
             foreach (var (name, flag) in PrivateFlags)
             {
                 mainMenu.Buttons.Add(MenuInfo.Label(Methods.GetLocaleString(lang, $"{name}Button"), chatId, "sendIn", name));
@@ -91,6 +92,9 @@ namespace Enforcer5
         [Callback(Trigger = "menuCommandMenu", GroupAdminOnly = true)]
         public static void MenuCommandMenu(CallbackQuery call, string[] args) => ToggleSetting(call, args, "CommandMenu");
 
+        [Callback(Trigger = "menuMemberNotices", GroupAdminOnly = true)]
+        public static void MenuMemberNotices(CallbackQuery call, string[] args) => ToggleSetting(call, args, "MemberNotices");
+
         [Callback(Trigger = "menuModlist", GroupAdminOnly = true)]
         public static void MenuModlist(CallbackQuery call, string[] args) => ToggleSetting(call, args, "Modlist");
 
@@ -138,6 +142,7 @@ namespace Enforcer5
                 "Welcome" => ConfigFlag.Welcome,
                 "DeleteLastWelcome" => ConfigFlag.DeleteLastWelcome,
                 "CommandMenu" => ConfigFlag.CommandMenu,
+                "MemberNotices" => ConfigFlag.MemberNotices,
                 _ => Commands.PrivateFlags.Single(p => p.Name == option).Flag
             };
             var on = GroupConfigs.For(chatId).Flag(flag);

@@ -564,10 +564,10 @@ UPDATE LOG
 		<value>刪除『標籤指令』。\n\n例子︰\n/{0} #blabla</value>
 	</string>
 	<string key="hcommandlink">
-		<value>召喚『群組連結』。\n\n例子︰\n/{0}</value>
+		<value>召喚『群組連結』：管理員用 /setlink 設定嘅連結；如果冇設定而群組係公開嘅，就顯示公開連結。喺公開群組回覆訊息使用，會顯示嗰個訊息嘅連結。\n\n例子︰\n/{0}\n/{0} （回覆訊息）</value>
 	</string>
 	<string key="hcommandsetlink">
-		<value>設定『群組連結』。\n\n例子︰\n/{0} （群組連結）</value>
+		<value>設定 /link 顯示嘅『群組連結』。喺公開群組，佢會取代公開連結。唔加連結就會儲存公開連結（只限公開群組）。加 no 就會移除已儲存嘅連結，公開群組會再次顯示公開連結。\n\n例子︰\n/{0} （群組連結）\n/{0} （公開群組）\n/{0} no</value>
 	</string>
 	<string key="hcommandstatus">
 		<value>查詢條友的權限和狀態。\n\n例子︰\n/{0} 回覆其他人時使用\n/{0} （User ID）\n/{0} @username</value>
@@ -2644,5 +2644,41 @@ UPDATE LOG
   </string>
   <string key="adminChatSilent">
     <value>🤫 靜靜執行</value>
+  </string>
+  <string key="noticeBanned">
+    <value>🔨 你已經被 &lt;b&gt;{0}&lt;/b&gt; 封鎖。</value>
+  </string>
+  <string key="noticeEnds">
+    <value>{0}結束（{1}）</value>
+  </string>
+  <string key="noticeKicked">
+    <value>👢 你被踢出咗 &lt;b&gt;{0}&lt;/b&gt;。你可以重新加入。</value>
+  </string>
+  <string key="noticeEnded">
+    <value>✅ 你喺 &lt;b&gt;{0}&lt;/b&gt; 嘅封鎖已經完咗。你可以重新加入。</value>
+  </string>
+  <string key="noticeReason">
+    <value>原因：{0}</value>
+  </string>
+  <string key="noticeJoin">
+    <value>加入 {0}</value>
+  </string>
+  <string key="noticeListTitle">
+    <value>⏳ &lt;b&gt;你嘅臨時封鎖&lt;/b&gt;</value>
+  </string>
+  <string key="noticeNone">
+    <value>你冇生效緊嘅臨時封鎖。</value>
+  </string>
+  <string key="MemberNoticesButton">
+    <value>通知被封鎖嘅人</value>
+  </string>
+  <string key="menuInfo_MemberNotices">
+    <value>✅ 喺呢度被封鎖（包括臨時封鎖）或者踢走嘅人會收到私訊，封鎖完咗都會通知。🚫 唔會通知。只限開始咗機械人嘅人。</value>
+  </string>
+  <string key="hcommandmytempbans">
+    <value>顯示你喺所有群組生效緊嘅臨時封鎖同幾時完，並且喺你同機械人嘅私訊度置頂個列表。\n\n例子:\n/{0}</value>
+  </string>
+  <string key="cmdmytempbans">
+    <value>你嘅臨時封鎖同幾時完</value>
   </string>
 </strings>
