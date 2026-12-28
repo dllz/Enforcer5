@@ -69,6 +69,34 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task ABannedBot_IsNotTold_AlsoWhenBannedAgain()
+        {
+            var (chat, admin) = await StartAsync();
+            await using var _ = chat;
+            var bot = chat.Add("Spam bot", isBot: true);
+            await using (var connection = await chat.Database.OpenConnectionAsync())
+            await using (var transaction = await connection.BeginTransactionAsync())
+            {
+                await Enforcer5.Storage.PrincipalResolver.EnsureUserAsync(connection, transaction, bot.Id, isBot: true);
+                await transaction.CommitAsync();
+            }
+
+            // The ban's own record knows only the id; it must not turn the bot into a person.
+            for (var i = 0; i < 2; i++)
+            {
+                chat.Telegram.SetMember(chat.ChatId, bot.Id, MemberState.Member);
+                await chat.SendAsync(admin, $"/ban {bot.Id}");
+                await SentAsync(chat);
+                await chat.SettleAsync();
+                Assert.IsTrue(await Repositories.MemberHistory.IsBotAsync(bot.Id), "still known as a bot");
+            }
+
+            Assert.AreEqual(0, To(chat, bot).Count);
+            Assert.AreEqual(0, Handed(chat).Count, "nor by the other bot");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task EveryKick_IsTold_WithAButtonToJoinAgain()
         {
             var (chat, admin) = await StartAsync();

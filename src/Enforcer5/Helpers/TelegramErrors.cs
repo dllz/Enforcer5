@@ -81,6 +81,7 @@ namespace Enforcer5.Helpers
             if (Has("bot was kicked") || Has("bot is not a member") || Has("chat not found") || Has("chat was deleted") ||
                 Has("chat was deactivated") || Has("bot was blocked by the user") || Has("user is deactivated") ||
                 Has("bot can't initiate conversation") || Has("bot can't send messages to bots") || Has("peer_id_invalid") ||
+                Has("user_bot_to_bot_disabled") ||
                 Has("channel_private") || Has("group chat was deactivated"))
                 return TelegramErrorKind.ChatGone;
             if (Has("query is too old") || Has("query id is invalid") || Has("query_id_invalid"))

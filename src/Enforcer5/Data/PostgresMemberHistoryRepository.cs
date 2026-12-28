@@ -38,6 +38,15 @@ SELECT p.language_code FROM telegram_account_profiles p JOIN telegram_accounts a
 WHERE a.telegram_user_id = @UserId AND p.valid_to IS NULL", new { UserId = telegramUserId });
         }
 
+        /// <summary>Whether the account is known to be a bot; false for one never seen.</summary>
+        internal async Task<bool> IsBotAsync(long telegramUserId)
+        {
+            var database = _database() ?? throw new InvalidOperationException("PostgreSQL is not ready.");
+            await using var connection = await database.OpenConnectionAsync();
+            return await connection.QueryFirstOrDefaultAsync<bool>(
+                "SELECT is_bot FROM telegram_accounts WHERE telegram_user_id = @UserId", new { UserId = telegramUserId });
+        }
+
         /// <summary>
         /// Null for someone never seen in this group: their names were seen elsewhere, and are not for its admins.
         /// </summary>

@@ -24,6 +24,8 @@ namespace Enforcer5.Tests
         [DataRow("Forbidden: bot is not a member of the channel chat", "ChatGone")]
         [DataRow("Forbidden: bot was blocked by the user", "ChatGone")]
         [DataRow("Forbidden: bot can't initiate conversation with a user", "ChatGone")]
+        [DataRow("Forbidden: bot can't send messages to bots", "ChatGone")]
+        [DataRow("Bad Request: USER_BOT_TO_BOT_DISABLED", "ChatGone")]
         [DataRow("Bad Request: chat not found", "ChatGone")]
         [DataRow("Bad Request: PEER_ID_INVALID", "ChatGone")]
         [DataRow("Bad Request: group chat was upgraded to a supergroup chat", "Migrated")]

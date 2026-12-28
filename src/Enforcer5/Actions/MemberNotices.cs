@@ -131,7 +131,7 @@ namespace Enforcer5.Actions
             MemberNotice notice = null;
             try
             {
-                if (tell && GroupConfigs.For(chatId).Flag(ConfigFlag.MemberNotices))
+                if (tell && GroupConfigs.For(chatId).Flag(ConfigFlag.MemberNotices) && !await IsBotAsync(userId))
                 {
                     var (title, link) = await GroupAsync(chatId, withLink: kind is NoticeKind.Kick or NoticeKind.Ended);
                     notice = new MemberNotice
@@ -178,6 +178,20 @@ namespace Enforcer5.Actions
         internal static bool IsLink(string link) =>
             link != null && !link.Any(char.IsWhiteSpace) && Uri.TryCreate(link, UriKind.Absolute, out var uri) &&
             uri.Scheme is "http" or "https" && link.Contains("://") && uri.Host.Contains('.');
+
+        /// <summary>A banned bot is not told. Not known: false, and Telegram refuses the message if it is one.</summary>
+        private static async Task<bool> IsBotAsync(long userId)
+        {
+            try
+            {
+                return PostgresStorage.Ready && await Repositories.MemberHistory.IsBotAsync(userId);
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, $"Reading whether {userId} is a bot for a notice");
+                return false;
+            }
+        }
 
         internal static async Task<string> LanguageCodeAsync(long userId)
         {
