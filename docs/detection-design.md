@@ -548,7 +548,9 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
       the groups' banned files; abuse counts in every group, other decisions only in their own group. Read every 10 minutes,
       at most 10,000 of each kind.
     - Embedded: in the pilot's groups, new members' texts of 20+ letters and their images, and what a decision was about.
-      Thresholds: text 0.834 (near from 0.78), images 0.65 (near from 0.55), in `SimilarityTuning`.
+      Thresholds: text 0.834 (near from 0.78), images 0.9 (near from 0.8), in `SimilarityTuning`.
+      Images were 0.65 (near from 0.55) and included stickers until 2026-12-29 (Daniel): CLIP finds most stickers alike, so
+      one removed sticker had 24 harmless posts reported in two hours. Stickers are no longer embedded or compared with.
     - Modes per group, for texts and images apart (/menu → Detection → 🧠 Like removed posts): off, watching (the default,
       Daniel: so data builds up; recorded as mode `trial`, nothing done, score left alone) or live, offered only with
       `MlLive=true` once the eval with Daniel passed. `tools/tuning/export.sql` counts the watched hits as `similar_to_banned:text`

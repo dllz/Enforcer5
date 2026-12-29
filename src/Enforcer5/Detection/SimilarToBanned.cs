@@ -26,7 +26,8 @@ namespace Enforcer5.Detection
     /// vectors are kept (<c>message_embeddings</c>, <c>media_vectors</c>); the text and the image never are. So a model
     /// change starts the references over (Daniel: no text is kept to embed it again).</item>
     /// <item><b>Thresholds</b> from the evals (/workspace/scratch/infinity/eval, 2026-11-04): Harrier 270m flagged 0.1% of
-    /// real chat at 0.834; CLIP ViT-B/32 put re-posted variants at 0.70-0.99 and unrelated images at most 0.555.
+    /// real chat at 0.834; CLIP ViT-B/32 put re-posted variants at 0.70-0.99, and unrelated photos and previews in the groups up to
+    /// 0.9 (2026-12-29).
     /// <see cref="SimilarityTuning"/> holds them; comparisons a little under are near misses.</item>
     /// <item><b>Modes</b> per group and kind (<see cref="AiModes"/>), watch by default: recorded as a trial, nothing done.
     /// Live is offered once the model passes its eval (<see cref="LiveAllowed"/>).</item>
@@ -75,9 +76,12 @@ namespace Enforcer5.Detection
 
         /// <summary>
         /// The image of <paramref name="message"/> to embed, by the file's id (<see cref="MessageFingerprint.MediaIdOf"/>):
-        /// a photo's size closest above 320 pixels (CLIP looks at 224), a static sticker, an animated or video sticker's
-        /// preview, an image sent as a file (or its preview when large), and the preview of a GIF, video or round video. Null
-        /// for anything else.
+        /// a photo's size closest above 320 pixels (CLIP looks at 224), an image sent as a file (or its preview when large),
+        /// and the preview of a GIF, video or round video. Null for anything else.
+        /// <para>
+        /// Never a sticker (Daniel, 2026-12-29): CLIP finds most stickers alike (41% of unrelated pairs at 0.65 or more, some
+        /// above 0.95), so one removed sticker had harmless ones reported. The same sticker is <see cref="BannedMedia"/>'s.
+        /// </para>
         /// </summary>
         internal static PickedImage Pick(Message message)
         {
@@ -89,11 +93,6 @@ namespace Enforcer5.Detection
                 var size = sizes.Where(p => Math.Max(p.Width, p.Height) >= 320).OrderBy(p => p.Width * p.Height).FirstOrDefault()
                            ?? sizes.OrderByDescending(p => p.Width * p.Height).First();
                 return new PickedImage(key, size.FileId, "photo", "image/jpeg");
-            }
-            if (message.Sticker is { } sticker)
-            {
-                if (!sticker.IsAnimated && !sticker.IsVideo) return new PickedImage(key, sticker.FileId, "sticker", "image/webp");
-                return sticker.Thumbnail is { } preview ? new PickedImage(key, preview.FileId, "sticker", "image/jpeg") : null;
             }
             if (message.Document is { } document && document.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true)
             {

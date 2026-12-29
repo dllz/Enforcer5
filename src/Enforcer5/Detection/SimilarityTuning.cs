@@ -49,11 +49,14 @@ namespace Enforcer5.Detection
         /// <summary>Text vectors this close but under <see cref="EmbeddingText"/> are near misses (real chat's median was 0.71).</summary>
         internal static double EmbeddingTextNear = Read("SimilarityEmbeddingTextNear", 0.78);
 
-        /// <summary>An image vector this close is a copy of one that got someone removed: CLIP ViT-B/32 put 15 edited re-posts of
-        /// a spam poster at 0.70-0.99 and 212 unrelated images at most 0.555.</summary>
-        internal static double EmbeddingImage = Read("SimilarityEmbeddingImage", 0.65);
+        /// <summary>
+        /// An image vector this close is a copy of one that got someone removed. 0.65 until 2026-12-29, from an eval with stock
+        /// photos; of the groups' own images 13% of photo pairs and 19% of preview pairs were that close, against 0.5% and
+        /// 0.03% at 0.9. CLIP ViT-B/32 put 15 edited re-posts of a spam poster at 0.70-0.99: the most edited are near misses.
+        /// </summary>
+        internal static double EmbeddingImage = Read("SimilarityEmbeddingImage", 0.9);
 
-        internal static double EmbeddingImageNear = Read("SimilarityEmbeddingImageNear", 0.55);
+        internal static double EmbeddingImageNear = Read("SimilarityEmbeddingImageNear", 0.8);
 
         private static double Read(string key, double fallback)
         {

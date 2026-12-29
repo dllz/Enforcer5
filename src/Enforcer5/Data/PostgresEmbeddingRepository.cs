@@ -190,6 +190,7 @@ SELECT chat_id AS ChatId, is_global AS Global, user_id AS UserId, ref AS Ref, ve
     ORDER BY e.embedding_id, coalesce(l.category = 'abuse', false) DESC, l.decided_at DESC) x
 ORDER BY decided_at DESC LIMIT @Limit",
                 new { TextModel = textModel, Since = since.UtcDateTime, Limit = limit, AboutTheText });
+            // Stickers embedded before 2026-12-29 are never compared with (SimilarToBanned.Pick).
             var images = await connection.QueryAsync<ReferenceRow>($@"
 SELECT chat_id AS ChatId, is_global AS Global, NULL::bigint AS UserId, ref AS Ref, vector AS Vector FROM ((
     SELECT DISTINCT ON (v.media_unique_id, c.telegram_chat_id) c.telegram_chat_id AS chat_id, coalesce(l.category = 'abuse', false) AS is_global,
@@ -197,14 +198,14 @@ SELECT chat_id AS ChatId, is_global AS Global, NULL::bigint AS UserId, ref AS Re
     FROM media_vectors v
     JOIN member_labels l ON l.media_unique_id = v.media_unique_id
     JOIN groups g ON g.group_id = l.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
-    WHERE v.model = @ImageModel AND {counts}
+    WHERE v.model = @ImageModel AND v.kind <> 'sticker' AND {counts}
     ORDER BY v.media_unique_id, c.telegram_chat_id, coalesce(l.category = 'abuse', false) DESC)
     UNION ALL (
     SELECT c.telegram_chat_id, false, v.media_unique_id, v.embedding::real[], b.added_at
     FROM media_vectors v
     JOIN banned_media b ON b.media_unique_id = v.media_unique_id
     JOIN groups g ON g.group_id = b.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
-    WHERE v.model = @ImageModel)) x
+    WHERE v.model = @ImageModel AND v.kind <> 'sticker')) x
 ORDER BY at DESC LIMIT @Limit",
                 new { ImageModel = imageModel, Since = since.UtcDateTime, Limit = limit });
             return texts.Select(r => new EmbeddingReference("text", r.ChatId, r.Global, r.UserId, r.Ref, r.Vector))

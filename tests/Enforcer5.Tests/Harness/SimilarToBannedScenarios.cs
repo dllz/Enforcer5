@@ -26,8 +26,8 @@ namespace Enforcer5.Tests.Harness
     {
         /// <summary>
         /// Texts and images by the first word of <see cref="Topics"/> they contain: "airdrop" and "giveaway" are 0.90 alike
-        /// (a reworded scam), "almost" 0.80 to "airdrop" (a near miss), "game" and "match" 0.90, an "edited" poster 0.80 to the
-        /// "poster"; anything else stands alone.
+        /// (a reworded scam), "almost" 0.80 to "airdrop" (a near miss), "game" and "match" 0.90, an "edited" poster 0.95 to the
+        /// "poster" and a "redrawn" one 0.80 (a near miss); anything else stands alone.
         /// </summary>
         private sealed class FakeModels : IMlClient
         {
@@ -38,7 +38,8 @@ namespace Enforcer5.Tests.Harness
                 ("almost", new[] { 0.8f, 0, 0.6f, 0, 0 }),
                 ("game", new[] { 0, 0, 0, 1f, 0 }),
                 ("match", new[] { 0, 0.43589f, 0, 0.9f, 0 }),
-                ("edited", new[] { 0.8f, 0.6f, 0, 0, 0 }),
+                ("edited", new[] { 0.95f, 0.31225f, 0, 0, 0 }),
+                ("redrawn", new[] { 0.8f, 0.6f, 0, 0, 0 }),
                 ("poster", new[] { 1f, 0, 0, 0, 0 })
             };
 
@@ -106,6 +107,14 @@ WHERE d.sign = 'similar_to_banned' ORDER BY d.detection_id")).ToArray();
             return (await connection.QueryAsync<string>(@"
 SELECT a.telegram_user_id || ':' || e.purpose || ':' || e.model || ':' || array_length(e.embedding::real[], 1)
 FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_id ORDER BY e.embedding_id")).ToArray();
+        }
+
+        private static Message Sticker(HarnessChat chat, HarnessUser from, string uniqueId)
+        {
+            var message = chat.Text(from, "");
+            message.Text = null;
+            message.Sticker = new Sticker { FileId = "file-" + uniqueId, FileUniqueId = uniqueId, Width = 512, Height = 512 };
+            return message;
         }
 
         private static Message Photo(HarnessChat chat, HarnessUser from, string uniqueId, string content)
@@ -200,21 +209,44 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             var newcomer = chat.Add("Newcomer");
             await chat.PostAsync(Photo(chat, newcomer, "ad2", "poster edited"));
             await chat.PostAsync(Photo(chat, newcomer, "cat", "a cat"));
+            await chat.PostAsync(Photo(chat, chat.Add("Artist"), "ad3", "poster redrawn"));
 
             var hits = await Hits(chat);
             Assert.AreEqual(1, hits.Length, string.Join(", ", hits));
             Assert.AreEqual((newcomer.Id, "trial", "image"), (hits[0].User, hits[0].Mode, hits[0].Kind));
-            Assert.AreEqual(0.8, hits[0].Similarity, 0.001);
+            Assert.AreEqual(0.95, hits[0].Similarity, 0.001, "the redrawn one, at 0.80, is only a near miss");
             await using var connection = await chat.Database.OpenConnectionAsync();
-            CollectionAssert.AreEquivalent(new[] { "ad", "ad2", "cat" },
+            CollectionAssert.AreEquivalent(new[] { "ad", "ad2", "ad3", "cat" },
                 (await connection.QueryAsync<string>("SELECT media_unique_id FROM media_vectors WHERE model = 'fake-image'")).ToArray(),
                 "by the file's id, as banned media knows it, from the small size (the large one cannot be downloaded here)");
-            Assert.AreEqual(3, models.Images);
+            Assert.AreEqual(4, models.Images);
 
             // The same file again costs nothing.
             await chat.PostAsync(Photo(chat, chat.Add("Another"), "cat", "a cat"));
             await chat.SettleAsync();
-            Assert.AreEqual(3, models.Images);
+            Assert.AreEqual(4, models.Images);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task Stickers_AreNeverSent_AndTheVectorsOfThoseRemovedBefore_AreNotComparedWith()
+        {
+            // Daniel, 2026-12-29: one sleepy cat, kicked over, had every other sticker reported.
+            var (chat, models) = await StartAsync();
+            await using var _ = chat;
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            var posted = await chat.PostAsync(Sticker(chat, member, "cat-sticker"));
+            await chat.SendAsync(admin, "/block", replyTo: posted);
+            await chat.SettleAsync();
+            Assert.AreEqual(0, models.Images);
+            await Data.Repositories.Embeddings.SaveMediaAsync("cat-sticker", models.ImageModel, "sticker", new[] { 1f, 0, 0, 0, 0 },
+                    chat.Clock.GetUtcNow());
+            await chat.AdvanceAsync(SimilarToBanned.RefreshEvery + TimeSpan.FromMinutes(1));
+
+            await chat.PostAsync(Photo(chat, chat.Add("Newcomer"), "ad", "poster")); // the vector the stored sticker has
+            Assert.AreEqual(0, (await Hits(chat)).Length);
+            Assert.AreEqual(0, SimilarToBanned.Counts.Images);
             AssertNoErrors(chat);
         }
 

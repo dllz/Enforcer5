@@ -52,13 +52,13 @@ namespace Enforcer5.Tests.Detection
                 "known by the largest size's id, as labels and banned media know it; the 320 size is downloaded");
 
             var sticker = new Message { Sticker = new Sticker { FileId = "st", FileUniqueId = "ust", Width = 512, Height = 512 } };
-            Assert.AreEqual(new SimilarToBanned.PickedImage("ust", "st", "sticker", "image/webp"), SimilarToBanned.Pick(sticker));
+            Assert.IsNull(SimilarToBanned.Pick(sticker), "stickers all look alike to the model");
 
             var animated = new Message
             {
                 Sticker = new Sticker { FileId = "a", FileUniqueId = "ua", IsAnimated = true, Thumbnail = new PhotoSize { FileId = "at", FileUniqueId = "uat" } }
             };
-            Assert.AreEqual(new SimilarToBanned.PickedImage("ua", "at", "sticker", "image/jpeg"), SimilarToBanned.Pick(animated));
+            Assert.IsNull(SimilarToBanned.Pick(animated));
 
             var gif = new Message { Animation = new Animation { FileId = "g", FileUniqueId = "ug", Thumbnail = new PhotoSize { FileId = "gt", FileUniqueId = "ugt" } } };
             Assert.AreEqual(new SimilarToBanned.PickedImage("ug", "gt", "thumbnail", "image/jpeg"), SimilarToBanned.Pick(gif));
