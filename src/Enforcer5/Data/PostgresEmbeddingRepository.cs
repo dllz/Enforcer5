@@ -21,7 +21,11 @@ namespace Enforcer5.Data
     /// in <paramref name="ChatId"/>, so a group's own rules (a game's, a language) never make another group's talk look bad.</param>
     /// <param name="UserId">The member it was about, while their id is kept; null once anonymous.</param>
     /// <param name="Ref">For a text the embedding's id, for an image its file's unique id.</param>
-    internal sealed record EmbeddingReference(string Kind, long ChatId, bool Global, long? UserId, string Ref, float[] Vector);
+    internal sealed record EmbeddingReference(string Kind, long ChatId, bool Global, long? UserId, string Ref, float[] Vector)
+    {
+        /// <summary>The removed message, for a link; null when not known (a file banned with /block or from a report).</summary>
+        internal long? MessageId { get; init; }
+    }
 
     /// <summary>A removed message whose text is still kept (<c>detections.message_text</c>), to embed as a reference once.</summary>
     internal sealed record SeedText(long ChatId, long UserId, long MessageId, string Text);
@@ -168,6 +172,7 @@ VALUES (@Id, @Model, @Kind, CAST(@Vector AS real[])::{schema}.halfvec, @At) ON C
             public bool Global { get; set; }
             public long? UserId { get; set; }
             public string Ref { get; set; }
+            public long? MessageId { get; set; }
             public float[] Vector { get; set; }
         }
 
@@ -179,9 +184,9 @@ VALUES (@Id, @Model, @Kind, CAST(@Vector AS real[])::{schema}.halfvec, @At) ON C
             const string counts = Counts;
             var texts = await connection.QueryAsync<ReferenceRow>($@"
 WITH removed AS ({RemovedMessages})
-SELECT chat_id AS ChatId, is_global AS Global, user_id AS UserId, ref AS Ref, vector AS Vector FROM (
+SELECT chat_id AS ChatId, is_global AS Global, user_id AS UserId, ref AS Ref, message_id AS MessageId, vector AS Vector FROM (
     SELECT DISTINCT ON (e.embedding_id) c.telegram_chat_id AS chat_id, coalesce(l.category = 'abuse', false) AS is_global,
-           a.telegram_user_id AS user_id, e.embedding_id::text AS ref, e.embedding::real[] AS vector, l.decided_at
+           a.telegram_user_id AS user_id, e.embedding_id::text AS ref, e.message_id, e.embedding::real[] AS vector, l.decided_at
     FROM removed l
     JOIN message_embeddings e ON e.group_id = l.group_id AND e.message_id = l.message_id
     JOIN groups g ON g.group_id = e.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
@@ -192,24 +197,29 @@ ORDER BY decided_at DESC LIMIT @Limit",
                 new { TextModel = textModel, Since = since.UtcDateTime, Limit = limit, AboutTheText });
             // Stickers embedded before 2026-12-29 are never compared with (SimilarToBanned.Pick).
             var images = await connection.QueryAsync<ReferenceRow>($@"
-SELECT chat_id AS ChatId, is_global AS Global, NULL::bigint AS UserId, ref AS Ref, vector AS Vector FROM ((
+SELECT chat_id AS ChatId, is_global AS Global, NULL::bigint AS UserId, ref AS Ref, message_id AS MessageId, vector AS Vector FROM ((
     SELECT DISTINCT ON (v.media_unique_id, c.telegram_chat_id) c.telegram_chat_id AS chat_id, coalesce(l.category = 'abuse', false) AS is_global,
-           v.media_unique_id AS ref, v.embedding::real[] AS vector, l.decided_at AS at
+           v.media_unique_id AS ref, l.message_id, v.embedding::real[] AS vector, l.decided_at AS at
     FROM media_vectors v
     JOIN member_labels l ON l.media_unique_id = v.media_unique_id
     JOIN groups g ON g.group_id = l.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
     WHERE v.model = @ImageModel AND v.kind <> 'sticker' AND {counts}
     ORDER BY v.media_unique_id, c.telegram_chat_id, coalesce(l.category = 'abuse', false) DESC)
     UNION ALL (
-    SELECT c.telegram_chat_id, false, v.media_unique_id, v.embedding::real[], b.added_at
+    SELECT c.telegram_chat_id, false, v.media_unique_id, NULL::bigint, v.embedding::real[], b.added_at
     FROM media_vectors v
     JOIN banned_media b ON b.media_unique_id = v.media_unique_id
     JOIN groups g ON g.group_id = b.group_id JOIN telegram_chats c ON c.chat_id = g.chat_id
     WHERE v.model = @ImageModel AND v.kind <> 'sticker')) x
 ORDER BY at DESC LIMIT @Limit",
                 new { ImageModel = imageModel, Since = since.UtcDateTime, Limit = limit });
-            return texts.Select(r => new EmbeddingReference("text", r.ChatId, r.Global, r.UserId, r.Ref, r.Vector))
-                .Concat(images.Select(r => new EmbeddingReference("image", r.ChatId, r.Global, null, r.Ref, r.Vector)))
+            return texts.Select(r => new EmbeddingReference("text", r.ChatId, r.Global, r.UserId, r.Ref, r.Vector) { MessageId = r.MessageId })
+                // A file both removed and banned in a group is one reference, which knows the message.
+                .Concat(images.GroupBy(r => (r.ChatId, r.Ref)).Select(g =>
+                    new EmbeddingReference("image", g.Key.ChatId, g.Any(r => r.Global), null, g.Key.Ref, g.First().Vector)
+                    {
+                        MessageId = g.Select(r => r.MessageId).FirstOrDefault(m => m != null)
+                    }))
                 .ToList();
         }
 

@@ -52,6 +52,8 @@ namespace Enforcer5.Detection
             internal string Name;
             internal readonly List<(string Sign, int Count)> Signs = new();
             internal readonly Dictionary<string, string> Details = new();
+            /// <summary>Where a sign's detail links to (the removed message a post is like).</summary>
+            internal readonly Dictionary<string, string> DetailLinks = new();
             /// <summary>The last message each sign was seen on; signs seen on none (a join, a profile) are not here.</summary>
             internal readonly Dictionary<string, long> Messages = new();
             internal int Score;
@@ -68,8 +70,18 @@ namespace Enforcer5.Detection
             internal long? DecidedBy;
             /// <summary>What a False report took back (<see cref="FalseReportUndo"/>), for the decision's line; HTML, null for nothing.</summary>
             internal string Undone;
+            /// <summary>What the posts were like is ignored already, or not known: no Ignore source button.</summary>
+            internal bool NoSource;
             internal bool EditPending;
             internal DateTime OpenedUtc => Key.OpenedAt.UtcDateTime;
+
+            internal void Say(string sign, string detail, string link)
+            {
+                if (detail == null) return;
+                Details[sign] = detail;
+                if (link != null) DetailLinks[sign] = link;
+                else DetailLinks.Remove(sign);
+            }
 
             internal void Add(string sign, long? messageId, bool deleted = false)
             {
@@ -127,15 +139,16 @@ namespace Enforcer5.Detection
         /// <param name="detail">What the report says about the sign (what an edit changed), in the group's language.</param>
         /// <param name="deleted">The message, when Detection deleted it: quoted rather than linked to.</param>
         /// <param name="viaBot">The inline bot the message was sent through, if any: the report names it and offers to trust it.</param>
+        /// <param name="detailLink">Where <paramref name="detail"/> links to, if anywhere.</param>
         internal static void Report(long chatId, long userId, long? messageId, string sign, User member = null, int score = 0,
-            string detail = null, DeletedPost deleted = null, User viaBot = null)
+            string detail = null, DeletedPost deleted = null, User viaBot = null, string detailLink = null)
         {
             if (chatId > 0 || userId == 0) return;
-            Bot.Dispatch(() => ReportAsync(chatId, userId, messageId, sign, member, score, detail, deleted, viaBot), "DetectionReport");
+            Bot.Dispatch(() => ReportAsync(chatId, userId, messageId, sign, member, score, detail, deleted, viaBot, detailLink), "DetectionReport");
         }
 
         internal static async Task ReportAsync(long chatId, long userId, long? messageId, string sign, User member, int score,
-            string detail = null, DeletedPost deleted = null, User viaBot = null)
+            string detail = null, DeletedPost deleted = null, User viaBot = null, string detailLink = null)
         {
             var via = viaBot is { IsBot: true } ? new ViaBot(viaBot.Id, viaBot.Username) : null;
             try
@@ -160,7 +173,7 @@ namespace Enforcer5.Detection
                         if (report.Decision != null) return; // decided: nothing to add
                         report.Add(sign, messageId, deleted != null);
                         if (deleted != null) report.Post = deleted;
-                        if (detail != null) report.Details[sign] = detail;
+                        report.Say(sign, detail, detailLink);
                         report.Score = Math.Max(report.Score, score);
                         report.MessageId = messageId ?? report.MessageId;
                         report.Via = via ?? report.Via;
@@ -181,7 +194,7 @@ namespace Enforcer5.Detection
                         if (said != null) report.Details[scored] = said;
                     }
                     report.Add(sign, messageId, deleted != null);
-                    if (detail != null) report.Details[sign] = detail;
+                    report.Say(sign, detail, detailLink);
                     var lang = Methods.GetGroupLanguage(chatId).Doc;
                     var copies = await SendAsync(chatId, Text(lang, report, await TitleAsync(chatId)), Buttons(lang, report));
                     report.Copies.AddRange(copies);
@@ -257,6 +270,15 @@ namespace Enforcer5.Detection
                 if (messageId is not { } id) continue;
                 report.Messages[sign] = id;
                 if (deleted) report.Gone.Add(id);
+            }
+            if (report.Signs.Any(s => s.Sign == SignCatalog.SimilarToBanned.Name))
+            {
+                var sources = await Repositories.DetectionLog.SimilarSourcesAsync(key.ChatId, key.UserId.Value, key.OpenedAt - Window,
+                    key.OpenedAt + Window);
+                var ignored = (await Repositories.AllowedContent.IgnoredSourcesAsync()).ToHashSet();
+                report.NoSource = sources.All(s => SimilarToBanned.IsIgnored(ignored, key.ChatId, s.Kind, s.Ref, s.ChatId));
+                if (sources.Count > 0 && SimilarToBanned.LinkTo(key.ChatId, sources[0].ChatId, sources[0].MessageId) is { } link)
+                    report.DetailLinks[SignCatalog.SimilarToBanned.Name] = link;
             }
             // The latest of them, for Ban; the latest deleted one is quoted.
             if (report.Messages.Count > 0) report.MessageId = report.Messages.Values.Max();
@@ -488,6 +510,39 @@ namespace Enforcer5.Detection
                 await Answer(call, Methods.GetLocaleString(lang, "reportDone"));
             else
                 await Answer(call, DecisionLine(lang, standing, by, html: false));
+            await EditCopiesAsync(report);
+        }
+
+        /// <summary>
+        /// Ignore source under a report marked false: <c>dreport:{chat}:{user}:{opened}:ignore</c> (Daniel, 2026-12-29). What the
+        /// posts were like stops counting as bad (<see cref="SimilarToBanned.IgnoreAsync"/>), and the button goes. A choice of its
+        /// own: a false report may also mean the match was wrong and what it was like was spam.
+        /// </summary>
+        internal static async Task IgnoreSourceAsync(CallbackQuery call, long chatId, long userId, long opened)
+        {
+            var lang = Methods.GetGroupLanguage(chatId).Doc;
+            var key = ReportKey.ForMember(chatId, userId, DateTimeOffset.FromUnixTimeSeconds(opened));
+            var gate = Gate(chatId, userId);
+            OpenReport report;
+            await EnterAsync(gate);
+            try
+            {
+                report = Open.TryGetValue((chatId, userId), out var open) && open.Key.OpenedAt == key.OpenedAt ? open : null;
+                if (report == null && PostgresStorage.Ready && await Repositories.DetectionReports.GetAsync(key) is { } stored)
+                    report = await RestoreAsync(stored);
+                if (report is not { Decision: "fine" } ||
+                    !report.NoSource && !await SimilarToBanned.IgnoreAsync(chatId, userId, key.OpenedAt - Window, key.OpenedAt + Window, call.From.Id))
+                {
+                    await Answer(call, Methods.GetLocaleString(lang, "reportGone"));
+                    return;
+                }
+                report.NoSource = true;
+            }
+            finally
+            {
+                gate.Release();
+            }
+            await Answer(call, Methods.GetLocaleString(lang, "reportDone"));
             await EditCopiesAsync(report);
         }
 
@@ -786,9 +841,10 @@ namespace Enforcer5.Detection
         /// <param name="links">For each sign seen on a message, a link to it: the sign's name links there.</param>
         /// <param name="deleted">The latest post Detection deleted, quoted after the signs.</param>
         /// <param name="viaLine">Which inline bot the post went through (<see cref="ViaLine"/>), after the score; HTML.</param>
+        /// <param name="detailLinks">For a sign whose detail is about another message (the removed one a post is like), a link to it.</param>
         internal static string Text(XDocument lang, long userId, string name, string title, IReadOnlyList<(string Sign, int Count)> signs,
             int score, string decisionLine, IReadOnlyDictionary<string, string> details = null, IReadOnlyDictionary<string, string> links = null,
-            DeletedPost deleted = null, string viaLine = null)
+            DeletedPost deleted = null, string viaLine = null, IReadOnlyDictionary<string, string> detailLinks = null)
         {
             var lines = new List<string>
             {
@@ -804,7 +860,10 @@ namespace Enforcer5.Detection
                 if (links != null && links.TryGetValue(s.Sign, out var link) && !string.IsNullOrEmpty(link))
                     label = $"<a href=\"{link.FormatHTML()}\">{label}</a>";
                 var line = s.Count > 1 ? $"• {label} ×{s.Count}" : $"• {label}";
-                return details != null && details.TryGetValue(s.Sign, out var detail) ? $"{line} ({detail.FormatHTML()})" : line;
+                if (details == null || !details.TryGetValue(s.Sign, out var detail)) return line;
+                var said = detail.FormatHTML();
+                if (detailLinks != null && detailLinks.TryGetValue(s.Sign, out var about)) said = $"<a href=\"{about.FormatHTML()}\">{said}</a>";
+                return $"{line} ({said})";
             }));
             if (score > 0) lines.Add(Methods.GetLocaleString(lang, "reportScore", score));
             if (viaLine != null) lines.Add(viaLine);
@@ -818,7 +877,8 @@ namespace Enforcer5.Detection
                 report.Decision != null
                     ? DecisionLine(lang, report.Decision, report.DecidedBy) + (report.Undone != null ? "\n" + report.Undone : "")
                     : null, report.Details, report.Links(), report.Post,
-                report.Via == null ? null : ViaLine(lang, report.Via, BotGuard.IsChosenHere(report.Key.ChatId, report.Via.Id)));
+                report.Via == null ? null : ViaLine(lang, report.Via, BotGuard.IsChosenHere(report.Key.ChatId, report.Via.Id)),
+                report.DetailLinks);
 
         /// <summary>"Sent through the inline bot @x", and whether the group trusts it now; HTML.</summary>
         internal static string ViaLine(XDocument lang, ViaBot via, bool trusted) =>
@@ -848,6 +908,8 @@ namespace Enforcer5.Detection
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportFine"), $"{data}:fine") { Style = KeyboardButtonStyle.Success });
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportHandled"), $"{data}:handled"));
             }
+            else if (report.Decision == "fine" && !report.NoSource && report.Signs.Any(s => s.Sign == SignCatalog.SimilarToBanned.Name))
+                menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "reportIgnoreSource"), $"{data}:ignore"));
             if (!string.IsNullOrEmpty(link))
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "goToMessage")) { Url = link });
             if (report.Post?.FileId != null)

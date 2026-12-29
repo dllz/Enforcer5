@@ -66,5 +66,42 @@ SELECT media_unique_id FROM allowed_content
 WHERE sign = @Sign AND media_unique_id IS NOT NULL
 GROUP BY media_unique_id HAVING count(DISTINCT group_id) >= @Groups", new { Sign = sign, Groups = groups }))).ToList();
         }
+
+        private const string SourceSign = "similar_source";
+
+        public async Task IgnoreSourcesAsync(long chatId, IReadOnlyList<SimilarSource> sources, long actorId, DateTimeOffset at)
+        {
+            if (sources.Count == 0) return;
+            await using var connection = await Database.OpenConnectionAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            await connection.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(@Lock)",
+                new { Lock = PostgresPrincipalRepository.PrincipalLock }, transaction));
+            var actor = await PrincipalResolver.EnsureUserAsync(connection, transaction, actorId);
+            var group = await PrincipalResolver.EnsureGroupAsync(connection, transaction, chatId,
+                chatType: PostgresBanHistoryRepository.ChatType(chatId));
+            // A text's vector id goes where a text's hash would; the sign tells them apart.
+            await connection.ExecuteAsync(new CommandDefinition(@"
+INSERT INTO allowed_content (group_id, sign, text_hash, media_unique_id, decided_by_account_id, allowed_at)
+SELECT @GroupId, @Sign, CASE WHEN i.kind = 'text' THEN i.ref END, CASE WHEN i.kind = 'image' THEN i.ref END, @Actor, @At
+FROM unnest(@Kinds, @Refs) AS i(kind, ref)
+ON CONFLICT (group_id, sign, text_hash, media_unique_id) DO NOTHING",
+                new
+                {
+                    group.GroupId, Sign = SourceSign, Actor = actor.AccountId, At = at.UtcDateTime,
+                    Kinds = sources.Select(s => s.Kind).ToArray(), Refs = sources.Select(s => s.Ref).ToArray()
+                }, transaction));
+            await transaction.CommitAsync();
+        }
+
+        public async Task<IReadOnlyList<(long ChatId, string Kind, string Ref)>> IgnoredSourcesAsync()
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            return (await connection.QueryAsync<(long, string, string)>(new CommandDefinition(@"
+SELECT c.telegram_chat_id, CASE WHEN x.media_unique_id IS NULL THEN 'text' ELSE 'image' END, coalesce(x.media_unique_id, x.text_hash)
+FROM allowed_content x
+JOIN groups g ON g.group_id = x.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+WHERE x.sign = @Sign", new { Sign = SourceSign }))).ToList();
+        }
     }
 }

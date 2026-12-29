@@ -426,6 +426,21 @@ GROUP BY d.sign ORDER BY min(d.detected_at)", new { ChatId = chatId, UserId = us
             return rows.Select(r => (r.Sign, (int)r.Count, r.MessageId, r.Deleted == true, r.Detail)).ToList();
         }
 
+        public async Task<IReadOnlyList<SimilarSource>> SimilarSourcesAsync(long chatId, long userId, DateTimeOffset from, DateTimeOffset to)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            var rows = await connection.QueryAsync<(string Kind, string Ref, long ChatId, long? MessageId)>(new CommandDefinition(@"
+SELECT d.evidence->>'kind', d.evidence->>'reference', (d.evidence->>'reference_chat')::bigint, max((d.evidence->>'reference_message')::bigint)
+FROM detections d
+JOIN groups g ON g.group_id = d.group_id
+JOIN telegram_chats c ON c.chat_id = g.chat_id
+JOIN telegram_accounts a ON a.account_id = d.account_id
+WHERE c.telegram_chat_id = @ChatId AND a.telegram_user_id = @UserId AND d.detected_at >= @From AND d.detected_at < @To
+  AND d.sign = 'similar_to_banned' AND d.mode = 'live' AND d.evidence->>'reference' IS NOT NULL AND d.evidence->>'reference_chat' IS NOT NULL
+GROUP BY 1, 2, 3 ORDER BY max(d.detected_at) DESC", new { ChatId = chatId, UserId = userId, From = Utc(from), To = Utc(to) }));
+            return rows.Select(r => new SimilarSource(r.Kind, r.Ref, r.ChatId, r.MessageId)).ToList();
+        }
+
         public async Task<IReadOnlyList<FlaggedMessage>> FlaggedAsync(long chatId, long userId, DateTimeOffset from, DateTimeOffset to)
         {
             await using var connection = await Database.OpenConnectionAsync();

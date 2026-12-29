@@ -552,6 +552,9 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
       Thresholds: text 0.834 (near from 0.78), images 0.9 (near from 0.8), in `SimilarityTuning`.
       Images were 0.65 (near from 0.55) and included stickers until 2026-12-29 (Daniel): CLIP finds most stickers alike, so
       one removed sticker had 24 harmless posts reported in two hours. Stickers are no longer embedded or compared with.
+    - Since 2026-12-29 (Daniel): the report's detail links to the removed message when it was removed in the same group, and a
+      report marked false gets **Ignore source**: nothing is compared with that message or file in the group any more, nor
+      anywhere when it was removed there, and the file's ban is lifted. Kept in `allowed_content` under `similar_source`.
     - Modes per group, for texts and images apart (/menu → Detection → 🧠 Like removed posts): off, watching (the default,
       Daniel: so data builds up; recorded as mode `trial`, nothing done, score left alone) or live, offered only with
       `MlLive=true` once the eval with Daniel passed. `tools/tuning/export.sql` counts the watched hits as `similar_to_banned:text`

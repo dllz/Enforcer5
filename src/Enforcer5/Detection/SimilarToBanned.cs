@@ -179,7 +179,7 @@ namespace Enforcer5.Detection
 
         /// <summary>The closest reference this group compares with; null when there is none.</summary>
         internal static (EmbeddingReference Reference, double Similarity)? Closest(IReadOnlyList<EmbeddingReference> references,
-            long chatId, float[] vector, string ownFile)
+            long chatId, float[] vector, string ownFile, IReadOnlySet<(long Chat, string Kind, string Ref)> ignored = null)
         {
             EmbeddingReference best = null;
             var score = double.MinValue;
@@ -188,6 +188,7 @@ namespace Enforcer5.Detection
                 if (!reference.Global && reference.ChatId != chatId) continue;
                 // The same file banned in this group is the banned_media sign's.
                 if (ownFile != null && reference.Ref == ownFile && reference.ChatId == chatId) continue;
+                if (IsIgnored(ignored, chatId, reference.Kind, reference.Ref, reference.ChatId)) continue;
                 var similarity = Vectors.Cosine(vector, reference.Vector);
                 if (similarity > score)
                 {
@@ -198,12 +199,25 @@ namespace Enforcer5.Detection
             return best == null ? null : (best, score);
         }
 
+        /// <summary>
+        /// Whether the source is one <paramref name="chatId"/> ignores (<see cref="IgnoreAsync"/>), or the group it was removed in,
+        /// which decides for every group.
+        /// </summary>
+        internal static bool IsIgnored(IReadOnlySet<(long Chat, string Kind, string Ref)> ignored, long chatId, string kind, string reference,
+            long removedIn) =>
+            ignored is { Count: > 0 } && (ignored.Contains((chatId, kind, reference)) || ignored.Contains((removedIn, kind, reference)));
+
         private static async Task CompareAsync(long chatId, long userId, Message message, string kind, string model, float[] vector,
             string ownFile, string mode, double threshold, double near)
         {
             IReadOnlyList<EmbeddingReference> references;
-            lock (Lock) references = kind == "text" ? _texts : _images;
-            if (Closest(references, chatId, vector, ownFile) is not { } closest) return;
+            IReadOnlySet<(long, string, string)> ignored;
+            lock (Lock)
+            {
+                references = kind == "text" ? _texts : _images;
+                ignored = _ignored;
+            }
+            if (Closest(references, chatId, vector, ownFile, ignored) is not { } closest) return;
             var (reference, similarity) = closest;
             var here = reference.ChatId == chatId;
             if (similarity < threshold)
@@ -218,16 +232,21 @@ namespace Enforcer5.Detection
             await DetectionEngine.HitAsync(chatId, userId, message, new SignHit(SignCatalog.SimilarToBanned.Name,
                 JsonSerializer.Serialize(new
                 {
-                    kind, model, similarity = Math.Round(similarity, 3), here, reference = kind == "text" ? reference.Ref : null,
-                    ai_mode = mode
+                    kind, model, similarity = Math.Round(similarity, 3), here, reference = reference.Ref, reference_chat = reference.ChatId,
+                    reference_message = reference.MessageId, ai_mode = mode
                 }))
             {
                 Similarity = similarity,
                 Trial = mode != AiModes.Live,
                 Detail = Methods.GetLocaleString(lang, LineKey(kind), percent,
-                    Methods.GetLocaleString(lang, here ? "similarHere" : "similarElsewhere"))
+                    Methods.GetLocaleString(lang, here ? "similarHere" : "similarElsewhere")),
+                DetailLink = LinkTo(chatId, reference.ChatId, reference.MessageId)
             });
         }
+
+        /// <summary>A link to the removed message, for this group's admins; null for another group's (they cannot open it, and need not know which).</summary>
+        internal static string LinkTo(long chatId, long removedIn, long? messageId) =>
+            removedIn == chatId && messageId is { } id && Methods.GetChatMessageLink(chatId, id.ToString()) is { Length: > 0 } link ? link : null;
 
         private static string LineKey(string kind) => kind == "image" ? "similarImageLine" : "similarTextLine";
 
@@ -297,11 +316,48 @@ namespace Enforcer5.Detection
             }
         }
 
+        // ------------------------------------------------------------------ ignoring a source
+
+        /// <summary>Sources this alike are the same post, removed more than once: ignored together.</summary>
+        private const double SamePost = 0.999;
+
+        /// <summary>
+        /// Ignore source on a report (Daniel, 2026-12-29): what the member's posts were like was not bad. Nothing is compared with
+        /// it in this group any more, nor in any other when it was removed here, and a file banned here is no longer. What
+        /// happened to whoever posted it stands. False when the report's sources are not known. The other edition follows
+        /// within <see cref="RefreshEvery"/>.
+        /// </summary>
+        internal static async Task<bool> IgnoreAsync(long chatId, long userId, DateTimeOffset from, DateTimeOffset to, long actor)
+        {
+            await DetectionRecorder.FlushAsync(); // detections are written once a minute
+            var sources = (await Repositories.DetectionLog.SimilarSourcesAsync(chatId, userId, from, to)).ToList();
+            if (sources.Count == 0) return false;
+            await EnsureLoadedAsync();
+            List<EmbeddingReference> compared;
+            lock (Lock) compared = _texts.Concat(_images).Where(r => r.Global || r.ChatId == chatId).ToList();
+            var found = compared.Where(r => sources.Any(s => s.Kind == r.Kind && s.Ref == r.Ref)).ToList();
+            sources.AddRange(compared.Where(r => found.Any(f => f.Kind == r.Kind && Vectors.Cosine(f.Vector, r.Vector) >= SamePost))
+                .Select(r => new SimilarSource(r.Kind, r.Ref, r.ChatId)));
+            sources = sources.DistinctBy(s => (s.Kind, s.Ref)).ToList();
+            await Repositories.AllowedContent.IgnoreSourcesAsync(chatId, sources, actor, new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero));
+            AddIgnored(sources.Select(s => (chatId, s.Kind, s.Ref)));
+            foreach (var file in sources.Where(s => s.Kind == "image")) BannedMedia.Remove(chatId, file.Ref);
+            return true;
+        }
+
+        // A new set each time: comparisons read theirs outside the lock. Only ever added to, so a read of the references that
+        // began before an admin's press does not lose it.
+        private static void AddIgnored(IEnumerable<(long, string, string)> ignored)
+        {
+            lock (Lock) _ignored = new HashSet<(long, string, string)>(_ignored.Concat(ignored));
+        }
+
         // ------------------------------------------------------------------ the references
 
         private static readonly object Lock = new();
         private static IReadOnlyList<EmbeddingReference> _texts = Array.Empty<EmbeddingReference>();
         private static IReadOnlyList<EmbeddingReference> _images = Array.Empty<EmbeddingReference>();
+        private static IReadOnlySet<(long Chat, string Kind, string Ref)> _ignored = new HashSet<(long, string, string)>();
         private static DateTime _freshUntil;
         private static Task _loading;
         private static bool _seeded;
@@ -349,6 +405,7 @@ namespace Enforcer5.Detection
                     }
                     var all = await Repositories.Embeddings.ReferencesAsync(client.TextModel, client.ImageModel,
                         new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero) - TimeSpan.FromDays(ReferenceDays), MaxReferences);
+                    AddIgnored(await Repositories.AllowedContent.IgnoredSourcesAsync());
                     lock (Lock)
                     {
                         _texts = all.Where(r => r.Kind == "text" && r.Vector is { Length: > 0 }).ToList();
@@ -411,6 +468,7 @@ namespace Enforcer5.Detection
             {
                 _texts = Array.Empty<EmbeddingReference>();
                 _images = Array.Empty<EmbeddingReference>();
+                _ignored = new HashSet<(long, string, string)>();
                 _freshUntil = default;
                 _loading = null;
                 _seeded = false;

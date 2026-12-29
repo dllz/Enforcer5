@@ -149,6 +149,13 @@ namespace Enforcer5.Data
         Task<IReadOnlyList<(string Signs, DateTimeOffset At)>> FinesAsync(long chatId, long userId, DateTimeOffset since);
 
         /// <summary>
+        /// What the member's live <c>similar_to_banned</c> hits in the group between <paramref name="from"/> and
+        /// <paramref name="to"/> were similar to, the latest first, one each. None for hits from before 2026-12-29, which did not
+        /// keep it.
+        /// </summary>
+        Task<IReadOnlyList<SimilarSource>> SimilarSourcesAsync(long chatId, long userId, DateTimeOffset from, DateTimeOffset to);
+
+        /// <summary>
         /// The live signs that counted or reported for a member since <paramref name="since"/>, with how often, the last
         /// message each was seen on (null when none), whether Detection deleted it, and its last detail: a report's contents
         /// after a restart.

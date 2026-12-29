@@ -2919,6 +2919,9 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="reportHandled">
     <value>🤖 Handled by bot</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Ignore source</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ Warned by {0}</value>
   </string>

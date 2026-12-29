@@ -28,6 +28,9 @@ namespace Enforcer5.Detection
         /// </summary>
         internal string Detail { get; init; }
 
+        /// <summary>Where the report's <see cref="Detail"/> links to (the removed message a post is like); null for nowhere.</summary>
+        internal string DetailLink { get; init; }
+
         /// <summary>For a sign that compares (alike texts or names): how alike, 0 to 1, kept for tuning (step 13).</summary>
         internal double? Similarity { get; init; }
 
@@ -164,6 +167,7 @@ namespace Enforcer5.Detection
                         Message = message,
                         Score = change.After,
                         Detail = hit.Detail,
+                        DetailLink = hit.DetailLink,
                         Shown = hit.Shown
                     });
 

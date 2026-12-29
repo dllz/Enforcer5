@@ -10,6 +10,7 @@ using Enforcer5.Detection.Ml;
 using Enforcer5.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Telegram.Bot.Types;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace Enforcer5.Tests.Harness
 {
@@ -297,6 +298,112 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             Assert.AreEqual(1, SimilarToBanned.Counts.Texts, "the reported message is a reference");
             Assert.AreEqual(2, ReportsTo(chat, admin.Id).Length, "reported on its own, below the group's report level");
             Assert.IsFalse(chat.Telegram.WasDeleted(chat.ChatId, reworded.MessageId), "never deleted");
+            AssertNoErrors(chat);
+        }
+
+        private static InlineKeyboardButton Button(Message report, string decision) =>
+            report.ReplyMarkup?.InlineKeyboard.SelectMany(r => r).SingleOrDefault(b => b.CallbackData?.EndsWith(":" + decision) == true);
+
+        private static Message Now(HarnessChat chat, Message sent) =>
+            chat.Telegram.SentMessages.Last(m => m.Chat.Id == sent.Chat.Id && m.MessageId == sent.MessageId);
+
+        private static async Task<int> HitsOf(HarnessChat chat, HarnessUser user) => (await Hits(chat)).Count(h => h.User == user.Id);
+
+        /// <summary>Two live groups, and a spam poster and a spam text an admin of the first removed: bad in both.</summary>
+        private static async Task<(HarnessChat Chat, HarnessChat Other, HarnessUser Admin, HarnessUser OtherAdmin, Message Poster, Message Text)> RemovedAsync()
+        {
+            var (chat, _) = await StartAsync();
+            SimilarToBanned.LiveAllowed = true;
+            var other = chat.Group(-1009999);
+            await SetEngine(chat, reportAt: 10);
+            await SetEngine(other, reportAt: 10);
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var otherAdmin = other.Add("Other admin", MemberState.Administrator);
+            var poster = await chat.PostAsync(Photo(chat, chat.Add("Spammer"), "ad", "poster"));
+            await chat.SendAsync(admin, "/ban spam", replyTo: poster);
+            var text = await chat.SendAsync(chat.Add("Talker"), "Claim the airdrop at my channel right now friends");
+            await chat.SendAsync(admin, "/ban spam", replyTo: text);
+            await chat.AdvanceAsync(SimilarToBanned.RefreshEvery + TimeSpan.FromMinutes(1));
+            return (chat, other, admin, otherAdmin, poster, text);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task TheReport_LinksToTheRemovedPost_AndIgnoreSource_AfterAFalseReport_StopsItEverywhere(bool image)
+        {
+            // Daniel, 2026-12-29.
+            var (chat, other, admin, otherAdmin, poster, text) = await RemovedAsync();
+            await using var _ = chat;
+            var n = 0;
+            Task<Message> PostLike(HarnessChat group, HarnessUser user) => image
+                ? group.PostAsync(Photo(group, user, $"copy{n++}", "poster edited"))
+                : group.SendAsync(user, $"The giveaway is live, tokens for everyone who writes me {(char)('a' + n++)}");
+
+            var newcomer = chat.Add("Newcomer");
+            await PostLike(chat, newcomer);
+            await chat.SettleAsync();
+            var report = ReportsTo(chat, admin.Id).Single();
+            var link = Methods.GetChatMessageLink(chat.ChatId, (image ? poster : text).MessageId.ToString());
+            StringAssert.Contains(report.Text, $"(<a href=\"{link}\">", "the detail links to what was removed");
+            Assert.IsNull(Button(report, "ignore"), "only once it is a false report");
+
+            await chat.PressDataAsync(admin, report, Button(report, "fine").CallbackData);
+            await chat.SettleAsync();
+            await PostLike(chat, chat.Add("Second"));
+            Assert.AreEqual(2, (await Hits(chat)).Length, "a false report alone leaves the source as it was");
+
+            await chat.CrashAndRestartAsync();
+            SimilarToBanned.LiveAllowed = true;
+            Embeddings.Client ??= new FakeModels();
+            report = Now(chat, report);
+            var ignore = Button(report, "ignore");
+            Assert.IsNotNull(ignore);
+            await chat.PressDataAsync(admin, report, ignore.CallbackData);
+            await chat.SettleAsync();
+            await HistoryWriter.FlushAsync();
+            Assert.IsNull(Button(Now(chat, report), "ignore"), "done");
+            StringAssert.Contains(Now(chat, report).Text, $"(<a href=\"{link}\">", "the link survives a restart");
+            if (image)
+                Assert.AreEqual(0, (await Data.Repositories.BannedMedia.ListAsync(chat.ChatId)).Count, "the file is no longer banned");
+
+            var third = chat.Add("Third");
+            var elsewhere = other.Add("Elsewhere");
+            await PostLike(chat, third);
+            await PostLike(other, elsewhere);
+            Assert.AreEqual(0, await HitsOf(chat, third));
+            Assert.AreEqual(0, await HitsOf(chat, elsewhere), "removed here, so nowhere");
+
+            SimilarToBanned.ResetForTests(); // read back
+            SimilarToBanned.LiveAllowed = true;
+            var fourth = chat.Add("Fourth");
+            await PostLike(chat, fourth);
+            Assert.AreEqual(0, await HitsOf(chat, fourth), "also after a restart");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task IgnoreSource_OfAPostRemovedInAnotherGroup_CountsOnlyHere_AndThatGroupIsNotNamed()
+        {
+            var (chat, other, admin, otherAdmin, poster, _) = await RemovedAsync();
+            await using var __ = chat;
+            await other.PostAsync(Photo(other, other.Add("Newcomer"), "copy", "poster edited"));
+            await chat.SettleAsync();
+            var report = ReportsTo(chat, otherAdmin.Id).Single();
+            var link = Methods.GetChatMessageLink(chat.ChatId, poster.MessageId.ToString());
+            Assert.IsFalse(report.Text.Contains(link), report.Text);
+
+            await other.PressDataAsync(otherAdmin, report, Button(report, "fine").CallbackData);
+            await other.PressDataAsync(otherAdmin, report, Button(Now(chat, report), "ignore").CallbackData);
+            await chat.SettleAsync();
+
+            var there = other.Add("There");
+            var here = chat.Add("Here");
+            await other.PostAsync(Photo(other, there, "copy2", "poster edited"));
+            await chat.PostAsync(Photo(chat, here, "copy3", "poster edited"));
+            Assert.AreEqual(0, await HitsOf(chat, there), "ignored in the group that said so");
+            Assert.AreEqual(1, await HitsOf(chat, here), "still bad where it was removed");
+            Assert.AreEqual(true, BannedMedia.Contains(chat.ChatId, "ad"), "and its file still banned there");
             AssertNoErrors(chat);
         }
 
