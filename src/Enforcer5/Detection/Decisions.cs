@@ -106,10 +106,11 @@ namespace Enforcer5.Detection
                     // Read, never kept: only whether it names spam, ads, scams and the like.
                     ReasonIsAbuse = label == "bad" && AbuseWords.Mentions(reason)
                 };
-                // A ban or kick of someone over a file bans the file in the group (step 12): an admin's, replying to it,
-                // and the bot's own, over the message it was handling (source auto; an admin's unban lifts it again).
-                if (label == "bad" && action is "ban" or "tempban" or "kick" && fingerprint?.MediaUniqueId != null &&
-                    (actorId != null || source == "auto"))
+                // A ban of someone over a file bans the file in the group (step 12): an admin's, replying to it, and the bot's
+                // own ban or kick, over the message it was handling (source auto; an admin's unban lifts it again). Not an
+                // admin's kick, which may be a goodbye (Daniel, 2026-12-29).
+                if (label == "bad" && fingerprint?.MediaUniqueId != null &&
+                    (action is "ban" or "tempban" && actorId != null || action is "ban" or "tempban" or "kick" && source == "auto"))
                     BannedMedia.Add(chatId, fingerprint.MediaUniqueId, fingerprint.ContentType, actorId, actorId != null ? "ban" : "auto");
                 // What a removal was about is kept as vectors, so the next post like it is seen (step 15, similar_to_banned).
                 if (label == "bad" && action is "ban" or "tempban" or "kick" or "delete" && about != null)

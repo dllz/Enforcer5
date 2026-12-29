@@ -185,10 +185,44 @@ WHERE a.telegram_user_id = @UserId ORDER BY l.label_id", new { UserId = userId }
             Assert.AreEqual(SignCategory.GroupRule, recorded.Category, "a warn is a group rule while nothing else is known");
 
             DetectionRecord Sign(string sign, string category) => new DetectionRecord(chat.ChatId, member.Id, sign, "inline", 0, 0, 0, "none",
-                false, false, "live", null, null, null, null, "new", 1, null, null, BanHistory.Edition, now.AddSeconds(-10)) { Category = category };
+                false, sign == "raid_link", "live", null, null, null, null, "new", 1, null, null, BanHistory.Edition, now.AddSeconds(-10)) { Category = category };
             await Repositories.DetectionLog.WriteDetectionsAsync(new[] { Sign("inline_bot", SignCategory.GroupRule), Sign("raid_link", SignCategory.Abuse) });
 
             Assert.AreEqual("abuse warn", (await Categories(chat, member.Id)).Single());
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AMinorSignOnAnotherMessage_DoesNotMakeAKickAbuse_ButOneOnTheMessage_OrOneReported_Does()
+        {
+            // Daniel, 2026-12-29: a friendly kick was abuse because of a sign from hours before that only scored.
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var now = chat.Clock.GetUtcNow();
+            DetectionRecord Sign(long user, long message, bool reported = false, string mode = "live", string action = "score") =>
+                new DetectionRecord(chat.ChatId, user, "same_as_newcomers", "inline", 1, 0, 1, action, false, reported, mode, message, null,
+                    null, null, "new", 1, null, null, BanHistory.Edition, now.AddHours(-4)) { Category = SignCategory.Abuse };
+            Task Kick(long user) => Repositories.DetectionLog.RecordLabelAsync(new LabelEvent(chat.ChatId, user, "bad", "kick", "command",
+                admin.Id, 20, null, null, null, null, null, BanHistory.Edition, now));
+
+            foreach (var signFirst in new[] { true, false }) // detections are written once a minute, so either may come first
+            foreach (var (name, sign, expected) in new (string, Func<long, DetectionRecord>, string)[]
+                     {
+                         ("minor", u => Sign(u, 10), "- kick"),
+                         ("on the message", u => Sign(u, 20), "abuse kick"),
+                         ("reported", u => Sign(u, 10, reported: true), "abuse kick"),
+                         ("muted for", u => Sign(u, 10, action: "mute"), "abuse kick"),
+                         ("on trial", u => Sign(u, 10, reported: true, mode: "trial"), "- kick")
+                     })
+            {
+                var member = chat.Add($"{name} {signFirst}");
+                await chat.SendAsync(member, "hi");
+                await chat.SettleAsync();
+                if (!signFirst) await Kick(member.Id);
+                await Repositories.DetectionLog.WriteDetectionsAsync(new[] { sign(member.Id) });
+                if (signFirst) await Kick(member.Id);
+                Assert.AreEqual(expected, (await Categories(chat, member.Id)).Single(), $"{name}, sign first: {signFirst}");
+            }
             AssertNoErrors(chat);
         }
 

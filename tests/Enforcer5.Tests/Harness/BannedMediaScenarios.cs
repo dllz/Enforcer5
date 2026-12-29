@@ -67,6 +67,21 @@ namespace Enforcer5.Tests.Harness
         }
 
         [TestMethod]
+        public async Task AKickReplyingToAPhoto_BansNoFile()
+        {
+            // Daniel, 2026-12-29: friends kick each other goodnight.
+            await using var chat = await HarnessChat.StartAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var sleepy = chat.Add("Sleepy");
+            await chat.SendAsync(admin, "/kick", replyTo: await chat.PostAsync(chat.Photo(sleepy, uniqueId: "sleepy-cat")));
+            Assert.AreEqual(0, (await Stored(chat)).Length);
+
+            var again = await chat.PostAsync(chat.Photo(chat.Add("Newcomer"), uniqueId: "sleepy-cat"));
+            Assert.IsTrue(Present(chat, again));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
         public async Task Block_BansTheRepliedFile_AndUnblockLiftsIt()
         {
             await using var chat = await HarnessChat.StartAsync();

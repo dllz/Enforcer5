@@ -430,7 +430,8 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
      with `/filter add spam …` or `/filter spam <id>`). Later: hate and toxic speech are group rules. Stored
      on `detections.category`, as the group's settings said then. Every decision gets one
      (`member_labels.category`): abuse when the admin's reason names spam, ads, scams, porn or raids
-     (`AbuseWords`, 9 languages; only the kind is kept), else from the signs of the day before (abuse wins),
+     (`AbuseWords`, 9 languages; only the kind is kept), else from the signs of the day before (abuse wins; since
+     2026-12-29 only from a sign on the message decided on, or one the bot reported, deleted or acted for),
      a warn being a group rule, null when nothing is known; a sign written after the decision updates it.
      Only abuse raises the established level, counts for the report level and keeps a member set back to
      new from being offered back. `/user` shows both records for the last 90 days.
@@ -483,7 +484,7 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
     descriptions stay in memory for a day, which is what `/filter test <bio or channel rule>` tries. /privacy says so.
 12. Banned media. **As built (2026-10-28):** `Detection/BannedMedia`, table `banned_media` (group, `file_unique_id`, type,
     `pdq_hash` for the ML step, added by, source `ban`/`report`/`command`/`auto`; at most 2000 a group, the oldest dropped). A
-    file is banned when an admin bans, tempbans or kicks someone with a command replying to it (`Decisions`), presses Ban
+    file is banned when an admin bans or tempbans someone with a command replying to it (`Decisions`; a kick too until 2026-12-29), presses Ban
     on a Detection report about a post that had one (its record from step 8, looked for over the last 3 days), or
     replies to it with `/block` (which deletes that post unless an admin made it; `/banmedia` until 2026-11-09). `/blocked`
     gives the count, `/unblock` as a reply lifts one ban, `/unblock files` every one. Posting it again, or editing a post into it, is

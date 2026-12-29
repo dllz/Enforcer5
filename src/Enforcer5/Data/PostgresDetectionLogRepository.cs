@@ -16,6 +16,16 @@ namespace Enforcer5.Data
         /// <summary>The decisions that are an admin's own, as opposed to the bot's.</summary>
         internal static readonly string[] AdminSources = { "command", "button", "report", "app" };
 
+        /// <summary>
+        /// Whether a sign <c>x</c> says a decision about message <paramref name="messageId"/> was about abuse: it was seen on
+        /// that message, or it was enough for the bot to report, delete or act. One that only added to the score, on another
+        /// message, says nothing: a friendly kick four hours after a "same as newcomers" was abuse, and what it replied to
+        /// bad in every group (Daniel, 2026-12-29).
+        /// </summary>
+        private static string SaysAbuse(string x, string messageId) =>
+            $"({x}.category = 'abuse' AND ({x}.message_id = {messageId} OR {x}.mode <> 'trial' AND " +
+            $"({x}.reported OR {x}.deleted OR {x}.action NOT IN ('none', 'score'))))";
+
         private readonly Func<PostgresDatabase> _database;
 
         internal PostgresDetectionLogRepository(Func<PostgresDatabase> database)
@@ -95,7 +105,7 @@ RETURNING detection_id",
 
             if (ids.Length > 0)
             {
-                await connection.ExecuteAsync(new CommandDefinition(@"
+                await connection.ExecuteAsync(new CommandDefinition($@"
 UPDATE detections d SET outcome = CASE WHEN l.undone_at IS NOT NULL THEN 'undone' ELSE l.action END,
     decided_at = l.decided_at, decided_by_account_id = l.decided_by_account_id
 FROM member_labels l
@@ -105,9 +115,10 @@ WHERE missed AND label_id IN (SELECT label_id FROM detections WHERE detection_id
 -- A sign written after the decision it came before tells what the decision was about: abuse wins, and a
 -- group rule fills in what was not known. A reason that named abuse made it abuse already.
 UPDATE member_labels l SET category = CASE WHEN d.abuse THEN 'abuse' ELSE COALESCE(l.category, 'group') END
-FROM (SELECT label_id, bool_or(category = 'abuse') AS abuse FROM detections
-      WHERE detection_id = ANY(@Ids) AND label_id IS NOT NULL AND category IS NOT NULL GROUP BY label_id) d
-WHERE l.label_id = d.label_id AND l.category IS DISTINCT FROM 'abuse';",
+FROM (SELECT x.label_id, coalesce(bool_or({SaysAbuse("x", "m.message_id")}), false) AS abuse, bool_or(x.category = 'group') AS own_rule
+      FROM detections x JOIN member_labels m ON m.label_id = x.label_id
+      WHERE x.detection_id = ANY(@Ids) AND x.category IS NOT NULL GROUP BY x.label_id) d
+WHERE l.label_id = d.label_id AND l.category IS DISTINCT FROM 'abuse' AND (d.abuse OR d.own_rule);",
                     new { Ids = ids }, transaction));
             }
             await transaction.CommitAsync();
@@ -307,17 +318,18 @@ GROUP BY d.sign", new { ChatId = chatId, Signs = signs.ToArray() }));
                 actor = (await PrincipalResolver.EnsureUserAsync(connection, transaction, label.ActorId.Value)).AccountId;
             var at = Utc(label.At);
             var adminDecision = AdminSources.Contains(label.Source);
-            // What it was about (step 7c): the admin's reason first, then the signs of the day before (abuse
-            // wins), a warn being a group's own rule; not known otherwise.
-            var category = label.ReasonIsAbuse ? SignCategory.Abuse : await connection.ExecuteScalarAsync<string>(new CommandDefinition(@"
+            // What it was about (step 7c): the admin's reason first, then the signs of the day before that say so (abuse
+            // wins; SaysAbuse), a warn being a group's own rule; not known otherwise.
+            var category = label.ReasonIsAbuse ? SignCategory.Abuse : await connection.ExecuteScalarAsync<string>(new CommandDefinition($@"
 SELECT CASE
-    WHEN bool_or(d.category = 'abuse') THEN 'abuse'
+    WHEN bool_or({SaysAbuse("d", "@MessageId")}) THEN 'abuse'
     WHEN bool_or(d.category = 'group') OR @Warn THEN 'group'
 END
-FROM (SELECT category FROM detections
+FROM (SELECT category, message_id, mode, reported, deleted, action FROM detections
       WHERE group_id = @GroupId AND account_id = @AccountId AND detected_at > @At - @LooksBack AND detected_at <= @At
-      UNION ALL SELECT NULL) d",
-                new { group.GroupId, target.AccountId, At = at, LooksBack = DecisionLooksBack, Warn = label.Action is "warn" or "prewarn" },
+      UNION ALL SELECT NULL, NULL, NULL, NULL, NULL, NULL) d",
+                new { group.GroupId, target.AccountId, At = at, LooksBack = DecisionLooksBack, Warn = label.Action is "warn" or "prewarn",
+                    label.MessageId },
                 transaction));
 
             var labelId = await connection.ExecuteScalarAsync<long>(new CommandDefinition(@"

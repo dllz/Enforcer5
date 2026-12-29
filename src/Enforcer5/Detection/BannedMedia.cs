@@ -17,7 +17,7 @@ namespace Enforcer5.Detection
     /// admin or an approved member posts it again (or edits a post into it): the <c>banned_media</c> sign, by the file's
     /// unique id, so the same image, sticker, GIF or video from any account. A file is banned when an admin
     /// <list type="bullet">
-    /// <item>bans or kicks someone with a command replying to it (<see cref="Decisions"/>),</item>
+    /// <item>bans or tempbans someone with a command replying to it (<see cref="Decisions"/>),</item>
     /// <item>presses Ban on a Detection report about a post that had it (the post's record from <see cref="EditCheck"/>),</item>
     /// <item>or replies to it with /block;</item>
     /// </list>
@@ -171,7 +171,7 @@ namespace Enforcer5.Detection
         // ------------------------------------------------------------------ banning
 
         /// <summary>Bans a file in the group, at once in memory and then in PostgreSQL. False when it was banned already.</summary>
-        /// <param name="source">ban (an admin's ban or kick replying to it), auto (the bot's own ban or kick over it), report (Ban on
+        /// <param name="source">ban (an admin's ban replying to it), auto (the bot's own ban or kick over it), report (Ban on
         /// a report) or command (/block).</param>
         internal static bool Add(long chatId, string file, string type, long? by, string source)
         {
