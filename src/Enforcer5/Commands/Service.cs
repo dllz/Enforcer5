@@ -105,12 +105,14 @@ namespace Enforcer5
                     var welcome = config.Welcome;
                     var type = welcome.Type;
                     var content = welcome.Content;
+                    // How their request to join went, under every kind of welcome (Daniel, 2026-12-30).
+                    var line = config.Captcha.Enabled ? Joins.JoinLog.WelcomeLineAsync(chatId, message.NewChatMember.Id).Result : null;
                     if (type == "media")
                     {
                         var fileId = welcome.MediaFileId;
                         // No GIF was ever saved: nothing to welcome with, and nothing for anyone to fix.
                         if (fileId == null) return;
-                        var response = SendWelcomeMedia(() => Bot.Api.SendDocument(message.Chat.Id, InputFile.FromFileId(fileId)).Result);
+                        var response = SendWelcomeMedia(() => Bot.Api.SendDocument(message.Chat.Id, InputFile.FromFileId(fileId), line).Result);
 
                         if (response != null) Bot.DeleteLastWelcomeMessage(message.Chat.Id, response.MessageId);
                     }
@@ -119,6 +121,12 @@ namespace Enforcer5
                         var file = welcome.MediaFileId;
                         var html = WelcomeText.Html(content ?? "", message.NewChatMember, message.Chat.Title);
                         var plain = WelcomeText.Plain(content ?? "", message.NewChatMember, message.Chat.Title);
+                        // Never at the cost of the welcome: left out where it would no longer fit.
+                        if (line != null && plain.Length + line.Length + 2 <= (file != null ? MaxCaption : MaxText))
+                        {
+                            html = WithLine(html, line);
+                            plain = WithLine(plain, line);
+                        }
                         if (file != null)
                         {
                             var response = SendWelcomeMedia(() => SendWelcomeGif(message.Chat.Id, file, html, plain));
@@ -184,6 +192,7 @@ namespace Enforcer5
                                     text = $"{text}\n\n{Methods.GetAbout(message.Chat.Id, lang)}\n{Methods.GetRules(message.Chat.Id, lang)}\n{Methods.GetAdminList(message, lang)}";
                                     break;
                             }
+                            if (text.Length + (line?.Length ?? 0) + 2 <= MaxText) text = WithLine(text, line);
                             // If the group's rules or about do not parse, the text goes out without its markup.
                             Message response = Bot.Send(text, message.Chat.Id, plainText: WelcomeText.Unformat(text));
 
@@ -191,6 +200,7 @@ namespace Enforcer5
                         }
                         else
                         {
+                            greeting = WithLine(greeting, line);
                             Message response = Bot.Send(greeting, message.Chat.Id, plainText: WelcomeText.Unformat(greeting));
 
                             if (response != null) Bot.DeleteLastWelcomeMessage(message.Chat.Id, response.MessageId);
@@ -199,6 +209,11 @@ namespace Enforcer5
                     break;
             }            
         }
+
+        /// <summary>Telegram's limits for a text and for a file's caption.</summary>
+        private const int MaxText = 4096, MaxCaption = 1024;
+
+        private static string WithLine(string text, string line) => line == null ? text : $"{text}\n\n{line}";
 
         /// <summary>How long a join's welcome waits for its service message, which a small group gets.</summary>
         internal static readonly TimeSpan WelcomeWaitsForServiceMessage = TimeSpan.FromSeconds(3);

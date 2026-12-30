@@ -3012,6 +3012,9 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Katılma isteği yöneticilere bırakıldı: baskın modu açık</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Captcha tamamlanmadan bir yönetici tarafından alındı</value>
+  </string>
   <string key="accUsage">
     <value>İki hesap belirt: birini diğerinin kimliği veya @kullanıcıadı ile yanıtla ya da ikisini de gönder, örneğin /joinaccounts 123 456.</value>
   </string>

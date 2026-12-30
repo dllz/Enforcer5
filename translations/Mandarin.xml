@@ -2740,6 +2740,9 @@ Example:
   <string key="joinLogLeftRaid">
     <value>⏳ 入群申请留给管理员处理：突袭模式已开启</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ 未完成验证，由管理员批准加入</value>
+  </string>
   <string key="accUsage">
     <value>请指定两个账号：回复其中一个并写上另一个的 ID 或 @用户名，或者把两个都发出来，例如 /joinaccounts 123 456。</value>
   </string>

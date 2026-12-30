@@ -3023,6 +3023,9 @@ exaple: /{0}
   <string key="joinLogLeftRaid">
     <value>⏳ درخواست عضویت به مدیران سپرده شد: حالت حمله روشن است</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ پیش از تمام کردن کپچا، یک مدیر او را راه داد</value>
+  </string>
   <string key="accUsage">
     <value>دو حساب را مشخص کنید: به یکی ریپلای کنید و شناسه یا @نام‌کاربری دیگری را بنویسید، یا هر دو را بفرستید، مثلاً /joinaccounts 123 456.</value>
   </string>

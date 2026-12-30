@@ -4258,6 +4258,9 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="joinLogLeftRaid">
     <value>⏳ Join request left for the admins: raid mode is on</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Let in by an admin before finishing the captcha</value>
+  </string>
   <string key="accUsage">
     <value>Name two accounts: reply to one with the ID or @username of the other, or send both, like /joinaccounts 123 456.</value>
   </string>

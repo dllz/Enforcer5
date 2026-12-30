@@ -4048,6 +4048,9 @@ Unidos: {0} · silenciados: {1} · baneados: {2}</value>
   <string key="joinLogLeftRaid">
     <value>⏳ Solicitud de ingreso en manos de los admins: el modo raid está activado</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Un admin le dejó entrar antes de terminar el captcha</value>
+  </string>
   <string key="accUsage">
     <value>Indica dos cuentas: responde a una con el ID o @usuario de la otra, o envía las dos, como /joinaccounts 123 456.</value>
   </string>

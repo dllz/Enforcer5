@@ -2603,6 +2603,9 @@ UPDATE LOG
   <string key="joinLogLeftRaid">
     <value>⏳ 入群申請留返俾管理員決定：突襲模式開緊</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ 未完成驗證就由管理員批准入群</value>
+  </string>
   <string key="accUsage">
     <value>請講明兩個帳號：回覆其中一個，再寫另一個嘅 ID 或 @用戶名，或者兩個一齊打，例如 /joinaccounts 123 456。</value>
   </string>

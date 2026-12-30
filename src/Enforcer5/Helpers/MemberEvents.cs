@@ -104,6 +104,7 @@ namespace Enforcer5.Helpers
                     // via_join_request is only for a request made without a link: one through a link that asks says so on
                     // the link, and comes from whoever approved it (22 such links on prod counted as plain ones, 2026-12-22).
                     var asked = update.ViaJoinRequest || update.InviteLink?.CreatesJoinRequest == true;
+                    if (!asked) Bot.Dispatch(() => Joins.JoinLog.ForgetAsync(update.Chat.Id, user.Id), "JoinLog.Forget");
                     var addedBy = update.From != null && update.From.Id != user.Id && !asked ? update.From.Id : (long?)null;
                     var source = asked ? "request"
                         : update.InviteLink != null ? "link"

@@ -86,38 +86,38 @@ namespace Enforcer5.Joins
             long chatId = request.Chat.Id, userId = request.From.Id;
             if (GlobalBans.Get(userId) != null && !await Roles.ContainsAsync(chatId, RoleList.Exempt, userId))
             {
-                if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) JoinLog.Write(chatId, request.From, JoinLog.DeclinedBanned);
+                if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) await JoinLog.WriteAsync(chatId, request.From, JoinLog.DeclinedBanned);
                 return;
             }
             if (Raids.RaidGuard.IsActive(chatId))
             {
                 LogHelper.Info($"Join request in {chatId} left for the admins: raid mode");
-                JoinLog.Write(chatId, request.From, JoinLog.LeftRaid);
+                await JoinLog.WriteAsync(chatId, request.From, JoinLog.LeftRaid);
                 return;
             }
             if (await MemberTrust.OfAsync(chatId, userId) != TrustLevel.New)
             {
-                if (await AnswerAsync(chatId, userId, approve: true, "trusted here")) JoinLog.Write(chatId, request.From, JoinLog.TrustedHere);
+                if (await AnswerAsync(chatId, userId, approve: true, "trusted here", JoinLog.TrustedHere)) await JoinLog.WriteAsync(chatId, request.From, JoinLog.TrustedHere);
                 return;
             }
             // An admin set them back to new here: neither other groups nor games make up for that.
             var untrusted = Detection.TrustOverrides.IsSet(chatId, userId);
             if (!untrusted && await EstablishedElsewhereAsync(chatId, userId))
             {
-                if (await AnswerAsync(chatId, userId, approve: true, "established in another group")) JoinLog.Write(chatId, request.From, JoinLog.Established);
+                if (await AnswerAsync(chatId, userId, approve: true, "established in another group", JoinLog.Established)) await JoinLog.WriteAsync(chatId, request.From, JoinLog.Established);
                 return;
             }
             var captcha = config.Captcha;
             var games = captcha.SkipGames > 0 || captcha.LowGames > 0 ? await WerewolfStats.GamesAsync(userId) : null;
             if (!untrusted && captcha.SkipGames > 0 && games >= captcha.SkipGames)
             {
-                if (await AnswerAsync(chatId, userId, approve: true, "Werewolf games")) JoinLog.Write(chatId, request.From, JoinLog.Games);
+                if (await AnswerAsync(chatId, userId, approve: true, "Werewolf games", JoinLog.Games)) await JoinLog.WriteAsync(chatId, request.From, JoinLog.Games);
                 return;
             }
             if ((long)await Redis.db.StringGetAsync(FailsKey(chatId, userId)) >= MaxFails)
             {
                 LogHelper.Info($"Join request in {chatId} left for the admins: too many failed captchas");
-                JoinLog.Write(chatId, request.From, JoinLog.LeftTooMany);
+                await JoinLog.WriteAsync(chatId, request.From, JoinLog.LeftTooMany);
                 return;
             }
             // Games not known: the usual captcha.
@@ -146,6 +146,7 @@ namespace Enforcer5.Joins
             var captcha = CaptchaTypes.Create(type, config, lang, Methods.GetGroupLanguage(chatId).Doc, Random.Shared);
             var open = new Open(NewToken(), type, captcha.Right, 0, request.Chat.Title ?? "", captcha.Code);
             await SaveAsync(chatId, request.From, open);
+            await JoinLog.RememberAsync(chatId, userId, JoinLog.LetInEarly);
             var rules = captcha.Rules ?? (config.Captcha.ShowRules ? config.Text(ContentKind.Rules) : null);
             if (await SendAsync(request.UserChatId, chatId, request.From, open, captcha, Methods.GetLocaleString(lang, "captchaIntro", open.Title), rules))
                 LogHelper.Info($"Join request in {chatId}: captcha {type} sent");
@@ -182,7 +183,7 @@ namespace Enforcer5.Joins
                 // They blocked the bot, say.
                 await Redis.db.KeyDeleteAsync(OpenKey(chatId, user.Id));
                 await JoinLog.ClosedAsync(chatId, user.Id);
-                JoinLog.Write(chatId, user, JoinLog.LeftUnreachable);
+                await JoinLog.WriteAsync(chatId, user, JoinLog.LeftUnreachable);
                 if (TelegramErrors.IsExpected(e)) LogHelper.Info($"Join request in {chatId} left for the admins: no captcha could be sent");
                 else ErrorReporter.Report(e, "Sending a join captcha");
                 return false;
@@ -281,7 +282,7 @@ namespace Enforcer5.Joins
                 // Hours may have passed since they asked: banned everywhere, or the group turned the captcha off.
                 if (GlobalBans.Get(userId) != null && !await Roles.ContainsAsync(chatId, RoleList.Exempt, userId))
                 {
-                    if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) JoinLog.Write(chatId, user, JoinLog.DeclinedBanned);
+                    if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) await JoinLog.WriteAsync(chatId, user, JoinLog.DeclinedBanned);
                     await Say("captchaLeft");
                     return;
                 }
@@ -292,8 +293,8 @@ namespace Enforcer5.Joins
                 }
                 // Raid mode came on while they were answering: the admins decide.
                 var raid = Raids.RaidGuard.IsActive(chatId);
-                var approved = !raid && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
-                if (raid || approved) JoinLog.Write(chatId, user, raid ? JoinLog.LeftRaid : JoinLog.Solved);
+                var approved = !raid && await AnswerAsync(chatId, userId, approve: true, "captcha solved", JoinLog.Solved);
+                if (raid || approved) await JoinLog.WriteAsync(chatId, user, raid ? JoinLog.LeftRaid : JoinLog.Solved);
                 await Say(approved ? "captchaApproved" : "captchaLeft");
                 return;
             }
@@ -351,10 +352,10 @@ namespace Enforcer5.Joins
             {
                 // Refused: the request is gone, or an admin was faster. Nothing to log then.
                 if (!await AnswerAsync(chatId, user.Id, approve: false, "captcha failed")) return false;
-                JoinLog.Write(chatId, user, JoinLog.DeclinedWrong);
+                await JoinLog.WriteAsync(chatId, user, JoinLog.DeclinedWrong);
                 return true;
             }
-            JoinLog.Write(chatId, user, JoinLog.LeftWrong);
+            await JoinLog.WriteAsync(chatId, user, JoinLog.LeftWrong);
             LogHelper.Info($"Join request in {chatId} left for the admins: captcha failed");
             return false;
         }
@@ -363,8 +364,10 @@ namespace Enforcer5.Joins
         /// Approves or declines, waiting out a 429 (the moderation lane answers it at once). False when Telegram refused:
         /// an admin was faster, they took the request back, or the bot lost the right.
         /// </summary>
-        private static async Task<bool> AnswerAsync(long chatId, long userId, bool approve, string why)
+        private static async Task<bool> AnswerAsync(long chatId, long userId, bool approve, string why, string outcome = null)
         {
+            // Before the approval: the welcome follows it at once.
+            if (approve) await JoinLog.RememberAsync(chatId, userId, outcome);
             for (var attempt = 1; ; attempt++)
             {
                 try
@@ -382,6 +385,8 @@ namespace Enforcer5.Joins
                 catch (Exception e) when (Bot.AsApiError(e) is { ErrorCode: 400 or 403 } refused)
                 {
                     LogHelper.Info($"Join request in {chatId} not {(approve ? "approved" : "declined")}: {refused.Message}");
+                    // Not let in by the bot, so the welcome must not say so.
+                    if (approve) await JoinLog.ForgetAsync(chatId, userId);
                     return false;
                 }
             }

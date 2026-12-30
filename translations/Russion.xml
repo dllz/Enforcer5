@@ -2762,6 +2762,9 @@ $title - заменяется названием группы.
   <string key="joinLogLeftRaid">
     <value>⏳ Заявка на вступление оставлена админам: включён режим рейда</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Админ впустил до завершения капчи</value>
+  </string>
   <string key="accUsage">
     <value>Укажи два аккаунта: ответь на сообщение одного, указав ID или @username другого, или отправь оба, например /joinaccounts 123 456.</value>
   </string>

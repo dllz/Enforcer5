@@ -3074,6 +3074,9 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="joinLogLeftRaid">
     <value>⏳ Beitrittsanfrage den Admins überlassen: Raid-Modus ist an</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Von einem Admin reingelassen, bevor das Captcha gelöst war</value>
+  </string>
   <string key="accUsage">
     <value>Nenne zwei Accounts: Antworte auf einen mit der ID oder dem @Benutzernamen des anderen, oder sende beide, z. B. /joinaccounts 123 456.</value>
   </string>

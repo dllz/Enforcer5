@@ -3254,6 +3254,9 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Permintaan bergabung diserahkan ke admin: mode raid aktif</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Dimasukkan oleh admin sebelum menyelesaikan captcha</value>
+  </string>
   <string key="accUsage">
     <value>Sebutkan dua akun: balas salah satunya dengan ID atau @username akun lainnya, atau kirim keduanya, misalnya /joinaccounts 123 456.</value>
   </string>

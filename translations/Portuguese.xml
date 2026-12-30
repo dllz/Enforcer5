@@ -3013,6 +3013,9 @@
   <string key="joinLogLeftRaid">
     <value>⏳ Pedido de entrada deixado para os admins: o modo raid está ligado</value>
   </string>
+  <string key="joinLetInEarly">
+    <value>⏳ Aceito por um admin antes de terminar o captcha</value>
+  </string>
   <string key="accUsage">
     <value>Indique duas contas: responda a uma com o ID ou @username da outra, ou envie as duas, como /joinaccounts 123 456.</value>
   </string>

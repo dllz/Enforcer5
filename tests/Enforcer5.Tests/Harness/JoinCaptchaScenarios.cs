@@ -893,6 +893,100 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             await AssertLoggedAsync(chat, user, "left for the admins: raid mode is on");
         }
 
+        private static async Task<HarnessChat> StartWelcomingAsync(string type = "custom", string gif = null, string content = "Hello $name",
+            Func<JoinCaptchaConfig, JoinCaptchaConfig> change = null)
+        {
+            var chat = await StartAsync(change);
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetFlag(ConfigFlag.Welcome, true));
+            await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetWelcome(new WelcomeConfig(type, content, gif, gif == null ? null : BanHistory.Edition)));
+            return chat;
+        }
+
+        /// <summary>The welcome <paramref name="user"/> gets when they come in, as Telegram tells of it.</summary>
+        private static async Task<string> WelcomeAsync(HarnessChat chat, HarnessUser user, bool asked = true)
+        {
+            // Texts and GIF captions, as they were sent.
+            string[] Sent() => chat.Telegram.Accepted.Where(c => c.ChatId == chat.ChatId)
+                .Select(c => c.Request switch
+                {
+                    Telegram.Bot.Requests.SendMessageRequest m => m.Text,
+                    Telegram.Bot.Requests.SendDocumentRequest d => d.Caption ?? "",
+                    _ => null
+                }).Where(t => t != null).ToArray();
+            var before = Sent().Length;
+            chat.Deliver(chat.MemberJoined(user, asked ? null : "https://t.me/+AbCdEfGh...", viaRequest: asked));
+            await chat.CompleteAsync();
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(5));
+            var sent = Sent().Skip(before).ToArray();
+            Assert.AreEqual(1, sent.Length, string.Join("\n", sent));
+            return sent[0];
+        }
+
+        [TestMethod]
+        [DataRow("custom", null, "Hello $name", "Hello")]
+        [DataRow("custom", "GIF-ID", "Hello $name", "Hello")]
+        [DataRow("composed", null, "no", "Stranger")]
+        [DataRow("composed", null, "r", "Stranger")]
+        [DataRow("media", "GIF-ID", null, "")]
+        public async Task TheWelcome_EndsWithHowTheRequestWent(string type, string gif, string content, string starts)
+        {
+            await using var chat = await StartWelcomingAsync(type, gif, content);
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AnswerAsync(chat, user, right: true);
+            var welcome = await WelcomeAsync(chat, user);
+            StringAssert.Contains(welcome, starts);
+            StringAssert.EndsWith(welcome, "approved: solved the captcha");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow("early", "Let in by an admin before finishing the captcha")]
+        [DataRow("oneWrong", "Let in by an admin before finishing the captcha")]
+        [DataRow("noAnswer", "left for the admins: no answer in 5 minutes")]
+        [DataRow("twoWrong", "left for the admins: two wrong answers")]
+        [DataRow("tooMany", "left for the admins: too many failed captchas in the last hour")]
+        [DataRow("unreachable", "left for the admins: the captcha could not be sent")]
+        [DataRow("games", "approved: enough Werewolf games")]
+        public async Task TheWelcome_SaysWhyAnAdminHadToDecide(string what, string says)
+        {
+            await using var chat = await StartWelcomingAsync(change: c => c with { FailDeclines = false });
+            var user = Stranger(chat);
+            if (what == "tooMany") await Redis.db.StringIncrementAsync(JoinRequests.FailsKey(chat.ChatId, user.Id), JoinRequests.MaxFails);
+            if (what == "unreachable") chat.Telegram.SetNotStarted(user.Id);
+            if (what == "games") WerewolfStats.Source = (_, _) => Task.FromResult(1000);
+            await chat.AskToJoinAsync(user);
+            if (what is "oneWrong" or "twoWrong") await AnswerAsync(chat, user, right: false);
+            if (what == "twoWrong") await AnswerAsync(chat, user, right: false);
+            if (what == "noAnswer") await chat.AdvanceAsync(PastTheEnd);
+            StringAssert.EndsWith(await WelcomeAsync(chat, user), says);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task TheWelcome_OfSomeoneWhoDidNotAsk_SaysNothingOfAnEarlierRequest(bool askedBefore)
+        {
+            await using var chat = await StartWelcomingAsync();
+            var user = Stranger(chat);
+            if (askedBefore) await chat.AskToJoinAsync(user);
+            var welcome = await WelcomeAsync(chat, user, asked: false);
+            Assert.IsFalse(welcome.Contains("admin") || welcome.Contains("captcha"), welcome);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AWelcomeWithNoRoomForTheLine_StillGoesOut()
+        {
+            await using var chat = await StartWelcomingAsync(gif: "GIF-ID", content: new string('x', 1000));
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await AnswerAsync(chat, user, right: true);
+            Assert.AreEqual(new string('x', 1000), await WelcomeAsync(chat, user));
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public void EveryLanguage_HasTheLogLines()
         {
@@ -900,7 +994,7 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
                          .Append(TestEnvironment.EnglishXmlPath))
             {
                 var keys = System.Xml.Linq.XDocument.Load(file).Descendants("string").Select(s => (string)s.Attribute("key")).ToHashSet();
-                CollectionAssert.IsSubsetOf(JoinLog.All, keys.ToArray(), file);
+                CollectionAssert.IsSubsetOf(JoinLog.All.Append(JoinLog.LetInEarly).ToArray(), keys.ToArray(), file);
             }
         }
 

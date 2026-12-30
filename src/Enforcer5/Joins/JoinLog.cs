@@ -25,6 +25,8 @@ namespace Enforcer5.Joins
             DeclinedWrong = "joinLogDeclinedWrong", DeclinedBanned = "joinLogDeclinedBanned",
             LeftWrong = "joinLogLeftWrong", LeftNoAnswer = "joinLogLeftNoAnswer", LeftUnreachable = "joinLogLeftUnreachable",
             LeftTooMany = "joinLogLeftTooMany", LeftRaid = "joinLogLeftRaid";
+        /// <summary>Not a log line: what the welcome says of someone an admin let in while their captcha was open.</summary>
+        internal const string LetInEarly = "joinLetInEarly";
 
         internal static readonly string[] All =
         {
@@ -44,10 +46,45 @@ namespace Enforcer5.Joins
         private static string Field(long chatId, long userId) => $"{chatId}:{userId}";
 
         /// <summary>Posts <paramref name="outcome"/> (one of <see cref="All"/>) to the group's log channel, if it has one.</summary>
-        internal static void Write(long chatId, User user, string outcome) => Write(chatId, user.Id, NameOf(user), outcome);
+        internal static Task WriteAsync(long chatId, User user, string outcome) => WriteAsync(chatId, user.Id, NameOf(user), outcome);
 
-        private static void Write(long chatId, long userId, string name, string outcome) =>
+        private static async Task WriteAsync(long chatId, long userId, string name, string outcome)
+        {
+            // Declined: the request is gone, and says nothing about a later join.
+            if (outcome is DeclinedWrong or DeclinedBanned) await ForgetAsync(chatId, userId);
+            else await RememberAsync(chatId, userId, outcome);
             Service.LogBotAction(chatId, Methods.GetLocaleString(Methods.GetGroupLanguage(chatId).Doc, outcome), userId, name);
+        }
+
+        /// <summary>How long a request left for the admins is remembered for the welcome.</summary>
+        private static readonly TimeSpan Remembered = TimeSpan.FromDays(7);
+        // Shared by both editions: only one of them handles a request, both may welcome.
+        private static string OutcomeKey(long chatId, long userId) => $"joinoutcome:{chatId}:{userId}";
+
+        /// <summary>Where someone's latest request stands, for the line under their welcome (Daniel, 2026-12-30).</summary>
+        internal static Task RememberAsync(long chatId, long userId, string outcome) =>
+            Redis.db.StringSetAsync(OutcomeKey(chatId, userId), outcome, Remembered, When.Always);
+
+        /// <summary>They joined without asking, or were declined: an earlier request says nothing about it.</summary>
+        internal static Task ForgetAsync(long chatId, long userId) => Redis.db.KeyDeleteAsync(OutcomeKey(chatId, userId));
+
+        /// <summary>The line under someone's welcome: how their request to join went. Null when they did not ask, or it cannot be read.</summary>
+        internal static async Task<string> WelcomeLineAsync(long chatId, long userId)
+        {
+            try
+            {
+                var outcome = await Redis.db.StringGetAsync(OutcomeKey(chatId, userId));
+                if (outcome.IsNullOrEmpty) return null;
+                // Kept a little: the group's other bot may welcome them too.
+                await Redis.db.KeyExpireAsync(OutcomeKey(chatId, userId), TimeSpan.FromMinutes(1));
+                return Methods.GetLocaleString(Methods.GetGroupLanguage(chatId).Doc, outcome.ToString());
+            }
+            catch (Exception e)
+            {
+                ErrorReporter.Report(e, "Reading how a join request went, for the welcome");
+                return null;
+            }
+        }
 
         private static string NameOf(User user) => string.Join(" ", new[] { user.FirstName, user.LastName }.Where(n => !string.IsNullOrWhiteSpace(n)));
 
@@ -105,7 +142,7 @@ namespace Enforcer5.Joins
                 }
                 // Only whoever takes it out logs it.
                 else if (await Redis.db.HashDeleteAsync(WaitingKey, entry.Name))
-                    Write(waiting.ChatId, waiting.UserId, waiting.Name, LeftNoAnswer);
+                    await WriteAsync(waiting.ChatId, waiting.UserId, waiting.Name, LeftNoAnswer);
             }
             return next - now;
         }
