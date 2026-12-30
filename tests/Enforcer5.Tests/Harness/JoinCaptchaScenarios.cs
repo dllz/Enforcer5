@@ -325,6 +325,113 @@ namespace Enforcer5.Tests.Harness
             AssertNoErrors(chat);
         }
 
+        private static string Data(HarnessChat chat, JoinRequests.Open open, bool right) =>
+            $"joincaptcha:{chat.ChatId}:{open.Token}:{(right ? open.Right : open.Right == 0 ? 1 : 0)}";
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task HoursLater_TheCaptchaCanStillBeAnswered(bool firstRight)
+        {
+            await using var chat = await StartLoggedAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            await chat.AdvanceAsync(TimeSpan.FromHours(11));
+            if (!firstRight)
+            {
+                await AnswerAsync(chat, user, right: false);
+                await chat.AdvanceAsync(PastTheEnd);
+            }
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            await AssertLoggedAsync(chat, user, "no answer in 5 minutes", "approved: solved the captcha");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ADoubleTap_CountsOnce_AndKeepsWhatTheFirstShowed(bool right)
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var data = Data(chat, await OpenAsync(chat, user), right);
+            var message = chat.Telegram.LastMessageTo(user.Id);
+            chat.DeliverPress(user, message, data);
+            chat.DeliverPress(user, message, data);
+            await chat.CompleteAsync();
+            await chat.PressDataAsync(user, message, data);
+            var shown = chat.Telegram.LastMessageTo(user.Id);
+            if (right)
+            {
+                Assert.IsTrue(IsIn(chat, user));
+                StringAssert.Contains(shown.Text, "You are in");
+            }
+            else
+            {
+                StringAssert.Contains(shown.Text, "One more try");
+                Assert.IsNotNull(shown.ReplyMarkup);
+                await AnswerAsync(chat, user, right: true);
+                Assert.IsTrue(IsIn(chat, user));
+            }
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task AskingAgain_AnOldCaptchaOnlyLosesItsButtons()
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var old = await OpenAsync(chat, user);
+            var message = chat.Telegram.LastMessageTo(user.Id);
+            await chat.AskToJoinAsync(user);
+            await chat.PressDataAsync(user, message, Data(chat, old, right: true));
+            Assert.IsTrue(Waits(chat, user));
+            Assert.IsNull(message.ReplyMarkup);
+            StringAssert.Contains(message.Text, "You asked to join");
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsTrue(IsIn(chat, user));
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task LetInByAnAdmin_AfterTheNoAnswerLine_ClosesTheCaptcha()
+        {
+            await using var chat = await StartLoggedAsync();
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            var open = await OpenAsync(chat, user);
+            await chat.AdvanceAsync(PastTheEnd);
+            chat.Deliver(chat.MemberJoined(user, null, addedBy: admin, viaRequest: true));
+            await chat.CompleteAsync();
+            Assert.IsFalse((await Redis.db.StringGetAsync(JoinRequests.OpenKey(chat.ChatId, user.Id))).HasValue);
+            var message = chat.Telegram.LastMessageTo(user.Id);
+            await chat.PressDataAsync(user, message, Data(chat, open, right: true));
+            Assert.IsNull(message.ReplyMarkup);
+            StringAssert.Contains(message.Text, "You asked to join");
+            await AssertLoggedAsync(chat, user, "no answer in 5 minutes");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task BannedEverywhereOrTurnedOffMeanwhile_ARightAnswerLetsNobodyIn(bool banned)
+        {
+            await using var chat = await StartAsync();
+            var user = Stranger(chat);
+            await chat.AskToJoinAsync(user);
+            if (banned) await GlobalBans.BanAsync(user.Id, "spam", 1);
+            else await GroupConfigs.ChangeAsync(chat.ChatId, ConfigChange.SetCaptcha(new JoinCaptchaConfig { Enabled = false }));
+            await AnswerAsync(chat, user, right: true);
+            Assert.IsFalse(IsIn(chat, user));
+            Assert.AreEqual(!banned, Waits(chat, user), "declined when banned, else left for the admins");
+            AssertNoErrors(chat);
+        }
+
         [TestMethod]
         public async Task SomeoneElsesPress_DoesNothing()
         {
@@ -651,7 +758,7 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             }
         }
 
-        private static readonly TimeSpan PastTheEnd = JoinRequests.AnswerWithin + TimeSpan.FromMinutes(1);
+        private static readonly TimeSpan PastTheEnd = JoinLog.NoAnswerAfter + TimeSpan.FromMinutes(1);
 
         [TestMethod]
         public async Task TheLog_SaysSolved_Once()
@@ -705,7 +812,7 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             var user = Stranger(chat);
             await chat.AskToJoinAsync(user);
             if (restart) await chat.CrashAndRestartAsync();
-            await chat.AdvanceAsync(JoinRequests.AnswerWithin - TimeSpan.FromSeconds(20));
+            await chat.AdvanceAsync(JoinLog.NoAnswerAfter - TimeSpan.FromSeconds(20));
             await AssertLoggedAsync(chat, user);
             await chat.AdvanceAsync(PastTheEnd);
             await AssertLoggedAsync(chat, user, "left for the admins: no answer in 5 minutes");
@@ -718,7 +825,7 @@ WHERE a.telegram_user_id = @Id", new { user.Id });
             await using var chat = await StartLoggedAsync();
             var user = Stranger(chat);
             await chat.AskToJoinAsync(user);
-            await chat.AdvanceAsync(JoinRequests.AnswerWithin - TimeSpan.FromSeconds(1));
+            await chat.AdvanceAsync(JoinLog.NoAnswerAfter - TimeSpan.FromSeconds(1));
             await AnswerAsync(chat, user, right: true);
             Assert.IsTrue(IsIn(chat, user));
             await chat.AdvanceAsync(PastTheEnd);

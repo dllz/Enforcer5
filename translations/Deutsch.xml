@@ -2835,7 +2835,7 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
     <value>Beitritts-Captcha</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;Beitritts-Captcha&lt;/b&gt;\nFür Gruppen, die neue Mitglieder bestätigen, oder Links mit Beitrittsanfrage. Enforcer braucht das Recht, Nutzer einzuladen.\n\nWer hier oder in einer anderen Gruppe schon vertrauenswürdig ist oder genug Werwolf-Spiele hat, kommt sofort rein. Alle anderen lösen erst privat ein Captcha. Keine Antwort innerhalb von 5 Minuten: Du entscheidest.\n\nSolange der Raid-Modus an ist, lässt Enforcer niemanden rein.</value>
+    <value>&lt;b&gt;Beitritts-Captcha&lt;/b&gt;\nFür Gruppen, die neue Mitglieder bestätigen, oder Links mit Beitrittsanfrage. Enforcer braucht das Recht, Nutzer einzuladen.\n\nWer hier oder in einer anderen Gruppe schon vertrauenswürdig ist oder genug Werwolf-Spiele hat, kommt sofort rein. Alle anderen lösen erst privat ein Captcha. Dafür haben sie 12 Stunden; bis sie antworten, kannst du selbst entscheiden.\n\nSolange der Raid-Modus an ist, lässt Enforcer niemanden rein.</value>
   </string>
   <string key="captchaTypeButton">
     <value>Captcha</value>
@@ -2886,7 +2886,7 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
     <value>Nach zwei falschen Antworten wird die Anfrage abgelehnt oder den Admins überlassen.</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 Du möchtest &lt;b&gt;{0}&lt;/b&gt; beitreten. Beantworte das innerhalb von 5 Minuten und du bist drin.</value>
+    <value>👋 Du möchtest &lt;b&gt;{0}&lt;/b&gt; beitreten. Beantworte das innerhalb von 12 Stunden und du bist drin.</value>
   </string>
   <string key="captchaHuman">
     <value>Ich bin ein Mensch</value>

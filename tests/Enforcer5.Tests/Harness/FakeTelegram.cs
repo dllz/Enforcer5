@@ -311,7 +311,7 @@ namespace Enforcer5.Tests.Harness
                 case DeleteEphemeralMessageRequest r: return Limited("deleteEphemeralMessage", r.ChatId, r.ReceiverUserId, null, r, () => DeleteEphemeral(r));
                 case PinChatMessageRequest r: return Limited("pinChatMessage", r.ChatId, null, null, r, () => Pin(Id(r.ChatId), r.MessageId));
                 case UnpinChatMessageRequest r: return Limited("unpinChatMessage", r.ChatId, null, null, r, () => Unpin(Id(r.ChatId), r.MessageId));
-                case EditMessageReplyMarkupRequest r: return Limited("editMessageReplyMarkup", r.ChatId, null, null, r, () => NewMessage(r.ChatId));
+                case EditMessageReplyMarkupRequest r: return Limited("editMessageReplyMarkup", r.ChatId, null, null, r, () => EditedMarkup(r));
                 case DeleteMessageRequest r: return Limited("deleteMessage", r.ChatId, null, null, r, () => Delete(Id(r.ChatId), new[] { r.MessageId }));
                 case DeleteMessagesRequest r: return Limited("deleteMessages", r.ChatId, null, null, r, () => Delete(Id(r.ChatId), r.MessageIds.ToArray()));
                 case AnswerCallbackQueryRequest r: return Limited("answerCallbackQuery", null, null, r.Text, r, () => true);
@@ -595,6 +595,14 @@ namespace Enforcer5.Tests.Harness
                 .OrderBy(e => e.Key.Id).Select(e => e.Value).ToList();
 
         // An edit changes the message the scenario holds, as a client would show it.
+        private Message EditedMarkup(EditMessageReplyMarkupRequest r)
+        {
+            var message = _sent.FirstOrDefault(m => m.Chat.Id == Id(r.ChatId) && m.Id == r.MessageId);
+            if (message == null) return NewMessage(r.ChatId);
+            message.ReplyMarkup = r.ReplyMarkup;
+            return message;
+        }
+
         private Message Edited(EditMessageTextRequest r)
         {
             if (r.ChatId.Identifier is long to && to > 0 && _notStarted.ContainsKey(to))

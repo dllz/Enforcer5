@@ -4016,7 +4016,7 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>Join captcha</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;Join captcha&lt;/b&gt;\nFor groups that approve new members, or links that ask to join. Enforcer needs the right to invite users.\n\nPeople already trusted here or in another group, or with enough Werewolf games, are let in at once. Everyone else first answers a captcha in private. No answer within 5 minutes: you decide.\n\nWhile raid mode is on, Enforcer lets nobody in.</value>
+    <value>&lt;b&gt;Join captcha&lt;/b&gt;\nFor groups that approve new members, or links that ask to join. Enforcer needs the right to invite users.\n\nPeople already trusted here or in another group, or with enough Werewolf games, are let in at once. Everyone else first answers a captcha in private. They have 12 hours; until they answer, you can decide yourself.\n\nWhile raid mode is on, Enforcer lets nobody in.</value>
   </string>
   <string key="captchaTypeButton">
     <value>Captcha</value>
@@ -4067,7 +4067,7 @@ Joined: {0} · muted: {1} · banned: {2}</value>
     <value>After two wrong answers the request is declined, or left for the admins to decide.</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 You asked to join &lt;b&gt;{0}&lt;/b&gt;. Answer this within 5 minutes and you are in.</value>
+    <value>👋 You asked to join &lt;b&gt;{0}&lt;/b&gt;. Answer this within 12 hours and you are in.</value>
   </string>
   <string key="captchaHuman">
     <value>I'm human</value>

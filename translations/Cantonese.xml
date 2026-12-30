@@ -2364,7 +2364,7 @@ UPDATE LOG
     <value>入群驗證</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;入群驗證&lt;/b&gt;\n俾要批准新成員嘅群組，或者要申請加入嘅連結用。Enforcer 需要邀請用戶嘅權限。\n\n喺呢度或者其他群組已經信得過，或者玩過夠多狼人殺嘅人會即刻入到。其他人要先喺私訊答驗證。5 分鐘內冇答：由你決定。\n\n突襲模式開緊嗰陣，Enforcer 唔會俾任何人入。</value>
+    <value>&lt;b&gt;入群驗證&lt;/b&gt;\n俾要批准新成員嘅群組，或者要申請加入嘅連結用。Enforcer 需要邀請用戶嘅權限。\n\n喺呢度或者其他群組已經信得過，或者玩過夠多狼人殺嘅人會即刻入到。其他人要先喺私訊答驗證。佢哋有 12 小時；未答之前，你可以自己決定。\n\n突襲模式開緊嗰陣，Enforcer 唔會俾任何人入。</value>
   </string>
   <string key="captchaTypeButton">
     <value>驗證方式</value>
@@ -2415,7 +2415,7 @@ UPDATE LOG
     <value>答錯兩次之後，申請會被拒絕，或者留俾管理員決定。</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 你申請加入 &lt;b&gt;{0}&lt;/b&gt;。5 分鐘內答啱就入到。</value>
+    <value>👋 你申請加入 &lt;b&gt;{0}&lt;/b&gt;。12 小時內答啱就入到。</value>
   </string>
   <string key="captchaHuman">
     <value>我係真人</value>

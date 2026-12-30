@@ -2773,7 +2773,7 @@
     <value>Katılma captcha'sı</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;Katılma captcha'sı&lt;/b&gt;\nYeni üyeleri onaylayan gruplar veya katılma isteği gönderen bağlantılar için. Enforcer'ın kullanıcı davet etme yetkisi olmalı.\n\nBurada veya başka bir grupta zaten güvenilen ya da yeterince Werewolf oyunu olanlar hemen alınır. Diğer herkes önce özelden bir captcha yanıtlar. 5 dakika içinde yanıt yoksa sen karar verirsin.\n\nBaskın modu açıkken Enforcer kimseyi almaz.</value>
+    <value>&lt;b&gt;Katılma captcha'sı&lt;/b&gt;\nYeni üyeleri onaylayan gruplar veya katılma isteği gönderen bağlantılar için. Enforcer'ın kullanıcı davet etme yetkisi olmalı.\n\nBurada veya başka bir grupta zaten güvenilen ya da yeterince Werewolf oyunu olanlar hemen alınır. Diğer herkes önce özelden bir captcha yanıtlar. 12 saatleri var; yanıtlayana kadar kararı sen verebilirsin.\n\nBaskın modu açıkken Enforcer kimseyi almaz.</value>
   </string>
   <string key="captchaTypeButton">
     <value>Captcha</value>
@@ -2824,7 +2824,7 @@
     <value>İki yanlış yanıttan sonra istek reddedilir ya da yöneticilere bırakılır.</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 &lt;b&gt;{0}&lt;/b&gt; grubuna katılmak istedin. Bunu 5 dakika içinde yanıtla ve içeridesin.</value>
+    <value>👋 &lt;b&gt;{0}&lt;/b&gt; grubuna katılmak istedin. Bunu 12 saat içinde yanıtla ve içeridesin.</value>
   </string>
   <string key="captchaHuman">
     <value>Ben insanım</value>

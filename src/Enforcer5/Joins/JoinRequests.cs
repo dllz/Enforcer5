@@ -22,16 +22,19 @@ namespace Enforcer5.Joins
     /// <item>Globally banned: declined.</item>
     /// <item>Raid mode on: left for the admins; the bot lets nobody in.</item>
     /// <item>Trusted here, established in another group, or enough Werewolf games: approved.</item>
-    /// <item>Everyone else gets a captcha in private, which Telegram allows for 5 minutes without them starting the bot.
+    /// <item>Everyone else gets a captcha in private, which Telegram allows for 5 minutes without them starting the bot;
+    /// the message sent then stays, and they may answer it for <see cref="AnswerWithin"/> (Daniel, 2026-12-30).
     /// The right answer approves; <see cref="MaxTries"/> wrong ones decline, or leave it for the admins as the group chose.
     /// No answer, or a message that cannot be sent, leaves the request for the admins too.</item>
     /// </list>
-    /// An open captcha is in Redis for those 5 minutes, so a restart loses none. Joins approved here still count for raid
+    /// An open captcha is in Redis for that long, so a restart loses none. Joins approved here still count for raid
     /// detection (<see cref="JoinEvent.ApprovedByBot"/>). What became of each request is in the log channel (<see cref="JoinLog"/>).
     /// </summary>
     internal static class JoinRequests
     {
-        internal static readonly TimeSpan AnswerWithin = TimeSpan.FromMinutes(5);
+        internal static readonly TimeSpan AnswerWithin = TimeSpan.FromHours(12);
+        /// <summary>How long one edition keeps a request to itself, and a token counts as answered.</summary>
+        private static readonly TimeSpan Briefly = TimeSpan.FromMinutes(5);
         internal const int MaxTries = 2;
         /// <summary>Failed captchas within <see cref="FailMemory"/> after which asking again gets no new one: the admins decide.</summary>
         internal const int MaxFails = 3;
@@ -41,11 +44,13 @@ namespace Enforcer5.Joins
         private static readonly LinkPreviewOptions NoPreview = new() { IsDisabled = true };
 
         /// <summary>An open captcha. <see cref="Token"/> ties the buttons to it: those of an earlier one do nothing.</summary>
-        internal sealed record Open(string Token, string Type, int Right, int Tries, string Title, string Code = null);
+        /// <param name="Unlogged">Whether the log channel has yet to hear that nobody answered (<see cref="JoinLog"/>).</param>
+        internal sealed record Open(string Token, string Type, int Right, int Tries, string Title, string Code = null, bool Unlogged = true);
 
         internal static string OpenKey(long chatId, long userId) => $"joincaptcha:{BanHistory.Edition}:{chatId}:{userId}";
         /// <summary>The group whose image captcha the person last got: they type its code in private, which names no group.</summary>
         internal static string TypingKey(long userId) => $"joincaptcha:{BanHistory.Edition}:typing:{userId}";
+        private static string AnsweredKey(string token) => $"joincaptcha:{BanHistory.Edition}:answered:{token}";
         // Shared by both editions, so a group with both bots gets one captcha.
         internal static string ClaimKey(long chatId, long userId) => $"joinclaim:{chatId}:{userId}";
         internal static string FailsKey(long chatId, long userId) => $"joinfails:{chatId}:{userId}";
@@ -72,7 +77,7 @@ namespace Enforcer5.Joins
         private static async Task<bool> ClaimAsync(long chatId, long userId)
         {
             var key = ClaimKey(chatId, userId);
-            if (await Redis.db.StringSetAsync(key, BanHistory.Edition, AnswerWithin, When.NotExists)) return true;
+            if (await Redis.db.StringSetAsync(key, BanHistory.Edition, Briefly, When.NotExists)) return true;
             return await Redis.db.StringGetAsync(key) == BanHistory.Edition;
         }
 
@@ -205,11 +210,49 @@ namespace Enforcer5.Joins
             var open = await TakeAsync(chatId, userId, token);
             if (open == null)
             {
-                // Too late, or answered already: what the message says then stays, or says the admins decide.
-                await ShowAsync(call.Message, userId, Methods.GetLocaleString(lang, "captchaLeft"));
+                await StaleAsync(call.Message, chatId, userId, token, lang);
                 return;
             }
             await AnsweredAsync(chatId, call.From, open, choice == open.Right, call.Message, lang);
+        }
+
+        /// <summary>
+        /// A press that answers nothing. A second tap on an answered captcha changes nothing: the message already shows
+        /// what came of it, or the next question. One that was replaced, or of someone who is in, only loses its buttons.
+        /// Otherwise it was too late, and the admins decide.
+        /// </summary>
+        private static async Task StaleAsync(Message shown, long chatId, long userId, string token, XDocument lang)
+        {
+            if (await Redis.db.KeyExistsAsync(AnsweredKey(token))) return;
+            if (await Redis.db.KeyExistsAsync(OpenKey(chatId, userId)) || await IsInAsync(chatId, userId))
+                await RemoveButtonsAsync(shown);
+            else
+                await ShowAsync(shown, userId, Methods.GetLocaleString(lang, "captchaLeft"));
+        }
+
+        private static async Task<bool> IsInAsync(long chatId, long userId)
+        {
+            try
+            {
+                return (await Bot.Api.GetChatMember(chatId, userId)).IsInChat;
+            }
+            catch (Exception e) when (Bot.AsApiError(e) != null)
+            {
+                return false; // not known: they are told the admins decide
+            }
+        }
+
+        private static async Task RemoveButtonsAsync(Message shown)
+        {
+            if (shown == null) return;
+            try
+            {
+                await Bot.Api.EditMessageReplyMarkup(shown.Chat.Id, shown.MessageId);
+            }
+            catch (Exception e) when (Bot.AsApiError(e)?.ErrorCode is 400 or 403)
+            {
+                // Expected: they are gone already, or the person blocked the bot.
+            }
         }
 
         /// <summary>Whether a private message may be the code of an image captcha; a cheap test before <see cref="OnTypedAsync"/>.</summary>
@@ -232,8 +275,21 @@ namespace Enforcer5.Joins
         {
             var userId = user.Id;
             Task Say(string key) => ShowAsync(shown, userId, Methods.GetLocaleString(lang, key));
+            var config = await GroupConfigs.GetAsync(chatId);
             if (right)
             {
+                // Hours may have passed since they asked: banned everywhere, or the group turned the captcha off.
+                if (GlobalBans.Get(userId) != null && !await Roles.ContainsAsync(chatId, RoleList.Exempt, userId))
+                {
+                    if (await AnswerAsync(chatId, userId, approve: false, "globally banned")) JoinLog.Write(chatId, user, JoinLog.DeclinedBanned);
+                    await Say("captchaLeft");
+                    return;
+                }
+                if (!config.Captcha.Enabled)
+                {
+                    await Say("captchaLeft");
+                    return;
+                }
                 // Raid mode came on while they were answering: the admins decide.
                 var raid = Raids.RaidGuard.IsActive(chatId);
                 var approved = !raid && await AnswerAsync(chatId, userId, approve: true, "captcha solved");
@@ -241,7 +297,6 @@ namespace Enforcer5.Joins
                 await Say(approved ? "captchaApproved" : "captchaLeft");
                 return;
             }
-            var config = await GroupConfigs.GetAsync(chatId);
             if (open.Tries + 1 >= MaxTries)
             {
                 await Say(await FailedAsync(chatId, user, config) ? "captchaDeclined" : "captchaLeft");
@@ -273,16 +328,17 @@ namespace Enforcer5.Joins
             if (stored.IsNullOrEmpty) return null;
             var open = JsonConvert.DeserializeObject<Open>(stored.ToString());
             if (open == null || (token == null ? open.Code == null : open.Token != token)) return null;
+            // Before it is gone, so a second tap never finds neither (StaleAsync).
+            await Redis.db.StringSetAsync(AnsweredKey(open.Token), 1, Briefly, When.Always);
             if (!await Redis.db.KeyDeleteAsync(key)) return null;
-            await JoinLog.ClosedAsync(chatId, userId);
-            return open;
+            return open with { Unlogged = await JoinLog.ClosedAsync(chatId, userId) };
         }
 
         private static async Task SaveAsync(long chatId, User user, Open open)
         {
             await Redis.db.StringSetAsync(OpenKey(chatId, user.Id), JsonConvert.SerializeObject(open), AnswerWithin, When.Always);
             if (open.Code != null) await Redis.db.StringSetAsync(TypingKey(user.Id), chatId, AnswerWithin, When.Always);
-            await JoinLog.OpenedAsync(chatId, user);
+            if (open.Unlogged) await JoinLog.OpenedAsync(chatId, user);
         }
 
         /// <summary>Counts the failure; true when the request was declined, false when it is left for the admins.</summary>

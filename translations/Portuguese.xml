@@ -2774,7 +2774,7 @@
     <value>Captcha de entrada</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;Captcha de entrada&lt;/b&gt;\nPara grupos que aprovam novos membros, ou links com pedido de entrada. O Enforcer precisa da permissão de convidar usuários.\n\nQuem já é de confiança aqui ou em outro grupo, ou tem partidas de Werewolf suficientes, entra na hora. Os outros respondem antes a um captcha no privado. Sem resposta em 5 minutos: você decide.\n\nEnquanto o modo raid estiver ligado, o Enforcer não deixa ninguém entrar.</value>
+    <value>&lt;b&gt;Captcha de entrada&lt;/b&gt;\nPara grupos que aprovam novos membros, ou links com pedido de entrada. O Enforcer precisa da permissão de convidar usuários.\n\nQuem já é de confiança aqui ou em outro grupo, ou tem partidas de Werewolf suficientes, entra na hora. Os outros respondem antes a um captcha no privado. Eles têm 12 horas; enquanto não respondem, você pode decidir.\n\nEnquanto o modo raid estiver ligado, o Enforcer não deixa ninguém entrar.</value>
   </string>
   <string key="captchaTypeButton">
     <value>Captcha</value>
@@ -2825,7 +2825,7 @@
     <value>Depois de duas respostas erradas o pedido é recusado, ou fica para os admins decidirem.</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 Você pediu para entrar em &lt;b&gt;{0}&lt;/b&gt;. Responda em 5 minutos e você está dentro.</value>
+    <value>👋 Você pediu para entrar em &lt;b&gt;{0}&lt;/b&gt;. Responda em até 12 horas e você está dentro.</value>
   </string>
   <string key="captchaHuman">
     <value>Sou humano</value>

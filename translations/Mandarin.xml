@@ -2501,7 +2501,7 @@ Example:
     <value>入群验证</value>
   </string>
   <string key="joinCaptchaMenu">
-    <value>&lt;b&gt;入群验证&lt;/b&gt;\n适用于需要批准新成员的群组，或需要申请加入的链接。Enforcer 需要邀请用户的权限。\n\n在本群或其他群组已受信任，或玩过足够多狼人杀的人会直接通过。其他人要先在私聊中完成验证。5 分钟内没有回答：由你决定。\n\n突袭模式开启期间，Enforcer 不会让任何人加入。</value>
+    <value>&lt;b&gt;入群验证&lt;/b&gt;\n适用于需要批准新成员的群组，或需要申请加入的链接。Enforcer 需要邀请用户的权限。\n\n在本群或其他群组已受信任，或玩过足够多狼人杀的人会直接通过。其他人要先在私聊中完成验证。他们有 12 小时；在回答之前，你可以自行决定。\n\n突袭模式开启期间，Enforcer 不会让任何人加入。</value>
   </string>
   <string key="captchaTypeButton">
     <value>验证方式</value>
@@ -2552,7 +2552,7 @@ Example:
     <value>答错两次后，申请会被拒绝，或交给管理员决定。</value>
   </string>
   <string key="captchaIntro">
-    <value>👋 你申请加入 &lt;b&gt;{0}&lt;/b&gt;。请在 5 分钟内回答，答对即可加入。</value>
+    <value>👋 你申请加入 &lt;b&gt;{0}&lt;/b&gt;。请在 12 小时内回答，答对即可加入。</value>
   </string>
   <string key="captchaHuman">
     <value>我是真人</value>

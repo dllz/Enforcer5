@@ -13,8 +13,9 @@ namespace Enforcer5.Joins
     /// The log channel's line for each request to join: let in, declined or left for the admins, and why (Daniel,
     /// 2026-12-27). Written once the request is decided; a first wrong answer decides nothing and is not logged.
     /// <para>
-    /// Nobody answering is no event, so whoever has a captcha open is in a Redis hash with when it ends, and
-    /// <see cref="Start"/>'s loop logs those still in it by then, also after a restart. Someone an admin let in meanwhile is
+    /// Nobody answering is no event, so whoever has a captcha open is in a Redis hash with when to log it
+    /// (<see cref="NoAnswerAfter"/>; they may still answer long after), and <see cref="Start"/>'s loop logs those still in it
+    /// by then, also after a restart. Someone an admin let in meanwhile is
     /// taken out (<see cref="JoinedAsync"/>); Telegram does not tell when an admin declines, so that one is still logged.
     /// </para>
     /// </summary>
@@ -30,7 +31,9 @@ namespace Enforcer5.Joins
             Solved, TrustedHere, Established, Games, DeclinedWrong, DeclinedBanned, LeftWrong, LeftNoAnswer, LeftUnreachable, LeftTooMany, LeftRaid
         };
 
-        /// <summary>After the captcha ended, so an answer in its last moment is handled first.</summary>
+        /// <summary>When the admins hear that nobody answered yet. The captcha stays open (<see cref="JoinRequests.AnswerWithin"/>).</summary>
+        internal static readonly TimeSpan NoAnswerAfter = TimeSpan.FromMinutes(5);
+        /// <summary>After that, so an answer in its last moment is handled first.</summary>
         private static readonly TimeSpan Grace = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan Idle = TimeSpan.FromHours(1);
         private static CancellationTokenSource _wake = new();
@@ -48,25 +51,26 @@ namespace Enforcer5.Joins
 
         private static string NameOf(User user) => string.Join(" ", new[] { user.FirstName, user.LastName }.Where(n => !string.IsNullOrWhiteSpace(n)));
 
-        /// <summary>A captcha was opened: logged as not answered when nothing takes it out before it ends.</summary>
+        /// <summary>A captcha was opened: logged as not answered when nothing takes it out in time.</summary>
         internal static async Task OpenedAsync(long chatId, User user)
         {
-            var waiting = new Waiting(chatId, user.Id, NameOf(user), Clock.UtcNow + JoinRequests.AnswerWithin + Grace);
+            var waiting = new Waiting(chatId, user.Id, NameOf(user), Clock.UtcNow + NoAnswerAfter + Grace);
             await Redis.db.HashSetAsync(WaitingKey, Field(chatId, user.Id), JsonConvert.SerializeObject(waiting));
             Interlocked.Exchange(ref _wake, new CancellationTokenSource()).Cancel();
         }
 
-        /// <summary>The captcha was answered, or could not be sent.</summary>
-        internal static Task ClosedAsync(long chatId, long userId) => Redis.db.HashDeleteAsync(WaitingKey, Field(chatId, userId));
+        /// <summary>The captcha was answered, or could not be sent. False when it was logged as not answered before.</summary>
+        internal static Task<bool> ClosedAsync(long chatId, long userId) => Redis.db.HashDeleteAsync(WaitingKey, Field(chatId, userId));
 
         /// <summary>They are in, so nobody waits for their answer: an open captcha (an admin was faster) is over.</summary>
         internal static async Task JoinedAsync(long chatId, long userId)
         {
-            if (await Redis.db.HashDeleteAsync(WaitingKey, Field(chatId, userId)))
-                await Redis.db.KeyDeleteAsync(JoinRequests.OpenKey(chatId, userId));
+            // Also when it was logged as not answered: it stays open after that.
+            await Redis.db.HashDeleteAsync(WaitingKey, Field(chatId, userId));
+            await Redis.db.KeyDeleteAsync(JoinRequests.OpenKey(chatId, userId));
         }
 
-        /// <summary>Logs the captchas nobody answered, each once it ended.</summary>
+        /// <summary>Logs the captchas nobody answered in time, each once.</summary>
         internal static void Start(CancellationToken stop) =>
             Bot.StartService(async ct =>
             {
