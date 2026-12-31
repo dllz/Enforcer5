@@ -43,10 +43,10 @@ namespace Enforcer5
                     try
                     {
                         var userid = Methods.GetUserId(update, args);
-                        if (userid == Bot.Me.Id || userid == update.Message.From.Id)
+                        if (ModerationCommand.IsPassedOver(userid, update.Message.From.Id, Bot.Me.Id))
                             return;
                         // As /ban: what the admin typed, or the message the kick replied to.
-                        var reason = args.Length > 1 && !string.IsNullOrEmpty(args[1]) ? args[1] : update.Message.ReplyToMessage?.Text;
+                        var reason = ModerationCommand.Reason(update.Message, args);
                         // The group hears it from the kick's own message (KickNotices), edited once they can rejoin.
                         if (Methods.KickUser(update.Message.Chat.Id, userid, lang.Doc, reason, update.Message.From.Id,
                                 stat: "kick"))
@@ -149,21 +149,22 @@ namespace Enforcer5
                 if (update != null) Bot.SendReply(result.BlockMessage, update.Message);
                 else Bot.Send(result.BlockMessage, chatId);
             }
-            if (!result.Succeeded) return result; // an admin, or the bot: never warned, nothing said
+            var answer = ModerationCommand.AnswerTo(result, preWarn);
+            if (answer == WarnAnswer.None) return result; // an admin, or the bot: never warned, nothing said
             var lang = Methods.GetGroupLanguage(chatId);
-            if (preWarn && result.BecameWarn)
+            if (answer is WarnAnswer.PrewarnMadeWarn or WarnAnswer.PrewarnReachedLimit)
             {
                 // Half a warn: this prewarn and the one before are a warn now, which may have reached the limit.
                 var made = Methods.GetLocaleString(lang.Doc, "prewarnsMadeWarn", targetnick) + "\n";
-                var warnText = result.Escalation != null
+                var warnText = answer == WarnAnswer.PrewarnReachedLimit
                     ? WarnLimitText(lang.Doc, result, targetnick)
                     : Methods.GetLocaleString(lang.Doc, "warn", targetnick, result.Count, result.Max);
-                var markup = result.Escalation != null ? null : Key.CreateMarkupFromMenu(WarnButtons(lang.Doc, chatId, warnedId));
+                var markup = answer == WarnAnswer.PrewarnReachedLimit ? null : Key.CreateMarkupFromMenu(WarnButtons(lang.Doc, chatId, warnedId));
                 if (update != null) Bot.SendNotice(made + warnText, update, markup);
                 else Bot.Send(made + warnText, chatId, customMenu: markup);
                 return result;
             }
-            if (preWarn)
+            if (answer == WarnAnswer.Prewarn)
             {
                 var text = Methods.GetLocaleString(lang.Doc, "prewarn", targetnick, result.Count);
                 if (Methods.PrewarnIsHalf(chatId))
@@ -185,7 +186,7 @@ namespace Enforcer5
             var preText = result.Converted > 0
                 ? Methods.GetLocaleString(lang.Doc, "preWarnConverted", targetnick, result.Converted) + "\n"
                 : "";
-            if (result.Escalation != null)
+            if (answer == WarnAnswer.ReachedLimit)
             {
                 var limitText = WarnLimitText(lang.Doc, result, targetnick);
                 if (update != null)
@@ -308,14 +309,14 @@ namespace Enforcer5
                     }
 
                     var userid = Methods.GetUserId(update, args);
-                    if (userid == Bot.Me.Id || userid == update.Message.From.Id)
+                    if (ModerationCommand.IsPassedOver(userid, update.Message.From.Id, Bot.Me.Id))
                         return;
 
                     var isChatMember = Bot.Api.GetChatMember(update.Message.Chat.Id, userid).Result;
 
                     // What the admin typed, or the message the ban replied to: in the ban history and,
                     // for /status, in the ban list.
-                    var banReason = !string.IsNullOrEmpty(args[1]) ? args[1] : update.Message.ReplyToMessage?.Text;
+                    var banReason = ModerationCommand.Reason(update.Message, args);
                     object[] arguments =
                     {
                         Methods.GetNick(update.Message, args, userid),
@@ -430,43 +431,27 @@ namespace Enforcer5
         {
 
             var lang = Methods.GetGroupLanguage(update.Message.Chat.Id).Doc;
-            long userId;
-            if (update.Message.ReplyToMessage != null) // by reply: the whole argument is the length
+            var target = ModerationCommand.TempbanTarget(update.Message, args.Length > 1 ? args[1] : null);
+            if (target.By == NamedBy.Nobody) return;
+            if (target.By == NamedBy.Unreadable)
             {
-                userId = update.Message.ReplyToMessage.From.Id;
+                Bot.SendReply(Methods.GetLocaleString(lang, "incorrectArgument"), update);
+                return;
             }
-            else if (!string.IsNullOrWhiteSpace(args[1])) // an id or @username first, then the length
-            {
-                var user = args[1].Trim().Split(' ')[0];
-                if (user.StartsWith("@")) userId = Methods.ResolveIdFromusername(user);
-                else if (!long.TryParse(user, out userId))
-                {
-                    Bot.SendReply(Methods.GetLocaleString(lang, "incorrectArgument"), update);
-                    return;
-                }
-            }
-            else return;
+            var userId = target.By == NamedBy.Username ? Methods.ResolveIdFromusername(target.Username) : target.UserId;
             if (userId == Bot.Me.Id) return;
 
-            // The length as /tempmute reads it (Models/Duration): 30, 2 h, 2hours, 1d; a word it does not know, or a
-            // length outside 1 minute to 365 days, is refused. Its own reading took anything but min/hour(s)/day(s)
-            // as minutes, so "/tempban 2 h" banned for 2 minutes (issue #31).
-            double calculatedTime;
-            switch (Duration.TryParse(Duration.AfterTarget(update.Message, args.Length > 1 ? args[1] : null), out var duration))
+            // Its own reading of the length took anything but min/hour(s)/day(s) as minutes, so "/tempban 2 h" banned for
+            // 2 minutes (issue #31).
+            if (ModerationCommand.Length(update.Message, args.Length > 1 ? args[1] : null,
+                    () => Methods.GetGroupTempbanTime(update.Message.Chat.Id)) is not { } length)
             {
-                case DurationParseResult.Ok:
-                    calculatedTime = duration.TotalMinutes;
-                    break;
-                case DurationParseResult.Empty:
-                    calculatedTime = Methods.GetGroupTempbanTime(update.Message.Chat.Id);
-                    break;
-                default:
-                    Bot.SendReply(Methods.GetLocaleString(lang, "invalidDuration"), update);
-                    return;
+                Bot.SendReply(Methods.GetLocaleString(lang, "invalidDuration"), update);
+                return;
             }
             if (userId != 0)
             {
-                Tempban(userId, update.Message.Chat.Id, calculatedTime, Methods.GetNick(update.Message, args, userId),
+                Tempban(userId, update.Message.Chat.Id, length.TotalMinutes, Methods.GetNick(update.Message, args, userId),
                     actorId: update.Message.From.Id);
             }
         }
@@ -499,7 +484,7 @@ namespace Enforcer5
             }
 
             var userId = Methods.GetUserId(update, args);
-            if (userId == Bot.Me.Id || userId == update.Message.From.Id) return 0;
+            if (ModerationCommand.IsPassedOver(userId, update.Message.From.Id, Bot.Me.Id)) return 0;
             return userId;
         }
 
@@ -515,7 +500,7 @@ namespace Enforcer5
 
                 // On failure MuteUser has already told the chat why.
                 // As /ban: what the admin typed, or the message the mute replied to.
-                var reason = args.Length > 1 && !string.IsNullOrEmpty(args[1]) ? args[1] : update.Message.ReplyToMessage?.Text;
+                var reason = ModerationCommand.Reason(update.Message, args);
                 if (!Methods.MuteUser(chatId, userId, lang, reason: reason, actorId: update.Message.From.Id)) return;
 
                 object[] arguments =
@@ -544,17 +529,11 @@ namespace Enforcer5
                 var userId = MuteTarget(update, args, lang);
                 if (userId == 0) return;
 
-                TimeSpan duration;
-                switch (Duration.TryParse(Duration.AfterTarget(update.Message, args.Length > 1 ? args[1] : null), out duration))
+                if (ModerationCommand.Length(update.Message, args.Length > 1 ? args[1] : null,
+                        () => Methods.GetGroupTempMuteTime(chatId)) is not { } duration)
                 {
-                    case DurationParseResult.Ok:
-                        break;
-                    case DurationParseResult.Empty:
-                        duration = TimeSpan.FromMinutes(Methods.GetGroupTempMuteTime(chatId));
-                        break;
-                    default:
-                        Bot.SendReply(Methods.GetLocaleString(lang, "invalidDuration"), update);
-                        return;
+                    Bot.SendReply(Methods.GetLocaleString(lang, "invalidDuration"), update);
+                    return;
                 }
 
                 // Pure UTC: Telegram reads untilDate as UTC.
