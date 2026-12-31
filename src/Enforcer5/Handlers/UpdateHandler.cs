@@ -437,50 +437,13 @@ namespace Enforcer5.Handlers
                     {
                         return;
                     }
-                    if (command.DevOnly && !Constants.Devs.Contains(update.Message.From.Id))
-                    {
-                        return;
-                    }
-                    if (extraOnly && command.GroupAdminOnly)
-                    {
-                        // Not an admin here: admin commands do nothing, and say so at most every 3 hours.
-                        if (MutedGroups.MayTellNotAdmin(update.Message.Chat.Id))
-                            Bot.SendReply(Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc, "botNotAdmin"),
-                                update.Message);
-                        return;
-                    }
-                    if (command.GroupAdminOnly && !Methods.IsGroupAdmin(update) &
-                        !Methods.IsGlobalAdmin(update.Message.From.Id) & !Constants.Devs.Contains(update.Message.From.Id) &&
-                        // These act on the linked group: its admins may, whoever is admin of the chat itself.
-                        !(adminChat && Commands.AccountCommandNames.Contains(command.Trigger) &&
-                          Detection.AdminChats.GroupsOf(update.Message.Chat.Id).Any(g => Methods.IsGroupAdmin(update.Message.From.Id, g))))
-                    {
-                        Bot.SendReply(
-                            Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc,
-                                "userNotAdmin"), update.Message);
-                        return;
-                    }
-                    if (Constants.Devs.Contains(update.Message.From.Id) & (command.GroupAdminOnly | command.DevOnly))
-                    {
+                    var access = CommandAccess.Decide(command, Sender(update, command, adminChat, extraOnly, granted));
+                    if (access != Access.BotNotAdmin && Constants.Devs.Contains(update.Message.From.Id) &&
+                        (command.GroupAdminOnly || command.DevOnly))
                         Service.LogDevCommand(update, update.Message.Text);
-                    }
-
-                    if (command.InGroupOnly && update.Message.Chat.Type == ChatType.Private)
+                    if (access != Access.Run)
                     {
-                        return;
-                    }
-                    if (command.RequiresReply && update.Message.ReplyToMessage == null)
-                    {
-                        var lang = Methods.GetGroupLanguage(update.Message, true);
-                        Bot.SendReply(Methods.GetLocaleString(lang.Doc, "noReply"), update);
-                        return;
-                    }
-                    if (command.UploadAdmin && !granted && !Methods.IsLangAdmin(update.Message.From.Id))
-                    {
-                        return;
-                    }
-                    if (command.GlobalAdminOnly && !Methods.IsGlobalAdmin(update.Message.From.Id))
-                    {
+                        Refuse(update, access);
                         return;
                     }
                     Interlocked.Increment(ref Bot.CommandsReceived);
@@ -534,37 +497,51 @@ namespace Enforcer5.Handlers
                     {
                         return;
                     }
-                    if (command.DevOnly & !Constants.Devs.Contains((long)update.Message.From.Id))
+                    var access = CommandAccess.DecideMention(command, Sender(update, command, adminChat: false, extraOnly, granted: false));
+                    if (access != Access.Run)
                     {
-                        return;
-                    }
-                    if (extraOnly && command.GroupAdminOnly) return;
-                    if (command.GroupAdminOnly & !Methods.IsGroupAdmin(update) &
-                        !Methods.IsGlobalAdmin(update.Message.From.Id))
-                    {
-                        Bot.SendReply(
-                            Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc,
-                                "userNotAdmin"), update.Message);
-                        return;
-                    }
-                    if (command.InGroupOnly & update.Message.Chat.Type == ChatType.Private)
-                    {
-                        return;
-                    }
-                    if (command.RequiresReply & update.Message.ReplyToMessage == null)
-                    {
-                        var lang = Methods.GetGroupLanguage(update.Message, true);
-                        Bot.SendReply(Methods.GetLocaleString(lang.Doc, "noReply"), update);
-                        return;
-                    }
-                    if (command.GlobalAdminOnly & !Methods.IsGlobalAdmin(update.Message.From.Id))
-                    {
+                        Refuse(update, access);
                         return;
                     }
                     Interlocked.Increment(ref Bot.CommandsReceived);
                     command.Method.Invoke(update, args);
                 }
             }
+        }
+
+        /// <summary>The facts about a command's sender that <see cref="CommandAccess"/> decides on.</summary>
+        private static CommandSender Sender(Update update, Models.Commands command, bool adminChat, bool extraOnly, bool granted)
+        {
+            var userId = update.Message.From.Id;
+            var chatId = update.Message.Chat.Id;
+            return new CommandSender
+            {
+                IsDev = Constants.Devs.Contains(userId),
+                IsGlobalAdmin = Methods.IsGlobalAdmin(userId),
+                IsGroupAdmin = () => Methods.IsGroupAdmin(update) ||
+                    // These act on the linked group: its admins may, whoever is admin of the chat itself.
+                    adminChat && Commands.AccountCommandNames.Contains(command.Trigger) &&
+                    Detection.AdminChats.GroupsOf(chatId).Any(g => Methods.IsGroupAdmin(userId, g)),
+                IsLanguageAdmin = () => granted || Methods.IsLangAdmin(userId),
+                InPrivate = update.Message.Chat.Type == ChatType.Private,
+                HasReply = update.Message.ReplyToMessage != null,
+                ExtraOnly = extraOnly
+            };
+        }
+
+        /// <summary>Says why a command is not carried out, where <paramref name="access"/> is one that is said.</summary>
+        private static void Refuse(Update update, Access access)
+        {
+            var key = access switch
+            {
+                Access.NotAdmin => "userNotAdmin",
+                Access.NeedsReply => "noReply",
+                // At most every 3 hours in a group.
+                Access.BotNotAdmin when MutedGroups.MayTellNotAdmin(update.Message.Chat.Id) => "botNotAdmin",
+                _ => null
+            };
+            if (key != null)
+                Bot.SendReply(Methods.GetLocaleString(Methods.GetGroupLanguage(update.Message, true).Doc, key), update.Message);
         }
 
         private static readonly System.Reflection.MethodInfo CloneMethod =
@@ -1022,33 +999,25 @@ namespace Enforcer5.Handlers
                         {
                             return;
                         }
-                        if (callbacks.DevOnly & !Constants.Devs.Contains(update.From.Id))
+                        var named = CallbackChat(args);
+                        var access = CommandAccess.Decide(callbacks, new CommandSender
                         {
+                            IsDev = Constants.Devs.Contains(update.From.Id),
+                            IsGlobalAdmin = Methods.IsGlobalAdmin(update.From.Id),
+                            IsGroupAdmin = () => named is { } id && Methods.IsGroupAdmin(update.From.Id, id),
+                            IsLanguageAdmin = () => Methods.IsLangAdmin(update.From.Id),
+                            InPrivate = update.Message?.Chat.Type == ChatType.Private
+                        }, named);
+                        if (access != Access.Run)
+                        {
+                            // Only the raid buttons say so: everyone in the group sees them.
+                            if (access == Access.NotAdmin && update.Message != null &&
+                                string.Equals(callbacks.Trigger, "raid", StringComparison.OrdinalIgnoreCase))
+                                Bot.Api.AnswerCallbackQuery(update.Id, Regex.Replace(Methods.GetLocaleString(
+                                    Methods.GetGroupLanguage(update.Message.Chat.Id).Doc, "userNotAdmin"), "<[^>]+>", ""), true).Forget();
                             return;
                         }
-                        if (callbacks.UploadAdmin & !Methods.IsLangAdmin(update.From.Id))
-                        {
-                            return;
-                        }
-                        long? logGroup = null;
-                        if (callbacks.GroupAdminOnly)
-                        {
-                            // Anyone can send any data for a button: without a group to be admin of, nobody
-                            // gets through (an empty id used to skip this check).
-                            var raid = string.Equals(callbacks.Trigger, "raid", StringComparison.OrdinalIgnoreCase);
-                            if (CallbackChat(args) is not { } adminOf || !Methods.MayManage(update.From.Id, adminOf))
-                            {
-                                if (raid && update.Message != null)
-                                    Bot.Api.AnswerCallbackQuery(update.Id, Regex.Replace(Methods.GetLocaleString(
-                                        Methods.GetGroupLanguage(update.Message.Chat.Id).Doc, "userNotAdmin"), "<[^>]+>", ""), true).Forget();
-                                return;
-                            }
-                            logGroup = adminOf;
-                        }
-                        if (callbacks.InGroupOnly & update.Message.Chat.Type == ChatType.Private)
-                        {
-                            return;
-                        }
+                        var logGroup = callbacks.GroupAdminOnly ? named : null;
                         Interlocked.Increment(ref Bot.CommandsReceived);
                         Log(update, callbacks);
                         // The menu as the admin saw it: the redraw may replace the message's keyboard.
