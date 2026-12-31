@@ -1911,6 +1911,9 @@
   <string key="reportHandled">
     <value>🤖 Gestito dal bot</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Ignora la fonte</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ Warnato da {0}</value>
   </string>
@@ -3109,5 +3112,35 @@
   </string>
   <string key="cmdmytempbans">
     <value>I tuoi ban temporanei e quando finiscono</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 Nessuno se ne sta ancora occupando</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} se ne sta occupando · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} ha chiesto a {1}, ancora nessuna risposta · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} ha risposto a {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} ha scritto dopo, forse è la risposta a {1} · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 Me ne occupo io</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ Vai all'ultimo</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} ti ha risposto sulla segnalazione #r{1}</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 Espulso da {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Messaggio eliminato da {0}</value>
   </string>
 </strings>

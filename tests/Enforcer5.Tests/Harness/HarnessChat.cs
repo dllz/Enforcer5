@@ -188,6 +188,7 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             Enforcer5.Joins.JoinLog.Start(_world.QueueStop.Token);
             Enforcer5.Actions.MemberNotices.ResetForTests();
+            ReportStatus.ResetForTests();
             Enforcer5.Actions.MemberNotices.Start(_world.QueueStop.Token);
             Enforcer5.Actions.Batches.ResetForTests();
             (Enforcer5.Data.Repositories.Warns as WarnStore)?.ResetForTests();
@@ -258,10 +259,12 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             Enforcer5.Joins.JoinLog.Start(_world.QueueStop.Token);
             Enforcer5.Actions.MemberNotices.ResetForTests();
+            ReportStatus.ResetForTests();
             Enforcer5.Actions.MemberNotices.Start(_world.QueueStop.Token);
             await LogQueue.StartAsync();
             await Enforcer5.Actions.Batches.ResumeAsync();
             await Enforcer5.Detection.EditWatch.ResumeAsync();
+            await ReportStatus.LoadAsync();
             await SettleAsync();
         }
 

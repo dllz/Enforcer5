@@ -1524,6 +1524,9 @@ UPDATE LOG
   <string key="reportHandled">
     <value>🤖 Bot 已處理</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 忽略來源</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ 已被 {0} 警告</value>
   </string>
@@ -2683,5 +2686,35 @@ UPDATE LOG
   </string>
   <string key="cmdmytempbans">
     <value>你嘅臨時封鎖同幾時完</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 暫時未有人處理</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} 正在處理 · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} 問咗 {1}，未有回覆 · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} 回覆咗 {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} 之後有發言，可能係畀 {1} 嘅答覆 · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 我嚟處理</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ 前往最新信息</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} 就舉報 #r{1} 回覆咗你</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 已被 {0} 踢出</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 信息已被 {0} 刪除</value>
   </string>
 </strings>

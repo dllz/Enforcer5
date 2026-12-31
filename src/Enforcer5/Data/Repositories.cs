@@ -168,6 +168,10 @@ namespace Enforcer5.Data
         /// <summary>Posts Detection deleted, for their reports (a cache, 24 hours).</summary>
         internal static IDeletedPostRepository DeletedPosts { get; set; } = new RedisDeletedPostRepository(() => Redis.db);
 
+        // Redis, 48 hours. How each member report is going, for its private copies (Helpers/ReportStatus).
+        internal static IReportStatusRepository ReportStatus { get; set; } =
+            new RedisReportStatusRepository(() => Redis.db, Enforcer5.Helpers.BanHistory.Edition);
+
         internal static ISlowLaneRepository SlowLane { get; set; } =
             new RedisSlowLaneRepository(() => Redis.db, TimeSpan.FromHours(24));
 

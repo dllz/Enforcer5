@@ -382,7 +382,7 @@ namespace Enforcer5.Detection
         /// goes out a little later rather than not at all. Reports are dispatched work, so waiting holds up
         /// nothing else.
         /// </summary>
-        private static async Task<T> PacedAsync<T>(Func<Task<T>> call)
+        internal static async Task<T> PacedAsync<T>(Func<Task<T>> call)
         {
             for (var attempt = 1; ; attempt++)
             {

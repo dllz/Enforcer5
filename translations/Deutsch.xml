@@ -1956,6 +1956,9 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   <string key="reportHandled">
     <value>🤖 Vom Bot erledigt</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Quelle ignorieren</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ Verwarnt von {0}</value>
   </string>
@@ -3154,5 +3157,35 @@ Einige Befehle (/rules, /about, /adminlist, Extra-Befehle) k&#246;nnen im Gruppe
   </string>
   <string key="cmdmytempbans">
     <value>Deine temporären Banns und wann sie enden</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 Noch kümmert sich niemand darum</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} kümmert sich darum · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} hat {1} gefragt, noch keine Antwort · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} hat {1} geantwortet · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} hat seitdem geschrieben, vielleicht die Antwort an {1} · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 Ich kümmere mich</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ Zur neuesten Nachricht</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} hat dir zur Meldung #r{1} geantwortet</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 Gekickt von {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Nachricht gelöscht von {0}</value>
   </string>
 </strings>

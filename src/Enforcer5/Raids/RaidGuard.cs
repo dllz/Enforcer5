@@ -1138,6 +1138,7 @@ namespace Enforcer5.Raids
             }
             // Detection's reports held back while it was on, in one.
             Detection.DetectionReports.RaidEnded(chatId);
+            ReportStatus.RaidEnded(chatId);
             if (incident.Locked)
             {
                 Task<bool> locking;

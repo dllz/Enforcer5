@@ -1656,6 +1656,9 @@ Example:
   <string key="reportHandled">
     <value>🤖 机器人已处理</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 忽略来源</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ 已被 {0} 警告</value>
   </string>
@@ -2820,5 +2823,35 @@ Example:
   </string>
   <string key="cmdmytempbans">
     <value>你的临时封禁及结束时间</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 还没有人处理</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} 正在处理 · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} 询问了 {1}，尚未回复 · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} 回复了 {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} 之后发了言，可能是对 {1} 的答复 · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 我来处理</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ 前往最新消息</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} 就举报 #r{1} 回复了你</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 已被 {0} 踢出</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 消息已被 {0} 删除</value>
   </string>
 </strings>

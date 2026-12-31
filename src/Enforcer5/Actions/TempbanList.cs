@@ -76,7 +76,8 @@ namespace Enforcer5.Actions
             return Methods.GetLocaleString(lang, "noticeEnds", Left, At).Replace(Left, Time(untilUtc, "r")).Replace(At, Time(untilUtc, "wdt"));
         }
 
-        private static string Time(DateTime utc, string format)
+        /// <summary>A time the Telegram app fills in: <c>r</c> counts ("3 minutes ago"), <c>wdt</c> is the date and time.</summary>
+        internal static string Time(DateTime utc, string format)
         {
             var unix = new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeSeconds();
             // What an app too old for the tag shows.

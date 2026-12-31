@@ -192,5 +192,187 @@ ORDER BY ra.report_action_id", new { reportId })).ToArray();
             Assert.AreEqual(1, (await Reports(chat)).Length);
             AssertNoErrors(chat);
         }
+
+        // ------------------------------------------------------------------ the copies' status (Helpers/ReportStatus)
+
+        private sealed record Case(HarnessChat Chat, HarnessUser Anna, HarnessUser Ben, HarnessUser Reporter, HarnessUser Tom,
+            Telegram.Bot.Types.Message Spam, Telegram.Bot.Types.Message Report) : System.IAsyncDisposable
+        {
+            public ValueTask DisposeAsync() => Chat.DisposeAsync();
+            internal Telegram.Bot.Types.Message CopyOf(HarnessUser admin) =>
+                Chat.Telegram.SentMessages.First(m => m.Chat.Id == admin.Id && m.ReplyMarkup?.InlineKeyboard.Any() == true || m.Chat.Id == admin.Id && m.Text.Contains("#r"));
+            internal int Edits => Chat.Telegram.Accepted.Count(c => c.Method == "editMessageText" && c.ChatId > 0);
+            internal void Says(string text)
+            {
+                foreach (var admin in new[] { Anna, Ben }) StringAssert.Contains(CopyOf(admin).Text, text);
+            }
+        }
+
+        private static async Task<Case> ReportedAsync()
+        {
+            var chat = await StartAsync();
+            var anna = chat.Add("Anna", MemberState.Administrator);
+            var ben = chat.Add("Ben", MemberState.Administrator);
+            var reporter = chat.Add("Reporter");
+            var tom = chat.Add("Tom");
+            var spam = await chat.SendAsync(tom, "look at my site");
+            var report = await chat.SendAsync(reporter, "/report", replyTo: spam);
+            return new Case(chat, anna, ben, reporter, tom, spam, report);
+        }
+
+        private static string[] Urls(Telegram.Bot.Types.Message message) =>
+            message.ReplyMarkup.InlineKeyboard.SelectMany(r => r).Where(b => b.Url != null).Select(b => b.Url).ToArray();
+
+        [TestMethod]
+        public async Task Status_NobodyThenTaken_IsShownToEveryAdmin()
+        {
+            await using var c = await ReportedAsync();
+            c.Says("Nobody is on this yet");
+
+            await c.Chat.PressAsync(c.Anna, c.CopyOf(c.Anna), "takeflag:");
+
+            c.Says("is on it");
+            StringAssert.Contains(c.CopyOf(c.Ben).Text, "Anna");
+            Assert.IsTrue(c.CopyOf(c.Ben).ReplyMarkup.InlineKeyboard.SelectMany(r => r).Any(b => b.CallbackData?.StartsWith("banflag:") == true),
+                "The buttons stay.");
+            await c.Chat.PressAsync(c.Ben, c.CopyOf(c.Ben), "takeflag:");
+            Assert.IsTrue(c.CopyOf(c.Anna).Text.Contains("Ben") && !c.CopyOf(c.Anna).Text.Contains("Nobody"), "Another admin can step in.");
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_QuestionAndReply_AreShown_AndTheAskerIsTold()
+        {
+            await using var c = await ReportedAsync();
+            var question = await c.Chat.SendAsync(c.Anna, "Why did you post <that>?", replyTo: c.Spam);
+
+            c.Says("no reply yet");
+            c.Says("Why did you post &lt;that&gt;?");
+            CollectionAssert.Contains(Urls(c.CopyOf(c.Ben)), $"https://t.me/c/1234567890/{question.MessageId}");
+
+            var before = c.Chat.Telegram.SentMessages.Count(m => m.Chat.Id == c.Ben.Id);
+            var answer = await c.Chat.SendAsync(c.Tom, "Sorry, wrong chat", replyTo: question);
+
+            c.Says("replied to");
+            c.Says("Sorry, wrong chat");
+            CollectionAssert.Contains(Urls(c.CopyOf(c.Ben)), $"https://t.me/c/1234567890/{answer.MessageId}");
+            var told = c.Chat.Telegram.LastMessageTo(c.Anna.Id);
+            StringAssert.Contains(told.Text, "replied to you about report");
+            Assert.AreEqual(c.CopyOf(c.Anna).MessageId, told.ReplyToMessage.MessageId);
+            Assert.AreEqual(before, c.Chat.Telegram.SentMessages.Count(m => m.Chat.Id == c.Ben.Id), "Only the admin who asked is told.");
+
+            var sent = c.Chat.Telegram.SentMessages.Count;
+            await c.Chat.SendAsync(c.Tom, "really", replyTo: question);
+            Assert.AreEqual(sent, c.Chat.Telegram.SentMessages.Count, "Once per question.");
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_TheChain_FollowsRepliesToReplies()
+        {
+            await using var c = await ReportedAsync();
+            var confirmation = c.Chat.Telegram.LastMessageTo(c.Chat.ChatId);
+            var first = await c.Chat.SendAsync(c.Anna, "What is wrong with it?", replyTo: confirmation);
+            StringAssert.Contains(c.CopyOf(c.Ben).Text, "Reporter");
+            var second = await c.Chat.SendAsync(c.Reporter, "it is an ad", replyTo: first);
+            var third = await c.Chat.SendAsync(c.Ben, "I agree", replyTo: second);
+
+            c.Says("is on it");
+            CollectionAssert.Contains(Urls(c.CopyOf(c.Anna)), $"https://t.me/c/1234567890/{third.MessageId}");
+
+            // Members talking under the reported message is not about the report.
+            await c.Chat.SendAsync(c.Reporter, "nice site", replyTo: c.Spam);
+            CollectionAssert.Contains(Urls(c.CopyOf(c.Anna)), $"https://t.me/c/1234567890/{third.MessageId}");
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_APostWithoutReplying_MayBeTheAnswer_ForTenMinutes()
+        {
+            await using var c = await ReportedAsync();
+            await c.Chat.SendAsync(c.Anna, "Why?", replyTo: c.Spam);
+            await c.Chat.SendAsync(c.Reporter, "hello all");
+            c.Says("no reply yet");
+            var post = await c.Chat.SendAsync(c.Tom, "it was a mistake");
+            c.Says("may be the answer");
+            CollectionAssert.Contains(Urls(c.CopyOf(c.Anna)), $"https://t.me/c/1234567890/{post.MessageId}");
+
+            await c.Chat.SendAsync(c.Anna, "And the second one?", replyTo: c.Spam);
+            await c.Chat.AdvanceAsync(System.TimeSpan.FromMinutes(11));
+            await c.Chat.SendAsync(c.Tom, "good evening");
+            c.Says("no reply yet");
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_ActionsByButtonAndCommand_ThenSolved_KeepsTheLatestLink()
+        {
+            await using var c = await ReportedAsync();
+            var note = await c.Chat.SendAsync(c.Anna, "please stop", replyTo: c.Spam);
+            await c.Chat.PressAsync(c.Anna, c.CopyOf(c.Anna), "delflag:");
+            c.Says("Message deleted by");
+            await c.Chat.SendAsync(c.Ben, "/ban", replyTo: c.Spam);
+            c.Says("Banned by");
+            StringAssert.Contains(c.CopyOf(c.Anna).Text, "Ben");
+
+            await c.Chat.PressAsync(c.Ben, c.CopyOf(c.Ben), "solveflag:");
+            c.Says("This has been solved by");
+            CollectionAssert.AreEqual(new[] { $"https://t.me/c/1234567890/{note.MessageId}" }, Urls(c.CopyOf(c.Anna)));
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_ManyReplies_AreOneEdit_AndSolvedIsNeverPutBack()
+        {
+            await using var c = await ReportedAsync();
+            await c.Chat.PressAsync(c.Anna, c.CopyOf(c.Anna), "takeflag:");
+            var before = c.Edits;
+            for (var i = 0; i < 8; i++) c.Chat.Deliver(c.Chat.Text(c.Anna, $"note {i}", c.Spam));
+            await c.Chat.CompleteAsync();
+            Assert.AreEqual(before + 2, c.Edits, "One edit for each of the two admins.");
+
+            c.Chat.Deliver(c.Chat.Text(c.Anna, "one more", c.Spam));
+            await c.Chat.SettleAsync(flush: false);
+            c.Chat.DeliverPress(c.Ben, c.CopyOf(c.Ben), $"solveflag:{c.Chat.ChatId}:{c.Report.MessageId}");
+            await c.Chat.CompleteAsync();
+            await c.Chat.AdvanceAsync(System.TimeSpan.FromMinutes(2));
+            c.Says("This has been solved by");
+            Assert.AreEqual(0, c.Chat.Telegram.LimitRefusals.Count);
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_A429_IsTriedAgain_AndABlockedAdminIsLeftOut()
+        {
+            await using var c = await ReportedAsync();
+            c.Chat.Telegram.SetNotStarted(c.Ben.Id);
+            c.Chat.Telegram.StartMessageStorm(System.TimeSpan.FromSeconds(15), retryAfter: 20);
+            await c.Chat.PressAsync(c.Anna, c.CopyOf(c.Anna), "takeflag:");
+            await c.Chat.AdvanceAsync(System.TimeSpan.FromMinutes(2));
+
+            StringAssert.Contains(c.CopyOf(c.Anna).Text, "is on it");
+            StringAssert.Contains(c.CopyOf(c.Ben).Text, "Nobody is on this yet");
+            AssertNoErrors(c.Chat);
+        }
+
+        [TestMethod]
+        public async Task Status_SurvivesARestart_AndEndsAfterTwoDays()
+        {
+            await using var c = await ReportedAsync();
+            var question = await c.Chat.SendAsync(c.Anna, "Why?", replyTo: c.Spam);
+            Enforcer5.Helpers.ReportStatus.ResetForTests();
+            await c.Chat.CrashAndRestartAsync();
+            await c.Chat.SendAsync(c.Tom, "Sorry", replyTo: question);
+            c.Says("replied to");
+
+            await c.Chat.AdvanceAsync(System.TimeSpan.FromHours(49));
+            var edits = c.Edits;
+            await c.Chat.SendAsync(c.Anna, "ok", replyTo: question);
+            Assert.AreEqual(edits, c.Edits);
+            // Still solvable, by the copies kept with the report.
+            await c.Chat.SendAsync(c.Anna, $"/solved {c.Report.MessageId}");
+            c.Says("This has been solved by");
+            AssertNoErrors(c.Chat);
+        }
     }
 }

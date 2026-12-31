@@ -437,7 +437,8 @@ namespace Enforcer5
         // Report buttons, with the position of the report's message id in their callback data.
         private static readonly Dictionary<string, int> ReportCallbacks = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["banflag"] = 3, ["kickflag"] = 3, ["warnflag"] = 3, ["delflag"] = 3, ["solveflag"] = 2
+            ["banflag"] = 3, ["kickflag"] = 3, ["warnflag"] = 3, ["delflag"] = 3, ["solveflag"] = 2,
+            [ReportStatus.TakeTrigger] = 2
         };
 
         /// <summary>

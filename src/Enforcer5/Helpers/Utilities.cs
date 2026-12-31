@@ -713,6 +713,9 @@ namespace Enforcer5.Helpers
             BindHandlers();
             // The menus Telegram shows, from the commands' attributes; in the background, never in the way.
             Dispatch(CommandMenus.SyncAndReportAsync, "CommandMenus");
+            // Reports being followed from before a restart, before the first reply about one comes in.
+            await ReportStatus.LoadAsync();
+
             // Now we can start receiving. ReceiveAsync runs the long-polling loop until cancelled;
             // it restarts internally on transient errors, so no watchdog timer is needed.
             LogHelper.Info($"Starting ID = {offset + 1}");

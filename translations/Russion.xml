@@ -1682,6 +1682,9 @@ $title - заменяется названием группы.
   <string key="reportHandled">
     <value>🤖 Бот уже справился</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Игнорировать источник</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ Предупреждён(а): {0}</value>
   </string>
@@ -2842,5 +2845,35 @@ $title - заменяется названием группы.
   </string>
   <string key="cmdmytempbans">
     <value>Твои временные баны и когда они закончатся</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 Этим пока никто не занимается</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 Занимается {0} · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 Вопрос от {0} к {1}, ответа пока нет · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 Ответ от {0} для {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 Новое сообщение от {0}, возможно, ответ для {1} · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 Я займусь</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ К последнему сообщению</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0}: ответ вам по жалобе #r{1}</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 Кикнут(а): {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Сообщение удалено: {0}</value>
   </string>
 </strings>

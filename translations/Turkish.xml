@@ -1928,6 +1928,9 @@
   <string key="reportHandled">
     <value>🤖 Bot halletti</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Kaynağı yok say</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ {0} tarafından uyarıldı</value>
   </string>
@@ -3092,5 +3095,35 @@
   </string>
   <string key="cmdmytempbans">
     <value>Geçici yasakların ve ne zaman bitecekleri</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 Henüz kimse ilgilenmiyor</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} ilgileniyor · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0}, {1} kişisine sordu, henüz yanıt yok · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0}, {1} kişisine yanıt verdi · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} sonrasında yazdı, {1} için yanıt olabilir · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 Ben ilgileniyorum</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ En yeniye git</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0}, #r{1} raporu hakkında size yanıt verdi</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 {0} tarafından atıldı</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Mesaj {0} tarafından silindi</value>
   </string>
 </strings>

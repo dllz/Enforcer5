@@ -1905,6 +1905,9 @@ exaple: /{0}
   <string key="reportHandled">
     <value>🤖 ربات رسیدگی کرد</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 نادیده گرفتن منبع</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ هشدار داده شد توسط {0}</value>
   </string>
@@ -3103,5 +3106,35 @@ exaple: /{0}
   </string>
   <string key="cmdmytempbans">
     <value>بن‌های موقت شما و زمان پایانشان</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 هنوز کسی به این رسیدگی نمی‌کند</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} در حال رسیدگی است · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} از {1} پرسید، هنوز پاسخی نیامده · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} به {1} پاسخ داد · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} پس از آن پیام داد، شاید پاسخ به {1} باشد · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 من رسیدگی می‌کنم</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ برو به آخرین پیام</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} درباره گزارش #r{1} به شما پاسخ داد</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 اخراج شد توسط {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 پیام حذف شد توسط {0}</value>
   </string>
 </strings>

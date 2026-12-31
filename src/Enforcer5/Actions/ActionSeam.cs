@@ -82,6 +82,7 @@ namespace Enforcer5.Actions
             }
             ActionHooks.After(result);
             MemberNotices.After(result);
+            ReportStatus.After(result);
             return result;
         }
 

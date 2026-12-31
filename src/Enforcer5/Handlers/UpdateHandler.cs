@@ -240,6 +240,8 @@ namespace Enforcer5.Handlers
                     if (!fromBot) background.Add(CollectStats(ctx));
                     // Who is around, for the edits watched after it (Detection/EditAudience).
                     if (ctx.IsGroup) Detection.EditAudience.Saw(update.Message);
+                    // Replies about a report, for its copies in the admins' private chats (Helpers/ReportStatus).
+                    if (ctx.IsGroup && !fromBot) ReportStatus.OnMessage(update.Message);
 
                     var moderate = ctx.IsGroup && ctx.Complete && !extraOnly;
                     if (moderate)

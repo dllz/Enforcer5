@@ -2138,6 +2138,9 @@
   <string key="reportHandled">
     <value>🤖 Sudah ditangani bot</value>
   </string>
+  <string key="reportIgnoreSource">
+    <value>🙈 Abaikan sumber</value>
+  </string>
   <string key="reportDecided_warn">
     <value>⚠️ Diperingatkan oleh {0}</value>
   </string>
@@ -3334,5 +3337,35 @@
   </string>
   <string key="cmdmytempbans">
     <value>Blokir sementaramu dan kapan berakhir</value>
+  </string>
+  <string key="reportNobody">
+    <value>🔴 Belum ada yang menangani ini</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} sedang menanganinya · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} bertanya kepada {1}, belum ada balasan · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} membalas {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} mengirim pesan setelahnya, mungkin jawaban untuk {1} · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 Saya tangani</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ Ke pesan terbaru</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} membalas Anda tentang laporan #r{1}</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 Dikeluarkan oleh {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Pesan dihapus oleh {0}</value>
   </string>
 </strings>

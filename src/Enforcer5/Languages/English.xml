@@ -4345,4 +4345,34 @@ Joined: {0} · muted: {1} · banned: {2}</value>
   <string key="cmdmytempbans">
     <value>Your running tempbans and when they end</value>
   </string>
+  <string key="reportNobody">
+    <value>🔴 Nobody is on this yet</value>
+  </string>
+  <string key="reportOnIt">
+    <value>🟡 {0} is on it · {1}</value>
+  </string>
+  <string key="reportAsked">
+    <value>🟡 {0} asked {1}, no reply yet · {2}</value>
+  </string>
+  <string key="reportAnswered">
+    <value>🟢 {0} replied to {1} · {2}</value>
+  </string>
+  <string key="reportMaybeAnswered">
+    <value>🟢 {0} posted since, may be the answer to {1} · {2}</value>
+  </string>
+  <string key="reportTake">
+    <value>🙋 I'm on it</value>
+  </string>
+  <string key="reportGoToLatest">
+    <value>⤵️ Go to latest</value>
+  </string>
+  <string key="reportAnswerNotice">
+    <value>💬 {0} replied to you about report #r{1}</value>
+  </string>
+  <string key="reportDecided_kick">
+    <value>👢 Kicked by {0}</value>
+  </string>
+  <string key="reportDecided_delete">
+    <value>🗑 Message deleted by {0}</value>
+  </string>
 </strings>
