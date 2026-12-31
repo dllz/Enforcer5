@@ -419,6 +419,16 @@ tests by deleting the rows of the filled tables: TRUNCATE took 0.7 s a test) and
 `synchronous_commit` off: subprod takes 250-800 ms to flush a commit, which made a single raid
 scenario take minutes.
 
+**Before every push:** `enf-sql subprod --run -- tools/prepush.sh`, after committing. It runs the whole suite with
+the database in both configs, and the 500-seed chaos run when enforcement, raid or rate limit code changed; push only
+when it ends in `READY`. The image build skips every test that needs the database, more than half of them.
+
+**State between tests:** a class that keeps something in a static gets a `ResetForTests` that clears its own state
+and nobody else's. `Harness/BotState` finds them by reflection and runs them all before and after each harness, and at
+a simulated restart; `BotStateTests` fails for a class with a concurrent collection and no reset. Work that waits on
+several things at once uses `Bot.AllAsync`, not `Task.WhenAll`, or the harness moves its clock while one still runs.
+`ClockUseTests` fails on real time outside the files it lists.
+
 **The whole suite with the database:** `enf-sql subprod --run -- tools/test.sh [shards] [config]`
 splits the test classes over 6 processes (`ENFORCER_TEST_SHARDS`; subprod's role allows 64 connections
 since 2026-11-04), balanced by each class's time in the last run, about 2 minutes against about 5 in one
