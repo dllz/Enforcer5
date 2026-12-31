@@ -249,7 +249,6 @@ namespace Enforcer5.Raids
                 _draining = false;
                 _lookups = 0;
             }
-            LookupPacer.ResetForTests();
         }
     }
 }

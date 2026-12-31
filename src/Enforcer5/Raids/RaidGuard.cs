@@ -1445,11 +1445,6 @@ namespace Enforcer5.Raids
                 SavePending.Clear();
             }
             Limits = new RaidLimits();
-            MentionResolver.ResetForTests();
-            Detection.Profiles.ResetForTests();
-            AdminDirectory.ResetForTests();
-            ChatDetails.ResetForTests();
-            LogDigest.ResetForTests();
         }
 
         /// <summary>Reloads the incidents from Redis, as a restart does. For tests.</summary>

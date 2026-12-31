@@ -345,30 +345,6 @@ namespace Enforcer5.Detection
         internal static void ResetForTests()
         {
             StartingObservation.Clear();
-            EditWatch.ResetForTests();
-            EditAudience.ResetForTests();
-            MemberScores.ResetForTests();
-            Fines.ResetForTests();
-            AllowedContent.ResetForTests();
-            TrustOverrides.ResetForTests();
-            MessageSigns.ResetForTests();
-            NameSigns.ResetForTests();
-            ProfileSigns.ResetForTests();
-            BannedMedia.ResetForTests();
-            NearMisses.ResetForTests();
-            MemberData.ResetForTests();
-            Reputation.SetForTests(System.Array.Empty<string>());
-            DetectionReports.ResetForTests();
-            DetectionRecorder.ResetForTests();
-            GroupBots.ResetForTests();
-            BotGuard.ResetForTests();
-            NsfwSigns.ResetForTests();
-            CustomEmojis.ResetForTests();
-            NsfwEmojiSets.ResetForTests();
-            Images.ImageScans.ResetForTests();
-            Ml.Embeddings.ResetForTests();
-            SimilarToBanned.ResetForTests();
-            QueueStatus.ResetForTests();
         }
     }
 }

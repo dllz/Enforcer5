@@ -562,7 +562,6 @@ namespace Enforcer5.Detection
             Removed.Clear();
             Joins.Clear();
             Summonings.Clear();
-            BotTrustPrompt.ResetForTests();
         }
     }
 }

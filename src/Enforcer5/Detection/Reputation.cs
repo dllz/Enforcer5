@@ -84,6 +84,8 @@ namespace Enforcer5.Detection
             return host is "t.me" or "telegram.me" or "telegram.dog" or "telegram.org" ? null : host;
         }
 
+        internal static void ResetForTests() => SetForTests(System.Array.Empty<string>());
+
         internal static void SetForTests(IEnumerable<string> bad)
         {
             _bad = bad.ToHashSet();

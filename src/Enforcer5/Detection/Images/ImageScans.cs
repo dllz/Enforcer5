@@ -178,8 +178,9 @@ namespace Enforcer5.Detection.Images
         private static async Task<NsfwScore> ScoreWithinLimitAsync(Item item)
         {
             var cancel = new CancellationTokenSource();
-            // Dispatched work of its own, so the harness sees it running while the queue waits on the clock for it.
-            var result = new TaskCompletionSource<NsfwScore>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Dispatched work of its own, so the harness sees it running while the queue waits on the clock for it. Its result ends
+            // that wait before this work ends (no asynchronous continuations), or nothing would seem to run in between.
+            var result = new TaskCompletionSource<NsfwScore>();
             Bot.Dispatch(async () =>
             {
                 try

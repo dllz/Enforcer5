@@ -184,15 +184,14 @@ namespace Enforcer5.Detection
             var files = await CustomEmojis.ResolveAsync(toScore.Select(e => e.Id).ToList(), withFiles: true);
             foreach (var batch in toScore.Chunk(ScoredAtOnce))
             {
-                var scoring = batch.Select(async e =>
+                var scores = await Bot.AllAsync(batch.Select(e => (Func<Task<(CustomEmojis.Emoji e, NsfwScore)>>)(async () =>
                 {
                     var sticker = files.GetValueOrDefault(e.Id)?.Sticker;
                     if (sticker == null || NsfwSigns.Pick(new Message { Sticker = sticker }) is not { } picked) return (e, (NsfwScore)null);
                     var (_, score) = await NsfwSigns.ScorePickedAsync(picked with { Kind = "custom_emoji" }, thresholds: thresholds);
                     if (score != null) await CustomEmojis.ScoredAsync(files[e.Id], (float)score.Nsfw, model);
                     return (e, score);
-                }).ToList();
-                var scores = await Task.WhenAll(scoring);
+                })).ToList());
                 var flagged = scores.Where(s => s.Item2 != null && s.Item2.Flagged(thresholds)).OrderByDescending(s => s.Item2.Nsfw).FirstOrDefault();
                 if (flagged.Item2 != null) return (files[flagged.e.Id], flagged.Item2);
             }

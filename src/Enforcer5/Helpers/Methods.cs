@@ -231,6 +231,12 @@ namespace Enforcer5.Helpers
         private const int LanguageCacheLimit = 100000;
         private static int _chatLanguageCount;
 
+        internal static void ResetForTests()
+        {
+            _chatLanguage.Clear();
+            Volatile.Write(ref _chatLanguageCount, 0);
+        }
+
         private static string CacheLanguage(long chatId, RedisValue value)
         {
             var name = value.HasValue ? value.ToString() : null;

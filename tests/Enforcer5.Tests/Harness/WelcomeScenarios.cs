@@ -172,7 +172,7 @@ namespace Enforcer5.Tests.Harness
             for (var i = 0; i < 5; i++)
             {
                 await chat.JoinAsync(joiner);
-                Enforcer5.Service.ResetWelcomesForTests(); // a new join, not the same one told twice
+                Enforcer5.Service.ResetForTests(); // a new join, not the same one told twice
                 await chat.AdvanceAsync(System.TimeSpan.FromSeconds(20));
             }
 

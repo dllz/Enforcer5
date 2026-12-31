@@ -51,14 +51,10 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Helpers.Redis.UseForTests(bot.Redis.Object);
             Bot.UseClient(bot.Telegram);
             Bot.Me = HarnessChat.BotUser;
-            Announcements.ResetForTests();
-            CommandGate.ResetForTests();
-            FloodTracker.ResetForTests();
-            BotRights.ResetForTests();
+            BotState.ResetAll();
             ErrorReporter.Observer = report => bot._errors.Enqueue(report);
             // A kick's message in the group (KickNotices) is read from the language files.
             if (!Program.LangaugeList.Any()) Methods.IntialiseLanguages();
-            EnforcementQueue.ResetForTests();
             EnforcementQueue.Start(bot._queueStop.Token);
             await bot.SettleAsync();
             return bot;
@@ -94,7 +90,7 @@ namespace Enforcer5.Tests.Harness
 
         internal async Task CrashAndRestartAsync()
         {
-            EnforcementQueue.CrashForTests();
+            BotState.Crash();
             await SettleAsync();
             _queueStop = new CancellationTokenSource();
             EnforcementQueue.Start(_queueStop.Token);
@@ -107,11 +103,11 @@ namespace Enforcer5.Tests.Harness
             EnforcementQueue.ResetForTests();
             // Let whatever still waits on this clock run out, so nothing is left for the next test.
             try { await HarnessTime.CompleteAsync(Clock, TimeSpan.FromHours(2)); } catch (TimeoutException) { }
-            Announcements.ResetForTests();
             ErrorReporter.Observer = _previousObserver;
             Bot.Api = _previousApi;
             Bot.Me = _previousMe;
             Enforcer5.Helpers.Clock.UseForTests(null);
+            BotState.ResetAll();
         }
     }
 }

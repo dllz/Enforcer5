@@ -434,6 +434,34 @@ namespace Enforcer5.Helpers
         /// <summary>The dispatched work this flow belongs to, or null.</summary>
         internal static WorkUnit CurrentWork => _unit.Value;
 
+        /// <summary>
+        /// Runs <paramref name="branches"/> at once from dispatched work and waits for all of them. Each counts as work
+        /// of its own and the caller as waiting: branches waiting under one count would hide work that still runs, and
+        /// the harness would move its clock on too early. Use it instead of Task.WhenAll when the branches wait.
+        /// </summary>
+        internal static async Task<T[]> AllAsync<T>(IReadOnlyCollection<Func<Task<T>>> branches, [CallerMemberName] string name = "")
+        {
+            if (branches.Count == 0) return Array.Empty<T>();
+            var left = branches.Count;
+            Clock.Park();
+            return await Task.WhenAll(branches.Select(async branch =>
+            {
+                Interlocked.Increment(ref _inFlight);
+                var unit = new WorkUnit(name);
+                _unit.Value = unit;
+                try
+                {
+                    return await branch();
+                }
+                finally
+                {
+                    // The caller runs again before the last branch stops counting, so there is no moment between.
+                    if (Interlocked.Decrement(ref left) == 0) Clock.Unpark();
+                    unit.End();
+                }
+            }).ToList());
+        }
+
         // Background loops started by StartService; they never finish while the bot runs.
         private static int _services;
 

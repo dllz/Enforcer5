@@ -146,33 +146,18 @@ namespace Enforcer5.Tests.Harness
             _world.Database = new PostgresDatabase(new Npgsql.NpgsqlConnectionStringBuilder(_world.ConnectionString)
                 { Pooling = true, MinPoolSize = 0, MaxPoolSize = 4 }.ConnectionString);
             PostgresStorage.UseForTests(_world.Database);
+            Enforcer5.Helpers.Clock.UseForTests(Clock);
+            BotState.ResetAll();
             // Global bans run from memory, loaded from PostgreSQL (empty here) as at startup.
-            GlobalBans.ResetForTests();
             await GlobalBans.ReloadAsync();
 
-            Enforcer5.Helpers.Clock.UseForTests(Clock);
-            Enforcer5.Detection.DetectionSettings.ResetForTests();
-            Enforcer5.Detection.DetectionEngine.ResetForTests();
-            Enforcer5.Detection.AdminChats.ResetForTests();
-            Enforcer5.Accounts.AccountLinks.ResetForTests();
-            Enforcer5.Accounts.AccountSuggestions.ResetForTests();
             Hashes.Install(Redis);
             Keys.Install(Redis);
             Enforcer5.Helpers.Redis.UseForTests(Redis.Object);
             Bot.UseClient(Telegram);
             _world.PreviousFiles = Bot.Files;
             Bot.Files = Files;
-            Announcements.ResetForTests();
-            CommandGate.ResetForTests();
-            FloodTracker.ResetForTests();
-            MemberEvents.ResetForTests();
-            Service.ResetWelcomesForTests();
-            MemberTrust.SetNormsForTests(null);
-            Enforcer5.Raids.RaidTelemetry.ResetForTests();
-            BotRights.ResetForTests();
-            MutedGroups.ResetForTests();
             MutedGroups.Start();
-            GroupMigration.ResetForTests();
             Bot.Me = BotUser;
             Bot.StartTime = Clock.UtcNow.AddMinutes(-1);
             Bot.BindHandlers();
@@ -180,23 +165,13 @@ namespace Enforcer5.Tests.Harness
                 Methods.IntialiseLanguages();
             ErrorReporter.Observer = report => _world.Errors.Enqueue(report);
             Telegram.SetMember(ChatId, BotUser.Id, MemberState.Administrator);
-            Enforcer5.Enforcement.EnforcementQueue.ResetForTests();
             Enforcer5.Enforcement.EnforcementQueue.Start(_world.QueueStop.Token);
-            LogQueue.ResetForTests();
-            Enforcer5.Raids.RaidGuard.ResetForTests();
             Enforcer5.Raids.RaidGuard.Start(_world.QueueStop.Token);
             Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             Enforcer5.Joins.JoinLog.Start(_world.QueueStop.Token);
-            Enforcer5.Actions.MemberNotices.ResetForTests();
-            ReportStatus.ResetForTests();
             Enforcer5.Actions.MemberNotices.Start(_world.QueueStop.Token);
-            Enforcer5.Actions.Batches.ResetForTests();
-            (Enforcer5.Data.Repositories.Warns as WarnStore)?.ResetForTests();
             // The role lists from PostgreSQL (empty); each group's old Redis sets are imported on its first use.
-            Roles.ResetForTests();
             await Roles.LoadAsync();
-            GroupConfigs.ResetForTests();
-            Enforcer5.Joins.WerewolfStats.ResetForTests();
             Enforcer5.Joins.JoinSetup.Page = _ => Task.FromResult("<div class=\"tgme_page_title\">A group</div>"); // never the network
 #if PREMIUM
             // The premium edition only serves groups on its list: every harness group is on it.
@@ -204,16 +179,12 @@ namespace Enforcer5.Tests.Harness
 #endif
             if (Enforcer5.Data.Repositories.Tempbans is TempbanStore tempbans)
             {
-                tempbans.ResetForTests();
                 await tempbans.StartUpAsync(Clock.UtcNow);
             }
             if (Enforcer5.Data.Repositories.Mutes is MuteStore mutes)
             {
-                mutes.ResetForTests();
                 await mutes.LoadQueueAsync();
             }
-            // Detection everywhere, as the scenarios were written; DetectionPilotScenarios turn the pilot on.
-            Enforcer5.Detection.DetectionPilot.ResetForTests();
             await SettleAsync();
         }
 
@@ -224,32 +195,22 @@ namespace Enforcer5.Tests.Harness
         internal async Task CrashAndRestartAsync()
         {
             _world.QueueStop.Cancel();
-            Enforcer5.Enforcement.EnforcementQueue.CrashForTests();
-            BotRights.ResetForTests();
-            AdminDirectory.ResetForTests(); // the admin lists are in memory only
-            Enforcer5.Actions.Batches.ResetForTests();
-            LogQueue.ResetForTests();
-            Enforcer5.Raids.RaidGuard.ResetForTests();
+            BotState.Crash();
             // What a group's settings were in memory, and the members' scores; the Redis cache and
             // PostgreSQL keep the rest.
-            Enforcer5.Detection.DetectionSettings.ResetForTests();
-            Enforcer5.Detection.DetectionEngine.ResetForTests();
+            await GlobalBans.ReloadAsync();
+            await Enforcer5.Detection.AdminChats.ReloadAsync();
             await Enforcer5.Detection.TrustOverrides.ReloadAsync();
-            Enforcer5.Accounts.AccountLinks.ResetForTests();
             await Enforcer5.Accounts.AccountLinks.ReloadAsync();
             await Enforcer5.Detection.BotGuard.ReloadAsync();
-            Roles.ResetForTests();
             await Roles.LoadAsync();
-            GroupConfigs.ResetForTests();
             await GroupConfigs.LoadQueueAsync();
             if (Enforcer5.Data.Repositories.Tempbans is TempbanStore tempbans)
             {
-                tempbans.ResetForTests();
                 await tempbans.StartUpAsync(Clock.UtcNow);
             }
             if (Enforcer5.Data.Repositories.Mutes is MuteStore mutes)
             {
-                mutes.ResetForTests();
                 await mutes.LoadQueueAsync();
             }
             await SettleAsync();
@@ -258,8 +219,6 @@ namespace Enforcer5.Tests.Harness
             Enforcer5.Raids.RaidGuard.Start(_world.QueueStop.Token);
             Enforcer5.Detection.EditWatch.Start(_world.QueueStop.Token);
             Enforcer5.Joins.JoinLog.Start(_world.QueueStop.Token);
-            Enforcer5.Actions.MemberNotices.ResetForTests();
-            ReportStatus.ResetForTests();
             Enforcer5.Actions.MemberNotices.Start(_world.QueueStop.Token);
             await LogQueue.StartAsync();
             await Enforcer5.Actions.Batches.ResumeAsync();
@@ -592,19 +551,10 @@ ORDER BY until_at", new { Edition = BanHistory.Edition, ChatId })).ToArray();
             ErrorReporter.Observer = _world.PreviousObserver;
             Bot.Api = _world.PreviousApi;
             Bot.Files = _world.PreviousFiles;
-            Announcements.ResetForTests();
-            LogQueue.ResetForTests();
             Bot.Me = _world.PreviousMe;
             Enforcer5.Helpers.Clock.UseForTests(null);
             PostgresStorage.UseForTests(null);
-            GlobalBans.ResetForTests();
-            Roles.ResetForTests();
-            GroupConfigs.ResetForTests();
-            Enforcer5.Detection.DetectionSettings.ResetForTests();
-            Enforcer5.Detection.DetectionEngine.ResetForTests();
-            Enforcer5.Detection.AdminChats.ResetForTests();
-            Enforcer5.Accounts.AccountLinks.ResetForTests();
-            Enforcer5.Accounts.AccountSuggestions.ResetForTests();
+            BotState.ResetAll();
             if (_world.Database != null) await _world.Database.DisposeAsync();
             if (_world.ConnectionString != null) await Storage.TestPostgres.ReleaseMigratedAsync(_world.ConnectionString);
         }

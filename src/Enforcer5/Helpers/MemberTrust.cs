@@ -167,6 +167,8 @@ namespace Enforcer5.Helpers
         private static long? Long(RedisValue[] values, int i) =>
             values.Length > i && values[i].HasValue && long.TryParse(values[i].ToString(), out var v) ? v : null;
 
+        internal static void ResetForTests() => Norms.Clear();
+
         /// <summary>Uses these norms, for tests.</summary>
         internal static void SetNormsForTests(GroupNorms norms)
         {

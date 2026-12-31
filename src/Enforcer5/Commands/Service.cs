@@ -220,7 +220,7 @@ namespace Enforcer5
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<(long Chat, long User), DateTime> Welcomed = new();
 
-        internal static void ResetWelcomesForTests() => Welcomed.Clear();
+        internal static void ResetForTests() => Welcomed.Clear();
 
         private static bool ClaimWelcome(long chatId, long userId)
         {

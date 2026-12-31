@@ -39,6 +39,8 @@ namespace Enforcer5
 
         private static readonly ConcurrentDictionary<string, BlockChoice> BlockChoices = new();
 
+        internal static void ResetForTests() => BlockChoices.Clear();
+
         [Command(Trigger = "block", InGroupOnly = true, GroupAdminOnly = true)]
         public static void Block(Update update, string[] args)
         {
