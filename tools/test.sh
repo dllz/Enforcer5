@@ -20,7 +20,7 @@ times=${ENFORCER_TEST_TIMES:-${XDG_CACHE_HOME:-$HOME/.cache}/enforcer-test-times
 
 cd "$(dirname "$0")/.."
 mkdir -p "$out"
-rm -f "$out"/log-*.txt "$out"/results-*.trx
+rm -f "$out"/log-*.txt "$out"/results-*.trx "$out"/database-*.txt
 
 [ -z "${ENFORCER_TEST_POSTGRES:-}" ] && echo "ENFORCER_TEST_POSTGRES is not set: the PostgreSQL tests are skipped." >&2
 
@@ -59,6 +59,7 @@ start=$(date +%s)
 pids=()
 for ((s = 0; s < shards; s++)); do
   [ -z "${filters[$s]:-}" ] && continue
+  ENFORCER_TEST_DATABASE="enforcer_test_$((s + 1))" ENFORCER_TEST_DATABASE_NOTE="$out/database-$s.txt" \
   dotnet test Enforcer5.slnx -c "$config" --no-build --filter "${filters[$s]}" \
     --logger "trx;LogFileName=$out/results-$s.trx" >"$out/log-$s.txt" 2>&1 &
   pids+=($!)
@@ -67,6 +68,11 @@ done
 # Waits on the processes started above only (never pgrep, which can match this script itself).
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+
+# Which database the processes used: their own (tools/test-databases.sql), or the shared one, where they wait for
+# each other's locks. No notes: no database at all.
+shared=$(cat "$out"/database-*.txt 2>/dev/null | grep -c shared)
+[ "$shared" -gt 0 ] && echo "$shared of ${#pids[@]} processes shared a database, which is slower: see tools/test-databases.sql."
 
 # Seconds per class from this run, for the next run's split. Only with the database: without it the
 # PostgreSQL tests are skipped, and their time says nothing.

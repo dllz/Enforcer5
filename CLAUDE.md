@@ -429,6 +429,10 @@ a simulated restart; `BotStateTests` fails for a class with a concurrent collect
 several things at once uses `Bot.AllAsync`, not `Task.WhenAll`, or the harness moves its clock while one still runs.
 `ClockUseTests` fails on real time outside the files it lists.
 
+**A database per test process:** `tools/test-databases.sql` (once, by a superuser) makes `enforcer_test_1` to `_6`, which
+`tools/test.sh` and `tools/chaos.sh` give their processes one each. Advisory locks hold for a whole database, so
+processes sharing one wait for each other. A process without its own uses the shared one, and the script says so.
+
 **The whole suite with the database:** `enf-sql subprod --run -- tools/test.sh [shards] [config]`
 splits the test classes over 6 processes (`ENFORCER_TEST_SHARDS`; subprod's role allows 64 connections
 since 2026-11-04), balanced by each class's time in the last run, about 2 minutes against about 5 in one

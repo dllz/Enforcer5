@@ -77,9 +77,34 @@ namespace Enforcer5.Tests.Storage
     {
         internal const string ConnectionVariable = "ENFORCER_TEST_POSTGRES";
 
+        /// <summary>A database for this test process alone, by name (tools/test.sh and tools/chaos.sh set it).</summary>
+        internal const string DatabaseVariable = "ENFORCER_TEST_DATABASE";
+
+        private static readonly Lazy<Task<string>> Base = new(ResolveBaseAsync);
+
+        private static Task<string> BaseAsync() => Base.Value;
+
+        // The repositories' advisory locks hold for a whole database, whatever the schema, so test processes sharing one
+        // wait for each other (2026-12-31: 1 to 2 connections at any moment). Where the process's own database exists
+        // (tools/test-databases.sql) its schemas go there, else in the shared one.
+        private static async Task<string> ResolveBaseAsync()
+        {
+            var shared = Environment.GetEnvironmentVariable(ConnectionVariable);
+            var own = Environment.GetEnvironmentVariable(DatabaseVariable);
+            if (string.IsNullOrWhiteSpace(shared) || string.IsNullOrWhiteSpace(own)) return shared;
+            await using var connection = new NpgsqlConnection(Unpooled(shared));
+            await connection.OpenAsync();
+            var usable = await connection.ExecuteScalarAsync<bool>(
+                "SELECT coalesce((SELECT has_database_privilege(oid, 'CREATE') FROM pg_database WHERE datname = @own), false)", new { own });
+            // For the script's summary: which of its processes had one.
+            if (Environment.GetEnvironmentVariable(DatabaseVariable + "_NOTE") is { Length: > 0 } note)
+                await System.IO.File.WriteAllTextAsync(note, usable ? "own\n" : "shared\n");
+            return usable ? new NpgsqlConnectionStringBuilder(shared) { Database = own }.ConnectionString : shared;
+        }
+
         internal static async Task<string> CreateSchemaAsync()
         {
-            var baseConnection = Environment.GetEnvironmentVariable(ConnectionVariable);
+            var baseConnection = await BaseAsync();
             if (string.IsNullOrWhiteSpace(baseConnection))
                 Assert.Inconclusive($"Set {ConnectionVariable} to run the PostgreSQL tests.");
             var schema = $"enforcer_test_{Guid.NewGuid():N}";
@@ -208,7 +233,7 @@ namespace Enforcer5.Tests.Storage
         internal static async Task DropSchemaAsync(string connectionString)
         {
             var schema = new NpgsqlConnectionStringBuilder(connectionString).SearchPath;
-            await using var admin = new NpgsqlConnection(Unpooled(Environment.GetEnvironmentVariable(ConnectionVariable)));
+            await using var admin = new NpgsqlConnection(Unpooled(await BaseAsync()));
             await admin.OpenAsync();
             await admin.ExecuteAsync($"DROP SCHEMA \"{schema}\" CASCADE");
         }
