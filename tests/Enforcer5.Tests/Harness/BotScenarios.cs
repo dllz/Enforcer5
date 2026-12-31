@@ -359,7 +359,7 @@ WHERE a.telegram_user_id = @Id ORDER BY d.detection_id", new { user.Id })).ToArr
             Assert.IsFalse(BotGuard.IsTrustedEverywhere(gifBot.Id));
             CollectionAssert.AreEqual(new[] { "asked", "trusted" }, (await Events(chat)).Select(e => e.Kind).ToArray());
 
-            await chat.AdvanceAsync(TimeSpan.FromDays(8));
+            await chat.JumpAsync(TimeSpan.FromDays(8));
             var sent = chat.Telegram.SentMessages.Count;
             await chat.PostAsync(ViaBot(chat, admin, gifBot));
             Assert.AreEqual(sent, chat.Telegram.SentMessages.Count, "trusted now: never asked again");
@@ -382,11 +382,11 @@ WHERE a.telegram_user_id = @Id ORDER BY d.detection_id", new { user.Id })).ToArr
             // A restart forgets memory; the week is read back from bot_events.
             BotTrustPrompt.ResetForTests();
             await BotGuard.ReloadAsync();
-            await chat.AdvanceAsync(TimeSpan.FromDays(6));
+            await chat.JumpAsync(TimeSpan.FromDays(6));
             await chat.PostAsync(ViaBot(chat, admin, gifBot));
             Assert.AreEqual(1, Questions(chat).Length, "not within the week");
 
-            await chat.AdvanceAsync(TimeSpan.FromDays(2));
+            await chat.JumpAsync(TimeSpan.FromDays(2));
             await chat.PostAsync(ViaBot(chat, admin, gifBot));
             Assert.AreEqual(2, Questions(chat).Length, "asked again after a week");
             AssertNoErrors(chat);

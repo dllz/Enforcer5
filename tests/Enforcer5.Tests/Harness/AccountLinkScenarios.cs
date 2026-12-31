@@ -48,7 +48,7 @@ namespace Enforcer5.Tests.Harness
             await chat.SendAsync(admin, "hello");
             await chat.SendAsync(old, "hello");
             chat.Hashes[$"{chat.ChatId}:users:{old.Id}", "msgs"] = "5000";
-            await chat.AdvanceAsync(TimeSpan.FromDays(10));
+            await chat.JumpAsync(TimeSpan.FromDays(10));
             var @new = chat.Add("Someone");
             await chat.SendAsync(@new, "hi, it is me");
             await chat.AdvanceAsync(TimeSpan.FromMinutes(2));
@@ -219,7 +219,7 @@ namespace Enforcer5.Tests.Harness
             await chat.PressAsync(admin, Question(chat, admin), $"accsug:{chat.ChatId}:{old.Id}:{second.Id}:no");
             CollectionAssert.AreEqual(new[] { "declined" }, await StatusesAsync(chat));
             var asked = chat.Telegram.SentMessages.Count(m => m.Chat.Id == admin.Id);
-            await chat.AdvanceAsync(TimeSpan.FromDays(61));
+            await chat.JumpAsync(TimeSpan.FromDays(61));
             await chat.JoinAsync(second);
             Assert.AreEqual(asked, chat.Telegram.SentMessages.Count(m => m.Chat.Id == admin.Id), "never asked again");
 

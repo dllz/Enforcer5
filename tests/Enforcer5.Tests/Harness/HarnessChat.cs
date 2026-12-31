@@ -527,6 +527,9 @@ ORDER BY until_at", new { Edition = BanHistory.Edition, ChatId })).ToArray();
         /// </summary>
         internal Task AdvanceAsync(TimeSpan by) => HarnessTime.AdvanceAsync(Clock, by);
 
+        /// <summary>Skips quiet time, for "ten days later": see <see cref="HarnessTime.JumpAsync"/>.</summary>
+        internal Task JumpAsync(TimeSpan by) => HarnessTime.JumpAsync(Clock, by);
+
         /// <summary>
         /// Changes the group's detection settings as a menu would (in PostgreSQL, importing the seeded
         /// Redis hashes first if the group has none yet).

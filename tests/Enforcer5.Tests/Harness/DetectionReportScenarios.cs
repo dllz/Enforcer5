@@ -176,7 +176,7 @@ WHERE a.telegram_user_id = @UserId ORDER BY l.label_id", new { UserId = userId }
             Assert.AreEqual(Methods.GetChatMessageLink(chat.ChatId, second.MessageId.ToString()), Buttons(edit).Single(b => b.Url != null).Url);
 
             // A day later it is a new report.
-            await chat.AdvanceAsync(TimeSpan.FromHours(24));
+            await chat.JumpAsync(TimeSpan.FromHours(24));
             await DetectionReports.ReportAsync(chat.ChatId, member.Id, second.MessageId, Reported.Name, null, 0);
             await chat.SettleAsync();
             Assert.AreEqual(2, ReportsTo(chat, admin.Id).Length);
@@ -248,7 +248,7 @@ WHERE a.telegram_user_id = @UserId ORDER BY l.label_id", new { UserId = userId }
             StringAssert.Contains(Edits(chat, admin.Id).Last().Text, "Marked as a false report by");
 
             await chat.CrashAndRestartAsync();
-            await chat.AdvanceAsync(TimeSpan.FromDays(2));
+            await chat.JumpAsync(TimeSpan.FromDays(2));
             Assert.IsNull(await DetectionEngine.HitAsync(chat.ChatId, member.Id, message, new SignHit(Reported.Name)), "fine for this sign");
             var other = SignCatalog.AddForTests("test_other_reported", 1, "report", report: true);
             Assert.IsNotNull(await DetectionEngine.HitAsync(chat.ChatId, member.Id, message, new SignHit(other.Name)));
@@ -353,7 +353,7 @@ WHERE a.telegram_user_id = @UserId ORDER BY l.label_id", new { UserId = userId }
             Assert.IsTrue((await Copies(chat)).All(c => c.Decision == "handled"));
 
             // Not exempt, unlike a false report: the same sign the next day is a new report.
-            await chat.AdvanceAsync(TimeSpan.FromDays(2));
+            await chat.JumpAsync(TimeSpan.FromDays(2));
             var again = await chat.SendAsync(member, "again");
             await Hit(chat, member, again, Reported);
             Assert.AreEqual(2, ReportsTo(chat, admin.Id).Length);

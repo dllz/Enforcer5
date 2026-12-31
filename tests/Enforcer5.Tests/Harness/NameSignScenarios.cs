@@ -146,7 +146,7 @@ WHERE d.sign IN ('name_impersonation', 'name_keyword') ORDER BY d.detection_id")
             var player = chat.Add("Player");
             await chat.SendAsync(admin, "special game tonight");
             await chat.SendAsync(player, "nice");
-            await chat.AdvanceAsync(TimeSpan.FromDays(10));
+            await chat.JumpAsync(TimeSpan.FromDays(10));
 
             // Both renamed for the game.
             var renamedAdmin = chat.Add("Rudolph", MemberState.Administrator);

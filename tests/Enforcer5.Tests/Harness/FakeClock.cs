@@ -95,6 +95,24 @@ namespace Enforcer5.Tests.Harness
             }
         }
 
+        /// <summary>
+        /// Moves time straight to <paramref name="target"/>: every timer due on the way becomes due then, once, however
+        /// often it would have fired. Fires nothing itself. Never moves time backwards.
+        /// </summary>
+        internal void JumpTo(DateTimeOffset target)
+        {
+            lock (_lock)
+            {
+                if (target <= _now) return;
+                _now = target;
+                foreach (var timer in _timers.Where(t => t.Due < target).OrderBy(t => t.Due).ThenBy(t => t.Sequence).ToList())
+                {
+                    timer.Due = target;
+                    timer.Sequence = ++_sequence;
+                }
+            }
+        }
+
         private void Schedule(FakeTimer timer, TimeSpan dueTime, TimeSpan period)
         {
             lock (_lock)

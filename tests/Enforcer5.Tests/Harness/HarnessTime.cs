@@ -60,6 +60,18 @@ namespace Enforcer5.Tests.Harness
         }
 
         /// <summary>
+        /// Skips <paramref name="by"/> of quiet time: what waited on the clock wakes once, at the end. A simulated day costs
+        /// 0.7 s in <see cref="AdvanceAsync"/>, nearly all of it raid checks with nothing to check. Only for a scenario that
+        /// needs time to have passed; one about what happens meanwhile uses <see cref="AdvanceAsync"/>.
+        /// </summary>
+        internal static async Task JumpAsync(FakeClock clock, TimeSpan by)
+        {
+            await SettleAsync(clock);
+            clock.JumpTo(clock.GetUtcNow() + by);
+            await SettleAsync(clock);
+        }
+
+        /// <summary>
         /// Lets simulated time run until everything dispatched has finished, background loops left
         /// out. At most <paramref name="limit"/> (10 minutes).
         /// </summary>

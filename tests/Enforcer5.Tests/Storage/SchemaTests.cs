@@ -115,9 +115,26 @@ namespace Enforcer5.Tests.Storage
         {
             if (Migrated.TryTake(out var reused)) return reused;
             var connectionString = await CreateSchemaAsync();
-            await Enforcer5.Storage.SchemaMigrationRunner.ApplyAsync(connectionString);
             AllMigrated.Add(connectionString);
+            await BuildAsync(connectionString);
             return connectionString;
+        }
+
+        /// <summary>
+        /// Runs every migration as one script in one transaction. <see cref="SchemaMigrationRunner"/> takes a lock on the
+        /// whole database, so the test processes, each with a schema of its own, waited for one another: up to 20 s at
+        /// the start of a run. SchemaMigrationTests runs the real thing and checks that both give the same schema.
+        /// </summary>
+        internal static async Task BuildAsync(string connectionString)
+        {
+            await using var context = EnforcerDbContextFactory.Create(connectionString);
+            var script = context.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>()
+                .GenerateScript(options: Microsoft.EntityFrameworkCore.Migrations.MigrationsSqlGenerationOptions.NoTransactions);
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            await connection.ExecuteAsync(script, transaction: transaction, commandTimeout: 120);
+            await transaction.CommitAsync();
         }
 
         /// <summary>
@@ -227,6 +244,45 @@ namespace Enforcer5.Tests.Storage
             {
                 await TestPostgres.DropSchemaAsync(connectionString);
             }
+        }
+
+        [TestMethod]
+        public async Task TheSchemaTestsUse_IsTheOneMigrationsMake()
+        {
+            var migrated = await TestPostgres.CreateSchemaAsync();
+            var built = await TestPostgres.CreateSchemaAsync();
+            try
+            {
+                await SchemaMigrationRunner.ApplyAsync(migrated);
+                await TestPostgres.BuildAsync(built);
+                var expected = await DescribeAsync(migrated);
+                Assert.IsTrue(expected.Count > 500, "The schema was not read.");
+                CollectionAssert.AreEqual(expected, await DescribeAsync(built));
+            }
+            finally
+            {
+                await TestPostgres.DropSchemaAsync(migrated);
+                await TestPostgres.DropSchemaAsync(built);
+            }
+        }
+
+        // Every column, constraint, index, sequence and applied migration, without the schema's own name.
+        private static async Task<List<string>> DescribeAsync(string connectionString)
+        {
+            var schema = new NpgsqlConnectionStringBuilder(connectionString).SearchPath;
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync();
+            return (await connection.QueryAsync<string>(@"
+SELECT line FROM (
+    SELECT concat_ws(' ', 'column', table_name, ordinal_position, column_name, udt_name, is_nullable, column_default, is_identity,
+        character_maximum_length, generation_expression) AS line FROM information_schema.columns WHERE table_schema = @schema
+    UNION ALL
+    SELECT concat_ws(' ', 'constraint', conrelid::regclass, conname, pg_get_constraintdef(oid)) FROM pg_constraint
+        WHERE connamespace = @schema::regnamespace
+    UNION ALL SELECT concat_ws(' ', 'index', indexdef) FROM pg_indexes WHERE schemaname = @schema
+    UNION ALL SELECT concat_ws(' ', 'sequence', sequencename, start_value, increment_by) FROM pg_sequences WHERE schemaname = @schema
+    UNION ALL SELECT concat_ws(' ', 'migration', ""MigrationId"") FROM ""__EFMigrationsHistory""
+) all_lines ORDER BY line COLLATE ""C""", new { schema })).Select(l => l.Replace(schema, "schema")).ToList();
         }
 
         [TestMethod]

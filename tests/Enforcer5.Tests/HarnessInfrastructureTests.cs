@@ -45,6 +45,26 @@ namespace Enforcer5.Tests
         }
 
         [TestMethod]
+        public void FakeClock_JumpTo_FiresEachDueTimerOnce_AtTheEnd()
+        {
+            var clock = new FakeClock(Start);
+            var fired = new System.Collections.Generic.List<(string, DateTimeOffset)>();
+            clock.CreateTimer(_ => fired.Add(("p", clock.GetUtcNow())), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+            clock.CreateTimer(_ => fired.Add(("a", clock.GetUtcNow())), null, TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+            clock.CreateTimer(_ => fired.Add(("later", clock.GetUtcNow())), null, TimeSpan.FromDays(2), Timeout.InfiniteTimeSpan);
+
+            var end = Start.AddDays(1);
+            clock.JumpTo(end);
+            Assert.AreEqual(0, fired.Count, "the harness fires them once all work is idle");
+            clock.AdvanceTo(end);
+
+            CollectionAssert.AreEqual(new[] { ("a", end), ("p", end) }, fired);
+            Assert.AreEqual(end.AddSeconds(3), clock.NextDue);
+            clock.JumpTo(Start);
+            Assert.AreEqual(end, clock.GetUtcNow(), "never backwards");
+        }
+
+        [TestMethod]
         public async Task Clock_WaitAsync_EndsWhenTheSimulatedTimeIsUp_OrWhenWoken()
         {
             var clock = new FakeClock(Start);
