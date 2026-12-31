@@ -257,6 +257,7 @@ namespace Enforcer5.Tests.Harness
             var owner = chat.Add("Owner", MemberState.Creator);
             await GroupConfigs.ChangeAsync(chat.ChatId, Data.ConfigChange.SetLogChat(LogChannel));
             // The new group was seen before the move was: its own (empty) settings give way.
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(1)); // the older group is the one with the history
             _ = await GroupConfigs.GetAsync(newId);
 
             chat.Deliver(new Message
@@ -274,6 +275,7 @@ WHERE c.telegram_chat_id = @Old AND s.log_chat_id IS NOT NULL", new { Old = chat
 
             // The other edition hears of it later, after the old id was seen again: nothing changes.
             GroupMigration.ResetForTests();
+            await chat.AdvanceAsync(TimeSpan.FromSeconds(1));
             await GroupMigration.MoveAsync(chat.ChatId, newId);
             Assert.AreEqual(LogChannel, (await GroupConfigs.GetAsync(newId)).LogChat);
             AssertNoErrors(chat);

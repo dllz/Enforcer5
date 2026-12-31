@@ -10,7 +10,7 @@ namespace Enforcer5.Helpers
     /// 30-minute raid runs in milliseconds with no sleeps, which keeps the tests fast enough for the
     /// Docker build.
     /// <para>
-    /// Older code still reads <see cref="DateTime.UtcNow"/> directly. Move it here when you touch it.
+    /// Nothing else reads or waits on the system clock, except the files <c>ClockUseTests</c> lists with a reason.
     /// </para>
     /// </summary>
     internal static class Clock
@@ -24,6 +24,9 @@ namespace Enforcer5.Helpers
         internal static TimeProvider Provider => _provider;
 
         internal static DateTime UtcNow => _provider.GetUtcNow().UtcDateTime;
+
+        /// <summary>As <see cref="UtcNow"/>, for the PostgreSQL columns.</summary>
+        internal static DateTimeOffset OffsetNow => _provider.GetUtcNow();
 
         /// <summary>Dispatched work currently waiting on <see cref="Delay"/> or <see cref="WaitAsync"/>.</summary>
         internal static int Parked => Volatile.Read(ref _parked);

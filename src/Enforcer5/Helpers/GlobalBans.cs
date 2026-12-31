@@ -97,7 +97,7 @@ namespace Enforcer5.Helpers
         /// <summary>Bans <paramref name="userId"/> everywhere. Throws if PostgreSQL is not ready or the write fails.</summary>
         internal static async Task<GlobalBanRecord> BanAsync(long userId, string reason, long actorId)
         {
-            var ban = await Repositories.GlobalBans.BanAsync(userId, reason, actorId, DateTimeOffset.UtcNow);
+            var ban = await Repositories.GlobalBans.BanAsync(userId, reason, actorId, Clock.OffsetNow);
             Change(active => active[userId] = ban);
             return ban;
         }
@@ -105,7 +105,7 @@ namespace Enforcer5.Helpers
         /// <summary>Lifts the ban on <paramref name="userId"/>. False when there was none. Throws as <see cref="BanAsync"/>.</summary>
         internal static async Task<bool> UnbanAsync(long userId, string reason)
         {
-            var lifted = await Repositories.GlobalBans.UnbanAsync(userId, reason, DateTimeOffset.UtcNow);
+            var lifted = await Repositories.GlobalBans.UnbanAsync(userId, reason, Clock.OffsetNow);
             Change(active => active.Remove(userId));
             return lifted;
         }
@@ -113,7 +113,7 @@ namespace Enforcer5.Helpers
         /// <summary>Records that the support chat was told about <paramref name="userId"/>'s ban.</summary>
         internal static async Task MarkNotifiedAsync(long userId)
         {
-            var at = DateTimeOffset.UtcNow;
+            var at = Clock.OffsetNow;
             await Repositories.GlobalBans.MarkNotifiedAsync(userId, at);
             Change(active =>
             {

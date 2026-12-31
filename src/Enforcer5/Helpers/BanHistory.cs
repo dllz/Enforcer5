@@ -48,7 +48,7 @@ namespace Enforcer5.Helpers
         /// </summary>
         internal static void Unbanned(long chatId, long userId, BanEnd end, long? actorId, string key = null)
         {
-            var unban = new UnbanEvent(chatId, userId, end, actorId, DateTimeOffset.UtcNow);
+            var unban = new UnbanEvent(chatId, userId, end, actorId, Clock.OffsetNow);
             HistoryWriter.Enqueue(() => Repositories.BanHistory.RecordUnbanAsync(unban),
                 $"Recording the unban of {userId} in {chatId}");
             if (end == BanEnd.Unbanned && (actorId != null || key != null))
@@ -58,7 +58,7 @@ namespace Enforcer5.Helpers
         /// <summary>An unmute Telegram has accepted; an admin's is a decision taken back, as for unbans.</summary>
         internal static void Unmuted(long chatId, long userId, long? actorId, string key = null)
         {
-            var unmute = new UnmuteEvent(chatId, userId, actorId, DateTimeOffset.UtcNow);
+            var unmute = new UnmuteEvent(chatId, userId, actorId, Clock.OffsetNow);
             HistoryWriter.Enqueue(() => Repositories.BanHistory.RecordUnmuteAsync(unmute),
                 $"Recording the unmute of {userId} in {chatId}");
             if (actorId != null || key != null)
@@ -68,7 +68,7 @@ namespace Enforcer5.Helpers
         private static void Record(long chatId, long userId, SanctionKind kind, string reason, long? actorId,
             DateTime? expiresUtc, WarningRef trigger, ReportRef report, string what, string key, bool decision)
         {
-            var ban = new BanEvent(chatId, userId, kind, HistoryWriter.Trim(reason), actorId, DateTimeOffset.UtcNow,
+            var ban = new BanEvent(chatId, userId, kind, HistoryWriter.Trim(reason), actorId, Clock.OffsetNow,
                 expiresUtc.HasValue ? new DateTimeOffset(DateTime.SpecifyKind(expiresUtc.Value, DateTimeKind.Utc)) : null,
                 Edition);
             HistoryWriter.Enqueue(

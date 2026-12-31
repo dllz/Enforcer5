@@ -21,7 +21,7 @@ namespace Enforcer5.Storage
             CancellationToken cancellationToken = default)
         {
             await LockAsync(connection, transaction, "user", telegramUserId, cancellationToken);
-            var now = DateTimeOffset.UtcNow;
+            var now = Helpers.Clock.OffsetNow;
             var accountId = await connection.QuerySingleOrDefaultAsync<long?>(new CommandDefinition(
                 "SELECT account_id FROM telegram_accounts WHERE telegram_user_id = @TelegramUserId",
                 new { TelegramUserId = telegramUserId }, transaction, cancellationToken: cancellationToken));
@@ -87,7 +87,7 @@ VALUES (@AccountId, @DisplayName, @Username, @Now)",
             string chatType = "group", CancellationToken cancellationToken = default)
         {
             await LockAsync(connection, transaction, "group", telegramChatId, cancellationToken);
-            var now = DateTimeOffset.UtcNow;
+            var now = Helpers.Clock.OffsetNow;
             var chatId = await EnsureChatAsync(connection, transaction, telegramChatId,
                 NormalizeChatType(chatType), cancellationToken);
 
@@ -136,7 +136,7 @@ VALUES (@ChatId, @Title, @Username, @Now)",
             long telegramChatId, string chatType = "unknown", CancellationToken cancellationToken = default)
         {
             await LockAsync(connection, transaction, "chat", telegramChatId, cancellationToken);
-            var now = DateTimeOffset.UtcNow;
+            var now = Helpers.Clock.OffsetNow;
             var chatId = await connection.QuerySingleOrDefaultAsync<long?>(new CommandDefinition(
                 "SELECT chat_id FROM telegram_chats WHERE telegram_chat_id = @TelegramChatId",
                 new { TelegramChatId = telegramChatId }, transaction, cancellationToken: cancellationToken));

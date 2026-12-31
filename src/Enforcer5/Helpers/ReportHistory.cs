@@ -32,7 +32,7 @@ namespace Enforcer5.Helpers
                 var reported = new ReportEvent(report.Chat.Id, report.MessageId,
                     Person(report), Display(report),
                     target == null ? null : Person(target), target == null ? null : Display(target), target?.MessageId,
-                    DateTimeOffset.UtcNow);
+                    Clock.OffsetNow);
                 HistoryWriter.Enqueue(() => Repositories.ReportHistory.RecordReportAsync(reported),
                     $"Recording report {report.MessageId} in {report.Chat.Id}");
             }
@@ -59,7 +59,7 @@ namespace Enforcer5.Helpers
         internal static void Acted(ReportRef report, ReportAction action, long? actorId)
         {
             if (report == null) return;
-            var at = DateTimeOffset.UtcNow;
+            var at = Clock.OffsetNow;
             HistoryWriter.Enqueue(async () =>
                 {
                     if (report.ReportId.HasValue)
@@ -71,7 +71,7 @@ namespace Enforcer5.Helpers
         /// <summary>The report made by message <paramref name="reportMessageId"/> marked solved by <paramref name="solver"/>.</summary>
         internal static void Solved(long chatId, long reportMessageId, User solver)
         {
-            var at = DateTimeOffset.UtcNow;
+            var at = Clock.OffsetNow;
             var display = Display(solver);
             HistoryWriter.Enqueue(() => Repositories.ReportHistory.RecordSolvedAsync(chatId, reportMessageId, solver.Id, display, at),
                 $"Recording report {reportMessageId} in {chatId} as solved");

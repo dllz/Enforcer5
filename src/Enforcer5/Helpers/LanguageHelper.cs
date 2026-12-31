@@ -28,11 +28,11 @@ namespace Enforcer5.Handlers
         private static DateTime LastGet = DateTime.MinValue;
         internal static List<Language> GetAllLanguages()
         {
-            if (LastGet < DateTime.Now.AddMinutes(60))
+            if (LastGet < Clock.UtcNow.AddMinutes(60))
             {
                 Methods.IntialiseLanguages();
                 _langFiles = Program.LangaugeList;
-                LastGet = DateTime.Now;
+                LastGet = Clock.UtcNow;
             }
             return _langFiles;
         }
@@ -104,7 +104,7 @@ namespace Enforcer5.Handlers
             }
             result += "\n";
             //Program.Send(result, id);
-            Thread.Sleep(500);
+            Clock.Delay(TimeSpan.FromMilliseconds(500)).Wait();
             result += $"*Validation complete*.\nErrors: {errors.Count(x => IsProblem(x))}\nMissing strings: {errors.Count(x => x.Level == ErrorLevel.MissingString)}";
             Bot.Api.EditMessageText(id, msgId, result, parseMode: ParseMode.Markdown).Forget();
 

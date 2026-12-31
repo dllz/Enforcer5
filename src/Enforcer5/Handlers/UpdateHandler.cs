@@ -128,7 +128,7 @@ namespace Enforcer5.Handlers
         private static void Log(Update update, string text, Models.Commands command = null)
         {
             // journald already timestamps each line, so log content only.
-            var latency = (DateTime.UtcNow - update.Message.Date.ToUniversalTime()).ToString(@"mm\:ss\.ff");
+            var latency = (Clock.UtcNow - update.Message.Date.ToUniversalTime()).ToString(@"mm\:ss\.ff");
             var from = update.Message.From.FirstName;
 
             if (text.Equals("text"))
@@ -843,8 +843,8 @@ namespace Enforcer5.Handlers
                             }
                             RaidCapture.Message(updateMessage, count);
                         }
-                        Redis.db.HashSetAsync($"chat:{updateMessage.Chat.Id}:userlast", updateMessage.From.Id, System.DateTime.Now.Ticks);
-                        Redis.db.StringSetAsync($"chat:{updateMessage.Chat.Id}:chatlast", DateTime.Now.Ticks);
+                        Redis.db.HashSetAsync($"chat:{updateMessage.Chat.Id}:userlast", updateMessage.From.Id, Clock.UtcNow.Ticks);
+                        Redis.db.StringSetAsync($"chat:{updateMessage.Chat.Id}:chatlast", Clock.UtcNow.Ticks);
                     }
                 }
             }

@@ -215,7 +215,7 @@ namespace Enforcer5.Helpers
             if (!await connection.ExecuteScalarAsync<bool>("SELECT pg_try_advisory_lock(@NormsLock)", new { NormsLock })) return;
             try
             {
-                var now = DateTimeOffset.UtcNow;
+                var now = Clock.OffsetNow;
                 await Repositories.RaidCapture.RecomputeNormsAsync(now);
                 await Repositories.RaidCapture.CleanUpAsync(now);
                 await Repositories.RaidTelemetry.CleanUpAsync(now);

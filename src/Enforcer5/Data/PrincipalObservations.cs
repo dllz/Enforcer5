@@ -147,12 +147,12 @@ namespace Enforcer5.Data
         {
             if (update.CallbackQuery is { } callback)
             {
-                Add(Account(callback.From, DateTimeOffset.UtcNow));
+                Add(Account(callback.From, Helpers.Clock.OffsetNow));
                 return;
             }
             if (update.InlineQuery is { } inline)
             {
-                Add(Account(inline.From, DateTimeOffset.UtcNow));
+                Add(Account(inline.From, Helpers.Clock.OffsetNow));
                 return;
             }
             if (update.ChatMember is { } member)

@@ -328,7 +328,7 @@ namespace Enforcer5
                 
             }
             var hash = $"flagged:{chatId}:{repId}";
-            var time = System.DateTime.UtcNow.ToString("hh:mm:ss dd-MM-yyyy");
+            var time = Clock.UtcNow.ToString("hh:mm:ss dd-MM-yyyy");
             var alreadyReported = Redis.db.HashGetAsync(hash, "Solved");
             var ids = sendMessageIds.ToArray();
             var chats = modsSentTo.ToArray();

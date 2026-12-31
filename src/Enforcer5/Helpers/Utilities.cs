@@ -65,7 +65,7 @@ namespace Enforcer5.Helpers
         internal static ITelegramFileDownloader Files;
         private static readonly HttpClient FileHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         public static User Me;
-        public static DateTime StartTime = DateTime.UtcNow;
+        public static DateTime StartTime = Clock.UtcNow;
         public static bool Running = true;
         public static long CommandsReceived = 0;
         public static long MessagesProcessed = 0;
@@ -727,7 +727,7 @@ namespace Enforcer5.Helpers
             Me = await Api.GetMe();
             try { Console.Title = $"Enforcer {Me.Username}"; } catch (PlatformNotSupportedException) { }
             LogHelper.Info($"Connected as @{Me.Username}");
-            StartTime = DateTime.UtcNow;
+            StartTime = Clock.UtcNow;
 
             // Resume from the offset we persisted, so a restart neither reprocesses nor skips updates.
             long offset;

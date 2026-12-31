@@ -20,12 +20,12 @@ namespace Enforcer5
             var lang = Methods.GetGroupLanguage(update.Message, false);
             try
             {                
-                var ts = DateTime.Now - update.Message.Date;
-                var send = DateTime.UtcNow;
+                var ts = Clock.UtcNow - update.Message.Date;
+                var send = Clock.UtcNow;
                 var message = Methods.GetLocaleString(lang.Doc, "PingInfo", $"{ts:mm\\:ss\\.ff}\n{Program.MessagePxPerSecond} MAX IN | {Program.MessageTxPerSecond} MAX OUT");
                 var result = Bot.Send(message, update.Message.Chat.Id);
                 if (result == null) return; // not sent (muted, rate limited): nothing to edit
-                var second  = DateTime.UtcNow - send;
+                var second  = Clock.UtcNow - send;
                 message += "\n" + Methods.GetLocaleString(lang.Doc, "Ping2", $"{second:mm\\:ss\\.ff}");
                  Bot.Api.EditMessageText(update.Message.Chat.Id, result.MessageId, message).Forget();
             }
@@ -335,7 +335,7 @@ namespace Enforcer5
                 foreach (var toBeSent in list)
                 {
                     Bot.Send($"{toBeSent} {Methods.GetLocaleString(lang, "tagallregistered", "")}", update);
-                    Thread.Sleep(1000);
+                    Clock.Delay(TimeSpan.FromSeconds(1)).Wait();
                 }
             }
             else

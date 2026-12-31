@@ -106,7 +106,7 @@ RETURNING warning_event_id",
                     {
                         GroupId = groupId, target.AccountId, UserIdAtTime = target.UserId, ActorUserId = actor?.UserId,
                         op.ReportId, Type = type, Operation = OperationValue(op.Operation, before, after),
-                        Quantity = Math.Abs(after - before), op.Reason, At = op.At == default ? DateTimeOffset.UtcNow : op.At,
+                        Quantity = Math.Abs(after - before), op.Reason, At = op.At == default ? Helpers.Clock.OffsetNow : op.At,
                         Key = op.Id
                     }, transaction));
             await transaction.CommitAsync();

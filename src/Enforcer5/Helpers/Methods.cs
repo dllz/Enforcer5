@@ -35,7 +35,7 @@ namespace Enforcer5.Helpers
         /// Current time in the configured display timezone (DisplayTimeZone, default Europe/Amsterdam).
         /// For display only - all scheduling and expiry logic uses UTC.
         /// </summary>
-        public static DateTime DisplayNow() => ToDisplay(DateTime.UtcNow);
+        public static DateTime DisplayNow() => ToDisplay(Clock.UtcNow);
 
         /// <summary><paramref name="utc"/> in the display timezone (DisplayTimeZone). For display only.</summary>
         public static DateTime ToDisplay(DateTime utc)
@@ -220,7 +220,7 @@ namespace Enforcer5.Helpers
         {
             name = null;
             if (!_chatLanguage.TryGetValue(chatId, out var entry)) return false;
-            if (entry.Expires < DateTime.UtcNow) return false;
+            if (entry.Expires < Clock.UtcNow) return false;
             name = entry.Name;
             return true;
         }
@@ -240,7 +240,7 @@ namespace Enforcer5.Helpers
         private static string CacheLanguage(long chatId, RedisValue value)
         {
             var name = value.HasValue ? value.ToString() : null;
-            var entry = (name, DateTime.UtcNow.Add(LanguageCacheTtl));
+            var entry = (name, Clock.UtcNow.Add(LanguageCacheTtl));
             if (_chatLanguage.ContainsKey(chatId))
             {
                 _chatLanguage[chatId] = entry; // refresh in place, no growth
@@ -1266,7 +1266,7 @@ namespace Enforcer5.Helpers
                 return;
             }
             Redis.db.StringSetAsync($"chat:{chatId}:language", newLang);
-            _chatLanguage[chatId] = (newLang, DateTime.UtcNow.Add(LanguageCacheTtl));
+            _chatLanguage[chatId] = (newLang, Clock.UtcNow.Add(LanguageCacheTtl));
         }
 
         // Removed: the scheduled 45-minute self-restart. It existed because the old Windows host

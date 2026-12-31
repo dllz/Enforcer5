@@ -39,7 +39,7 @@ namespace Enforcer5
                 {
                     Redis.db.StringSetAsync($"chat:{chat}:adminses:{userid}", "true", TimeSpan.FromMinutes(30));
                     Redis.db.SetAddAsync($"chat:{chat}:modlog",
-                        $"{Redis.db.HashGetAsync($"user:{userid}", "name").Result.ToString()} ({userid}) by {update.Message.From.FirstName} ({update.Message.From.Id}) at {System.DateTime.UtcNow} UTC");
+                        $"{Redis.db.HashGetAsync($"user:{userid}", "name").Result.ToString()} ({userid}) by {update.Message.From.FirstName} ({update.Message.From.Id}) at {Clock.UtcNow} UTC");
                     Redis.db.StringSetAsync($"chat:{chat}:blockList:{userid}", userid, TimeSpan.FromMinutes(31));
                     Bot.SendReply(Methods.GetLocaleString(lang, "evlavated", Ids.Named(userid, Redis.db.HashGetAsync($"user:{userid}", "name").Result), Ids.Named(update.Message.From.Id, update.Message.From.FirstName)), update);
                     Service.LogCommand(update, update.Message.Text);

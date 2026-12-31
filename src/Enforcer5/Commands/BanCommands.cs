@@ -558,7 +558,7 @@ namespace Enforcer5
                 }
 
                 // Pure UTC: Telegram reads untilDate as UTC.
-                var until = DateTime.UtcNow.Add(duration);
+                var until = Clock.UtcNow.Add(duration);
                 // The text after the target is the duration, so the reason is the replied-to message.
                 if (!Methods.TempMuteUser(chatId, userId, until, lang, update.Message.ReplyToMessage?.Text,
                         update.Message.From.Id)) return;
@@ -611,7 +611,7 @@ namespace Enforcer5
             {
                 var chatId = update.Message.Chat.Id;
                 var muted = Repositories.Mutes.GetMutedAsync(chatId).GetAwaiter().GetResult();
-                var now = DateTime.UtcNow;
+                var now = Clock.UtcNow;
                 var tempMuted = Repositories.Mutes.GetTempMutedAsync(chatId, now).GetAwaiter().GetResult();
 
                 var mutedLines = StillMuted(chatId, muted.Select(id => (id, "")));
