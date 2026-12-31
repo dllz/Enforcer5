@@ -41,39 +41,27 @@ namespace Enforcer5
             var lang = Methods.GetGroupLanguage(update.Message, true).Doc;
             if (update.Message.ReplyToMessage != null)
             {
-                var alreadyFlagged = Redis.db.HashExistsAsync($"flaggedReply:{update.Message.Chat.Id}:{update.Message.ReplyToMessage.MessageId}", "reported").Result;
-                if (alreadyFlagged)
+                var about = update.Message.ReplyToMessage;
+                var reportedKey = $"flaggedReply:{update.Message.Chat.Id}:{about.MessageId}";
+                var intake = ReportDecisions.Intake(about.From, Redis.db.HashExistsAsync(reportedKey, "reported").Result,
+                    () => Methods.IsGroupAdmin(about.From.Id, update.Message.Chat.Id), Bot.Me.Id);
+                if (intake == ReportIntake.AlreadyReported)
                 {
-                     Bot.SendReply(Methods.GetLocaleString(lang, "alreadyFlagged"), update.Message);
+                    Bot.SendReply(Methods.GetLocaleString(lang, "alreadyFlagged"), update.Message);
                     return;
                 }
-                 Redis.db.HashSetAsync($"flaggedReply:{update.Message.Chat.Id}:{update.Message.ReplyToMessage.MessageId}", "reported", "true");
-                if (update.Message.ReplyToMessage.From.Id == Bot.Me.Id)
-                {
-                    return;
-                }
-                if (!update.Message.ReplyToMessage.From.IsBot &&
-                    Methods.IsGroupAdmin(update.Message.ReplyToMessage.From.Id, update.Message.Chat.Id))
-                {
-                    return;
-                }
+                Redis.db.HashSetAsync(reportedKey, "reported", "true");
+                if (intake == ReportIntake.Drop) return;
             }
             var mods = GetModId(update.Message.Chat.Id);
             var repId = update.Message.MessageId;
-            var msgId = update.Message.MessageId;
-            var isReply = false;
-            if (update.Message.ReplyToMessage != null)
-            {
-                isReply = true;
-                msgId = update.Message.ReplyToMessage.MessageId;
-            }
             var reporter = update.Message.From.FirstName;
             var username = update.Message.Chat.Username;
             if (update.Message.From.Username != null)
             {
                 reporter = $"{reporter} (@{update.Message.From.Username})";
             }            
-             SendToAdmins(mods, update.Message.Chat.Id, msgId, reporter, isReply, update.Message.Chat.Title, update.Message, repId, username, lang);
+             SendToAdmins(mods, update.Message.Chat.Id, reporter, update.Message.Chat.Title, update.Message, repId, username, lang);
             Service.LogCommand(update, update.Message.Text);
         }
 
@@ -107,22 +95,18 @@ namespace Enforcer5
         {
             var lang = Methods.GetGroupLanguage(update.Message,true).Doc;
             var chatId = update.Message.Chat.Id;
-            int reportId;
-            if (update.Message.ReplyToMessage != null)
-                reportId = update.Message.ReplyToMessage.MessageId;
-            else if (args.Length == 2)
-            {
-                if (string.IsNullOrEmpty(args[1])) return;
-                if (!int.TryParse(args[1], out reportId))
-                {
-                    Bot.Send(Methods.GetLocaleString(lang, "incorrectArgument"), chatId);
-                    return;
-                }
-            }
-            else
+            if (update.Message.ReplyToMessage == null && args.Length != 2)
             {
                 Bot.Send(Methods.GetLocaleString(lang, "solvedNoReply"), chatId);
                 return;
+            }
+            switch (ReportDecisions.Solved(update.Message, args.Length > 1 ? args[1] : null, out var reportId))
+            {
+                case SolvedTarget.Nothing:
+                    return;
+                case SolvedTarget.Unreadable:
+                    Bot.Send(Methods.GetLocaleString(lang, "incorrectArgument"), chatId);
+                    return;
             }
             switch (Solve(chatId, reportId, update.Message.From, update.Message.Chat.Title, lang))
             {
@@ -228,7 +212,7 @@ namespace Enforcer5
             return id.TryParse(out long userId) ? Ids.Mention(userId, solvedBy) : solvedBy.ToString();
         }
 
-        private static void SendToAdmins(List<ChatMember> mods, long chatId, int msgId, string reporter, bool isReply, string chatTitle, Message updateMessage, int repId, string username, XDocument groupLang)
+        private static void SendToAdmins(List<ChatMember> mods, long chatId, string reporter, string chatTitle, Message updateMessage, int repId, string username, XDocument groupLang)
         {
             // reporter is stored plain with the report; the admins see them as a mention.
             var shownReporter = ShownWho(updateMessage.From);
@@ -257,19 +241,15 @@ namespace Enforcer5
                     }
                     try
                     {
-                        // Scoped per-admin: falling back to repId on a failed forward must not
-                        // leak into the next admin's attempt, or every admin after the first
-                        // failure gets the wrong message id forwarded to them.
-                        var currentMsgId = msgId;
-                        var replyFailure = false;
+                        // Per admin: one it cannot be forwarded to must not change what the next one gets.
+                        var forwarded = true;
                         try
                         {
-                            var resulted = Bot.Api.ForwardMessage(mod, chatId, currentMsgId).Result;
+                            _ = Bot.Api.ForwardMessage(mod, chatId, (updateMessage.ReplyToMessage ?? updateMessage).MessageId).Result;
                         }
                         catch (Exception e)
                         {
-                            currentMsgId = repId;
-                            replyFailure = true;
+                            forwarded = false;
                             // Handled by the fallback below. 403: the admin has not started the
                             // bot or blocked it; 400: the message cannot be forwarded (protected
                             // content, deleted). Anything else is unexpected.
@@ -277,28 +257,16 @@ namespace Enforcer5
                             if (api?.ErrorCode != 403 && api?.ErrorCode != 400)
                                 ErrorReporter.Report(e, $"Forwarding report {repId} in {chatId} to admin {mod}");
                         }
-                        if (replyFailure && updateMessage.ReplyToMessage != null)
-                        {
-                            // Can't forward (deleted, protected content, etc.) - the Update
-                            // payload already has the flagged message's content in hand, so
-                            // send that as text instead of leaving the admin with no context.
-                            var originalContent = !string.IsNullOrEmpty(updateMessage.ReplyToMessage.Text)
-                                ? updateMessage.ReplyToMessage.Text
-                                : updateMessage.ReplyToMessage.Caption;
-                            if (!string.IsNullOrEmpty(originalContent))
-                            {
-                                Bot.Send($"Could not forward the original message, here is the text:\n{originalContent.FormatHTML()}", mod);
-                            }
-                        }
-                        var actionable = updateMessage.ReplyToMessage != null && !replyFailure;
-                        // Capped, so the status above it still fits in one message.
-                        var reported = updateMessage.Text is { Length: > MaxReportText } longText ? longText[..MaxReportText] + "…" : updateMessage.Text;
-                        // On a failed forward, still show the reporter's own text.
-                        var reportText = actionable || replyFailure && !string.IsNullOrEmpty(reported)
-                            ? Methods.GetLocaleString(lang, "reportAdminReply", shownReporter, chatTitle, repId, reported)
+                        // Can't forward (deleted, protected content, etc.) - the Update payload already has the flagged
+                        // message's content in hand, so send that as text instead of leaving the admin with no context.
+                        if (ReportDecisions.TextInstead(updateMessage, forwarded) is { } originalContent)
+                            Bot.Send($"Could not forward the original message, here is the text:\n{originalContent.FormatHTML()}", mod);
+                        var shows = ReportDecisions.Copy(updateMessage, forwarded);
+                        var reportText = shows.WithText
+                            ? Methods.GetLocaleString(lang, "reportAdminReply", shownReporter, chatTitle, repId, ReportDecisions.Quoted(updateMessage.Text))
                             : Methods.GetLocaleString(lang, "reportAdmin", shownReporter, chatTitle, repId);
                         var (shownText, markup, copy) = ReportStatus.Compose(tracked, language, reportText,
-                            ReportMenu(lang, updateMessage, repId, currentMsgId, actionable, username, groupLink));
+                            ReportMenu(lang, updateMessage, repId, shows, username, groupLink));
                         var result = Bot.Send(shownText, mod, markup);
                         if (result != null) ReportStatus.Sent(tracked, copy, result);
                         if (result != null)
@@ -307,7 +275,7 @@ namespace Enforcer5
                             var noti = new AdminNotification();
                             noti.hash = nme;
                             noti.chatId = chatId;
-                            noti.chatMsgId = currentMsgId;
+                            noti.chatMsgId = shows.AboutMessageId;
                             noti.reportId = repId;
                             noti.adminChatId = result.Chat.Id;
                             noti.adminMsgId = result.MessageId;
@@ -352,28 +320,27 @@ namespace Enforcer5
             }
         }
 
-        private const int MaxReportText = 3000;
-
-        // The buttons under a report; actionable: about a message the admin was shown.
-        private static InlineKeyboardMarkup ReportMenu(XDocument lang, Message report, int repId, int messageId, bool actionable,
+        // The buttons under a report.
+        private static InlineKeyboardMarkup ReportMenu(XDocument lang, Message report, int repId, AdminCopy shows,
             string username, string groupLink)
         {
             var chatId = report.Chat.Id;
             var menu = new Menu(2);
             var memberId = report.ReplyToMessage?.From?.Id;
-            if (actionable)
+            if (shows.Actionable)
             {
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "ban"), $"banflag:{chatId}:{memberId}:{repId}") { Style = ButtonStyles.Removes });
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "kick"), $"kickflag:{chatId}:{memberId}:{repId}"));
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "Warn"), $"warnflag:{chatId}:{memberId}:{repId}"));
             }
             menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "markSolved"), $"solveflag:{chatId}:{repId}") { Style = ButtonStyles.Positive });
-            if (!string.IsNullOrEmpty(username))
+            var link = ReportDecisions.Link(username, groupLink);
+            if (link == ReportLink.ToMessage)
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "goToMessage"))
                     { Url = Methods.GetChatMessageLink(chatId, repId.ToString(), username: username) });
-            if (actionable)
-                menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "delete"), $"delflag:{chatId}:{messageId}:{repId}:{memberId}"));
-            if (string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(groupLink) && !groupLink.ToLower().Equals("no"))
+            if (shows.Actionable)
+                menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "delete"), $"delflag:{chatId}:{shows.AboutMessageId}:{repId}:{memberId}"));
+            if (link == ReportLink.ToChat)
                 menu.Buttons.Add(new InlineButton(Methods.GetLocaleString(lang, "goToChat"))
                     { Url = Methods.GetChatMessageLink(chatId, repId.ToString(), chatLink: groupLink) });
             return Key.CreateMarkupFromMenu(menu);

@@ -450,6 +450,9 @@ What is covered, and where to add tests:
 - Pure logic: parsing, matching, content-type classification. Test it directly.
 - Repositories (`Data/`): test the Redis implementation against a Moq `IDatabaseAsync`.
   `StorageFormat_IsStable` pins the stored layout; changing it needs a data migration.
+- Deciding apart from doing: what a command leads to is a pure function in `Models/` (`CommandAccess` who may run it,
+  `ModerationCommand` whom, why and how long, `ReportDecisions`), tested without a database; the command looks up,
+  acts and answers. `CommandDecisionScenarios` pins the answers end to end. Do the same for a command you change.
 - Moderation decisions: handlers that read only from `MessageContext` can be tested by
   building one by hand. Paths that reach `Bot.Api` or `Redis.db` cannot be tested yet.
 - `LanguageFileTests`: every literal key used in code exists in `English.xml`, there are no
