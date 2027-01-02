@@ -24,7 +24,11 @@ namespace Enforcer5.Detection
         /// <param name="Deleted">The message was deleted: the report does not link to it.</param>
         /// <param name="Text">The message's text (<see cref="FlaggedText"/>), for Show messages before it is written.</param>
         internal sealed record Hit(string Sign, int Weight, DateTime At, long? MessageId = null, string Detail = null, bool Deleted = false,
-            string Text = null);
+            string Text = null)
+        {
+            /// <summary>What <see cref="GroupNorms"/> counts it as; null when loaded back after a restart.</summary>
+            internal string NormKey { get; init; }
+        }
 
         private sealed class Entry
         {
@@ -58,7 +62,7 @@ namespace Enforcer5.Detection
 
         /// <summary>Adds <paramref name="sign"/> unless it already counted for them today.</summary>
         internal static Change Add(long chatId, long userId, string sign, int weight, long? messageId = null, string detail = null,
-            string text = null)
+            string text = null, string normKey = null)
         {
             var now = Clock.UtcNow;
             if (Entries.Count > MaxMembers) Prune(now);
@@ -73,7 +77,7 @@ namespace Enforcer5.Detection
                     if (text != null && entry.Hits.Count < MaxHits) entry.Hits.Add(new Hit(sign, 0, now, messageId, detail, Text: text));
                     return new Change(before, before, false);
                 }
-                entry.Hits.Add(new Hit(sign, weight, now, messageId, detail, Text: text));
+                entry.Hits.Add(new Hit(sign, weight, now, messageId, detail, Text: text) { NormKey = normKey });
                 return new Change(before, before + weight, true);
             }
         }
@@ -120,6 +124,14 @@ namespace Enforcer5.Detection
             if (!Entries.TryGetValue((chatId, userId), out var entry)) return Array.Empty<Hit>();
             var now = Clock.UtcNow;
             lock (entry) return entry.Hits.Where(h => now - h.At < Window && h.Text != null).ToList();
+        }
+
+        /// <summary>The hits that make up their score now.</summary>
+        internal static IReadOnlyList<Hit> Counted(long chatId, long userId)
+        {
+            if (!Entries.TryGetValue((chatId, userId), out var entry)) return Array.Empty<Hit>();
+            var now = Clock.UtcNow;
+            lock (entry) return entry.Hits.Where(h => now - h.At < Window && h.Weight > 0).ToList();
         }
 
         internal static int Of(long chatId, long userId)

@@ -559,6 +559,13 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
     - Since 2026-12-29 (Daniel): the report's detail links to the removed message when it was removed in the same group, and a
       report marked false gets **Ignore source**: nothing is compared with that message or file in the group any more, nor
       anywhere when it was removed there, and the file's ban is lifted. Kept in `allowed_content` under `similar_source`.
+    - **What is normal in the group** (Daniel, 2027-01-02), only recorded: `Detection/GroupNorms` counts, once a day per group, how
+      many of its ordinary new members of the last 60 days show each sign about what people commonly do (links, mentions,
+      forwards, media first by type, posting within a minute, the same post, name words, bio and channel), and writes with each
+      new member's sign what their score would be if a sign 30% of them show did not count (unless abusers show it twice as
+      often; under 20 members it cannot tell). Measured over 67 days, 38% of ordinary new members of one group post within a
+      minute, against 27% of its abusers. The numbers were picked on that same data, so it goes live only if 30 newly decided
+      score reports show at least 3 false ones dropped and at most 1 confirmed (`tools/tuning/norms.sql`).
     - Modes per group, for texts and images apart (/menu → Detection → 🧠 Like removed posts): off, watching (the default,
       Daniel: so data builds up; recorded as mode `trial`, nothing done, score left alone) or live, offered only with
       `MlLive=true` once the eval with Daniel passed. `tools/tuning/export.sql` counts the watched hits as `similar_to_banned:text`

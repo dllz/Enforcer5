@@ -137,7 +137,8 @@ namespace Enforcer5.Detection
                     var current = MemberScores.Of(chatId, userId);
                     change = new MemberScores.Change(current, current, false);
                 }
-                else change = MemberScores.Add(chatId, userId, sign.Name, weight, MessageIdOf(message, hit), hit.Detail, TextOf(message, hit));
+                else change = MemberScores.Add(chatId, userId, sign.Name, weight, MessageIdOf(message, hit), hit.Detail, TextOf(message, hit),
+                    GroupNorms.KeyOf(sign.Name, message));
                 if (change.Counted && member.Trust == TrustLevel.New) MemberData.Scored(chatId, userId, change.After);
 
                 var action = settings.Action;
@@ -171,6 +172,9 @@ namespace Enforcer5.Detection
                         Shown = hit.Shown
                     });
 
+                // What the group's own normal makes of it: only recorded (GroupNorms), after everything was done.
+                if (change.Counted && member.Trust == TrustLevel.New)
+                    hit = hit with { Evidence = WithNorm(hit.Evidence, await GroupNorms.DescribeAsync(chatId, userId, sign.Name, message, policy.Engine.ReportAt)) };
                 Record(chatId, userId, message, sign, hit, weight, outcome, member, now, policy);
                 return outcome;
             }
@@ -265,6 +269,19 @@ namespace Enforcer5.Detection
         internal static string WithViaBot(string evidence, User viaBot)
         {
             if (viaBot == null) return evidence;
+            return Extended(evidence, json =>
+            {
+                json["via_bot"] = viaBot.Id;
+                if (viaBot.Username != null) json["via_bot_username"] = viaBot.Username;
+            });
+        }
+
+        /// <summary><paramref name="evidence"/> with what <see cref="GroupNorms"/> made of the sign (<c>norm</c>).</summary>
+        private static string WithNorm(string evidence, System.Text.Json.Nodes.JsonObject norm) =>
+            norm == null ? evidence : Extended(evidence, json => json["norm"] = norm);
+
+        private static string Extended(string evidence, Action<System.Text.Json.Nodes.JsonObject> add)
+        {
             System.Text.Json.Nodes.JsonObject json;
             try
             {
@@ -276,8 +293,7 @@ namespace Enforcer5.Detection
                 // Evidence is our own JSON; should one ever not be an object, it is kept as it was.
                 return evidence;
             }
-            json["via_bot"] = viaBot.Id;
-            if (viaBot.Username != null) json["via_bot_username"] = viaBot.Username;
+            add(json);
             return json.ToJsonString();
         }
 

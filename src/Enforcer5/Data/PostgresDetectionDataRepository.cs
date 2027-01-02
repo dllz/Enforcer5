@@ -70,6 +70,12 @@ namespace Enforcer5.Data
 
         Task<ReputationRow> GetReputationAsync(string kind, string value);
 
+        /// <summary>
+        /// How many of the group's ordinary and of its removed new members since <paramref name="since"/> show each sign
+        /// (<see cref="Detection.GroupNorms"/>).
+        /// </summary>
+        Task<Detection.GroupNorm> NormAsync(long chatId, DateTimeOffset since, int soonSeconds);
+
         /// <summary>A bad label (source global) for each member a global ban came after, in every group Detection saw them in.</summary>
         Task<int> LabelGlobalBansAsync(DateTimeOffset since, string edition);
 
@@ -245,6 +251,46 @@ WHERE bad_members >= @MinBad AND bad_groups >= @MinGroups AND fine_members * @Fi
             return row == null
                 ? null
                 : new ReputationRow(kind, row.Value, row.BadMembers, row.FineMembers, row.BadGroups, row.Groups, At(row.LastSeenAt), At(row.ComputedAt));
+        }
+
+        public async Task<Detection.GroupNorm> NormAsync(long chatId, DateTimeOffset since, int soonSeconds)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            // Removed for something else than abuse: neither ordinary nor an example of a spammer, so left out.
+            var rows = await connection.QueryAsync<(string Key, int Normal, int Removed)>(@"
+WITH grp AS (SELECT g.group_id FROM groups g JOIN telegram_chats c ON c.chat_id = g.chat_id WHERE c.telegram_chat_id = @ChatId),
+bad AS MATERIALIZED (
+    SELECT l.account_id, bool_or(l.category = 'abuse') AS abuse FROM member_labels l
+    WHERE l.group_id = (SELECT group_id FROM grp) AND l.label = 'bad' AND l.undone_at IS NULL AND l.decided_at >= @Since
+      AND l.action IN ('ban', 'tempban', 'kick', 'mute', 'tempmute', 'delete') AND l.account_id IS NOT NULL
+    GROUP BY l.account_id),
+m AS MATERIALIZED (
+    SELECT s.account_id, s.first_post_type AS type, s.first_post_delay_seconds AS delay, s.profile_flags IS NOT NULL AS profile,
+           b.account_id IS NOT NULL AS removed
+    FROM member_signals s LEFT JOIN bad b ON b.account_id = s.account_id
+    WHERE s.group_id = (SELECT group_id FROM grp) AND s.account_id IS NOT NULL AND s.first_post_at >= @Since
+      AND NOT s.joined_during_raid AND (b.account_id IS NULL OR b.abuse)),
+shown AS (
+    SELECT '*' AS key, account_id, removed FROM m
+    UNION ALL SELECT '*profile', account_id, removed FROM m WHERE profile
+    UNION ALL SELECT '*delay', account_id, removed FROM m WHERE delay IS NOT NULL
+    UNION ALL SELECT 'posted_soon', account_id, removed FROM m WHERE delay <= @Soon
+    UNION ALL SELECT 'first_post_media:' || type, account_id, removed FROM m WHERE type IS NOT NULL
+    UNION ALL SELECT DISTINCT d.sign, m.account_id, m.removed FROM m
+        JOIN detections d ON d.group_id = (SELECT group_id FROM grp) AND d.account_id = m.account_id AND d.detected_at >= @Since
+        WHERE d.sign = ANY(@Signs) AND d.trust_level = 'new')
+SELECT key, (count(*) FILTER (WHERE NOT removed))::int, (count(*) FILTER (WHERE removed))::int FROM shown GROUP BY key",
+                new
+                {
+                    ChatId = chatId, Since = since.UtcDateTime, Soon = soonSeconds,
+                    // The others come from the members' features: a first post's type and how soon it came.
+                    Signs = new[]
+                    {
+                        "link_outside", "mention_outside", "forward_channel", "first_post_media", "same_as_newcomers", "name_keyword",
+                        "bio_link", "bio_mention", "personal_channel"
+                    }
+                });
+            return new Detection.GroupNorm(rows.ToDictionary(r => r.Key, r => (r.Normal, r.Removed)));
         }
 
         public async Task<int> LabelGlobalBansAsync(DateTimeOffset since, string edition)
