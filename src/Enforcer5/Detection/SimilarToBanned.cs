@@ -26,7 +26,7 @@ namespace Enforcer5.Detection
     /// vectors are kept (<c>message_embeddings</c>, <c>media_vectors</c>); the text and the image never are. So a model
     /// change starts the references over (Daniel: no text is kept to embed it again).</item>
     /// <item><b>Thresholds</b> from the evals (/workspace/scratch/infinity/eval, 2026-11-04): Harrier 270m flagged 0.1% of
-    /// real chat at 0.834; CLIP ViT-B/32 put re-posted variants at 0.70-0.99, and unrelated photos and previews in the groups up to
+    /// real chat at 0.834, still too many live, so 0.9 (2027-01-02); CLIP ViT-B/32 put re-posted variants at 0.70-0.99, and unrelated photos and previews in the groups up to
     /// 0.9 (2026-12-29).
     /// <see cref="SimilarityTuning"/> holds them; comparisons a little under are near misses.</item>
     /// <item><b>Modes</b> per group and kind (<see cref="AiModes"/>), watch by default: recorded as a trial, nothing done.

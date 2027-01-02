@@ -26,8 +26,8 @@ namespace Enforcer5.Tests.Harness
     public class SimilarToBannedScenarios
     {
         /// <summary>
-        /// Texts and images by the first word of <see cref="Topics"/> they contain: "airdrop" and "giveaway" are 0.90 alike
-        /// (a reworded scam), "almost" 0.80 to "airdrop" (a near miss), "game" and "match" 0.90, an "edited" poster 0.95 to the
+        /// Texts and images by the first word of <see cref="Topics"/> they contain: "airdrop" and "giveaway" are 0.92 alike
+        /// (a reworded scam), "almost" 0.85 to "airdrop" (a near miss), "game" and "match" 0.92, an "edited" poster 0.95 to the
         /// "poster" and a "redrawn" one 0.80 (a near miss); anything else stands alone.
         /// </summary>
         private sealed class FakeModels : IMlClient
@@ -35,10 +35,10 @@ namespace Enforcer5.Tests.Harness
             private static readonly (string Word, float[] Vector)[] Topics =
             {
                 ("airdrop", new[] { 1f, 0, 0, 0, 0 }),
-                ("giveaway", new[] { 0.9f, 0.43589f, 0, 0, 0 }),
-                ("almost", new[] { 0.8f, 0, 0.6f, 0, 0 }),
+                ("giveaway", new[] { 0.92f, 0.39192f, 0, 0, 0 }),
+                ("almost", new[] { 0.85f, 0, 0.52678f, 0, 0 }),
                 ("game", new[] { 0, 0, 0, 1f, 0 }),
-                ("match", new[] { 0, 0.43589f, 0, 0.9f, 0 }),
+                ("match", new[] { 0, 0.39192f, 0, 0.92f, 0 }),
                 ("edited", new[] { 0.95f, 0.31225f, 0, 0, 0 }),
                 ("redrawn", new[] { 0.8f, 0.6f, 0, 0, 0 }),
                 ("poster", new[] { 1f, 0, 0, 0, 0 })
@@ -152,7 +152,7 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             var hits = await Hits(chat);
             Assert.AreEqual(1, hits.Length, string.Join(", ", hits));
             Assert.AreEqual((newcomer.Id, "trial", "text"), (hits[0].User, hits[0].Mode, hits[0].Kind), "watching: recorded as a trial");
-            Assert.AreEqual(0.9, hits[0].Similarity, 0.001);
+            Assert.AreEqual(0.92, hits[0].Similarity, 0.001);
             Assert.IsTrue(chat.Telegram.MessagesFrom(chat.ChatId, newcomer.Id).Contains(reworded.MessageId), "nothing done while watching");
             Assert.IsFalse(chat.Telegram.SentMessages.Any(m => m.Chat.Id == admin.Id && m.Text?.StartsWith("🛡") == true), "nor reported");
             Assert.IsFalse(models.Texts.Any(t => t.EndsWith("again")), "an established member's text is never sent");
@@ -164,7 +164,7 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             await using var connection = await chat.Database.OpenConnectionAsync();
             var near = await connection.QuerySingleAsync<(double, string)>(
                 "SELECT similarity, evidence ->> 'kind' FROM detection_near_misses WHERE sign = 'similar_to_banned'");
-            Assert.AreEqual((0.8, "text"), (Math.Round(near.Item1, 3), near.Item2));
+            Assert.AreEqual((0.85, "text"), (Math.Round(near.Item1, 3), near.Item2));
             AssertNoErrors(chat);
         }
 
@@ -298,6 +298,35 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             Assert.AreEqual(1, SimilarToBanned.Counts.Texts, "the reported message is a reference");
             Assert.AreEqual(2, ReportsTo(chat, admin.Id).Length, "reported on its own, below the group's report level");
             Assert.IsFalse(chat.Telegram.WasDeleted(chat.ChatId, reworded.MessageId), "never deleted");
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task ABan_FromAReport_TeachesOnlyWhatWasReported_NotAMessageThatOnlyScored_NorOneLikeAnother()
+        {
+            // Daniel, 2027-01-02: a message that only scored became a reason to flag others.
+            var (chat, _) = await StartAsync();
+            await using var __ = chat;
+            await SetEngine(chat, reportAt: 4);
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            var member = chat.Add("Member");
+            await chat.PostAsync(WithLink(chat, member, "Play the game with us at https://game.example every single night"));
+            await chat.SettleAsync();
+            Assert.AreEqual(0, ReportsTo(chat, admin.Id).Length, "the link only scored");
+
+            // The same as another new member's, which reports; that sign only says it is like another message.
+            const string same = "Good morning everyone here, how are you all doing today";
+            await chat.SendAsync(chat.Add("Other"), same);
+            await chat.SendAsync(member, same);
+            await chat.SettleAsync();
+            var report = ReportsTo(chat, admin.Id).Last(r => Button(r, "ban")?.CallbackData.Contains(member.Id.ToString()) == true);
+            await chat.PressDataAsync(admin, report, Button(report, "ban").CallbackData);
+            await chat.SettleAsync();
+            await DetectionRecorder.FlushAsync();
+
+            SimilarToBanned.Reload();
+            await SimilarToBanned.EnsureLoadedAsync();
+            Assert.AreEqual(0, SimilarToBanned.Counts.Texts);
             AssertNoErrors(chat);
         }
 

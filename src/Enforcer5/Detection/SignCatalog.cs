@@ -79,12 +79,13 @@ namespace Enforcer5.Detection
         /// <summary>
         /// The signs about what a message says, not about who posted it or when: a removal decided on a report (with no message
         /// of its own) makes the messages these were about references for <see cref="Detection.SimilarToBanned"/>. Timing,
-        /// profile and name signs are left out, so a raider's "hi all" never becomes one (Daniel, 2026-12-09).
+        /// profile and name signs are left out, so a raider's "hi all" never becomes one (Daniel, 2026-12-09). So are the
+        /// signs that only say a message is like another (<c>same_as_newcomers</c>, also two greetings; <c>similar_to_banned</c>,
+        /// whose mistakes would become references themselves) and the edit signs (Daniel, 2027-01-02).
         /// </summary>
         internal static readonly string[] AboutTheText =
         {
-            "link_outside", "mention_outside", "forward_channel", "same_as_newcomers", "similar_to_banned", "raid_link",
-            "edit_late", "edit_reported", "filter:invite_link", "filter:phone", "filter:crypto"
+            "link_outside", "mention_outside", "forward_channel", "raid_link", "filter:invite_link", "filter:phone", "filter:crypto"
         };
         internal static readonly SignDefinition JoinedDuringRaid = Add("joined_during_raid", SignPhase.Inline, 1, "score");
 

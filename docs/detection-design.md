@@ -549,9 +549,13 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
       the groups' banned files; abuse counts in every group, other decisions only in their own group. Read every 10 minutes,
       at most 10,000 of each kind.
     - Embedded: in the pilot's groups, new members' texts of 20+ letters and their images, and what a decision was about.
-      Thresholds: text 0.834 (near from 0.78), images 0.9 (near from 0.8), in `SimilarityTuning`.
+      Thresholds: text 0.9 (near from 0.834), images 0.9 (near from 0.8), in `SimilarityTuning`.
       Images were 0.65 (near from 0.55) and included stickers until 2026-12-29 (Daniel): CLIP finds most stickers alike, so
       one removed sticker had 24 harmless posts reported in two hours. Stickers are no longer embedded or compared with.
+      Text was 0.834 (near from 0.78) until 2027-01-02 (Daniel): two weeks of live matches under 0.9 were marked false 9 times and
+      led to one kick.
+    - Since 2027-01-02 (Daniel): a removal decided on a report makes references only of messages the bot reported, deleted or
+      acted on, not of those that only scored; `same_as_newcomers`, `similar_to_banned` and the edit signs never make one.
     - Since 2026-12-29 (Daniel): the report's detail links to the removed message when it was removed in the same group, and a
       report marked false gets **Ignore source**: nothing is compared with that message or file in the group any more, nor
       anywhere when it was removed there, and the file's ban is lifted. Kept in `allowed_content` under `similar_source`.

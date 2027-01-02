@@ -42,12 +42,14 @@ namespace Enforcer5.Detection
         /// <summary>
         /// A text vector this close (cosine) to one that got someone removed is <c>similar_to_banned</c>. Harrier 270m flagged
         /// 0.1% of 4,032 real chat messages at 0.834 and found 100% of English and 98% of translated variants of 20 spam
-        /// families (/workspace/scratch/infinity/eval/REPORT.md, 2026-11-04). Another model needs its own.
+        /// families (/workspace/scratch/infinity/eval/REPORT.md, 2026-11-04). 0.9 since 2027-01-02 (Daniel): of two weeks of live
+        /// matches, those under it were marked false 9 times and led to one kick. The cost: in that eval 0.9 finds 65% of the
+        /// English and 80% of the translated variants. Another model needs its own.
         /// </summary>
-        internal static double EmbeddingText = Read("SimilarityEmbeddingText", 0.834);
+        internal static double EmbeddingText = Read("SimilarityEmbeddingText", 0.9);
 
         /// <summary>Text vectors this close but under <see cref="EmbeddingText"/> are near misses (real chat's median was 0.71).</summary>
-        internal static double EmbeddingTextNear = Read("SimilarityEmbeddingTextNear", 0.78);
+        internal static double EmbeddingTextNear = Read("SimilarityEmbeddingTextNear", 0.834);
 
         /// <summary>
         /// An image vector this close is a copy of one that got someone removed. 0.65 until 2026-12-29, from an eval with stock

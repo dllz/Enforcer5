@@ -87,8 +87,9 @@ namespace Enforcer5.Data
         /// <summary>
         /// The messages a removal was about, as (label, group, message): the one it replied to, or, decided on a report and so
         /// without a message of its own, those its detections were about by a sign about the text
-        /// (<see cref="Detection.SignCatalog.AboutTheText"/>; Daniel, 2026-12-09: report decisions taught nothing before).
-        /// From the labels, through indexes, never a scan of the detections. Needs <c>@Since</c> and <c>@AboutTheText</c>.
+        /// (<see cref="Detection.SignCatalog.AboutTheText"/>; Daniel, 2026-12-09: report decisions taught nothing before)
+        /// and that the bot reported, deleted or acted on, by any sign: one that only scored is no reason anyone was removed
+        /// (Daniel, 2027-01-02). From the labels, through indexes, never a scan of the detections. Needs <c>@Since</c> and <c>@AboutTheText</c>.
         /// </summary>
         private const string RemovedMessages = @"
 SELECT l.label_id, l.group_id, l.message_id, l.category, l.decided_at FROM member_labels l
@@ -96,7 +97,9 @@ WHERE l.message_id IS NOT NULL AND " + Counts + @"
 UNION
 SELECT l.label_id, d.group_id, d.message_id, l.category, l.decided_at FROM member_labels l
 JOIN detections d ON d.label_id = l.label_id
-WHERE l.message_id IS NULL AND d.message_id IS NOT NULL AND d.sign = ANY(@AboutTheText) AND " + Counts;
+WHERE l.message_id IS NULL AND d.message_id IS NOT NULL AND d.sign = ANY(@AboutTheText) AND " + Counts + @"
+  AND EXISTS (SELECT 1 FROM detections a WHERE a.label_id = l.label_id AND a.message_id = d.message_id AND a.mode <> 'trial'
+              AND (a.reported OR a.deleted OR a.action NOT IN ('none', 'score')))";
 
         private static readonly string[] AboutTheText = Detection.SignCatalog.AboutTheText;
 
