@@ -21,7 +21,8 @@ namespace Enforcer5.Detection
     /// abuse (spam, scams; the label's category) counts in every group, any other only in its own, so a group's own rules
     /// never make another group's talk look bad. Read from PostgreSQL into memory every <see cref="RefreshEvery"/>, at most
     /// <see cref="MaxReferences"/> of each kind, compared in memory.</item>
-    /// <item><b>What is embedded:</b> in the pilot's groups (<see cref="DetectionPilot"/>), new members' texts of at least
+    /// <item><b>What is embedded:</b> in the pilot's groups (<see cref="DetectionPilot"/>), a sample of established members' texts
+    /// (<see cref="NormalChat"/>), new members' texts of at least
     /// <see cref="MinLetters"/> letters and their images, and the message a decision was about (<see cref="Decided"/>). The
     /// vectors are kept (<c>message_embeddings</c>, <c>media_vectors</c>); the text and the image never are. So a model
     /// change starts the references over (Daniel: no text is kept to embed it again).</item>
@@ -147,8 +148,10 @@ namespace Enforcer5.Detection
         {
             try
             {
-                // New members only: nothing of anyone else is sent to the model service.
-                if (await MemberTrust.OfAsync(chatId, userId) != TrustLevel.New) return;
+                // New members only. Of established ones a small sample, as what ordinary talk looks like (NormalChat).
+                var trust = await MemberTrust.OfAsync(chatId, userId);
+                if (trust is TrustLevel.Established or TrustLevel.Approved && text != null) await NormalChat.SampleAsync(chatId, userId, message, text);
+                if (trust != TrustLevel.New) return;
                 var client = Embeddings.Client;
                 if (client == null) return;
                 await EnsureLoadedAsync();
@@ -183,13 +186,8 @@ namespace Enforcer5.Detection
         {
             EmbeddingReference best = null;
             var score = double.MinValue;
-            foreach (var reference in references)
+            foreach (var (reference, similarity) in Compared(references, chatId, vector, ownFile, ignored))
             {
-                if (!reference.Global && reference.ChatId != chatId) continue;
-                // The same file banned in this group is the banned_media sign's.
-                if (ownFile != null && reference.Ref == ownFile && reference.ChatId == chatId) continue;
-                if (IsIgnored(ignored, chatId, reference.Kind, reference.Ref, reference.ChatId)) continue;
-                var similarity = Vectors.Cosine(vector, reference.Vector);
                 if (similarity > score)
                 {
                     score = similarity;
@@ -197,6 +195,20 @@ namespace Enforcer5.Detection
                 }
             }
             return best == null ? null : (best, score);
+        }
+
+        /// <summary>Every reference this group compares with, and how alike it is.</summary>
+        private static IEnumerable<(EmbeddingReference Reference, double Similarity)> Compared(IReadOnlyList<EmbeddingReference> references,
+            long chatId, float[] vector, string ownFile, IReadOnlySet<(long Chat, string Kind, string Ref)> ignored)
+        {
+            foreach (var reference in references)
+            {
+                if (!reference.Global && reference.ChatId != chatId) continue;
+                // The same file banned in this group is the banned_media sign's.
+                if (ownFile != null && reference.Ref == ownFile && reference.ChatId == chatId) continue;
+                if (IsIgnored(ignored, chatId, reference.Kind, reference.Ref, reference.ChatId)) continue;
+                yield return (reference, Vectors.Cosine(vector, reference.Vector));
+            }
         }
 
         /// <summary>
@@ -220,11 +232,16 @@ namespace Enforcer5.Detection
             if (Closest(references, chatId, vector, ownFile, ignored) is not { } closest) return;
             var (reference, similarity) = closest;
             var here = reference.ChatId == chatId;
+            // What ordinary talk here makes of it: only recorded (NormalChat).
+            var normal = kind == "text" && similarity >= NormalChat.From
+                ? await NormalChat.DescribeAsync(chatId, model, vector,
+                    Compared(references, chatId, vector, ownFile, ignored).OrderByDescending(c => c.Similarity))
+                : null;
             if (similarity < threshold)
             {
                 if (similarity >= near)
                     NearMisses.Add(chatId, userId, SignCatalog.SimilarToBanned.Name, similarity, threshold,
-                        new { kind, model, here });
+                        new { kind, model, here, normal });
                 return;
             }
             var lang = Methods.GetGroupLanguage(chatId).Doc;
@@ -233,7 +250,7 @@ namespace Enforcer5.Detection
                 JsonSerializer.Serialize(new
                 {
                     kind, model, similarity = Math.Round(similarity, 3), here, reference = reference.Ref, reference_chat = reference.ChatId,
-                    reference_message = reference.MessageId, ai_mode = mode
+                    reference_message = reference.MessageId, ai_mode = mode, normal
                 }))
             {
                 Similarity = similarity,
@@ -250,7 +267,7 @@ namespace Enforcer5.Detection
 
         private static string LineKey(string kind) => kind == "image" ? "similarImageLine" : "similarTextLine";
 
-        private static async Task SaveAsync(long chatId, long userId, long messageId, string model, string purpose, float[] vector)
+        internal static async Task SaveAsync(long chatId, long userId, long messageId, string model, string purpose, float[] vector)
         {
             if (!await Embeddings.StorageAsync()) return;
             var row = new MessageEmbeddingRow(chatId, userId, messageId, model, purpose, vector, new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero));

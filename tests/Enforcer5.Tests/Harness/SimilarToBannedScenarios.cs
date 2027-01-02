@@ -155,11 +155,11 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             Assert.AreEqual(0.92, hits[0].Similarity, 0.001);
             Assert.IsTrue(chat.Telegram.MessagesFrom(chat.ChatId, newcomer.Id).Contains(reworded.MessageId), "nothing done while watching");
             Assert.IsFalse(chat.Telegram.SentMessages.Any(m => m.Chat.Id == admin.Id && m.Text?.StartsWith("🛡") == true), "nor reported");
-            Assert.IsFalse(models.Texts.Any(t => t.EndsWith("again")), "an established member's text is never sent");
+            Assert.AreEqual(1, models.Texts.Count(t => t.EndsWith("again")), "an established member's text only as a sample of ordinary talk");
 
             CollectionAssert.AreEqual(new[]
             {
-                $"{spammer.Id}:decision:fake-text:5", $"{newcomer.Id}:newcomer:fake-text:5", $"{other.Id}:newcomer:fake-text:5"
+                $"{spammer.Id}:decision:fake-text:5", $"{newcomer.Id}:newcomer:fake-text:5", $"{regular.Id}:normal:fake-text:5", $"{other.Id}:newcomer:fake-text:5"
             }, await Vectors(chat), "the spam was embedded as a newcomer's first, then marked the decision's; never any text");
             await using var connection = await chat.Database.OpenConnectionAsync();
             var near = await connection.QuerySingleAsync<(double, string)>(
@@ -327,6 +327,44 @@ FROM message_embeddings e JOIN telegram_accounts a ON a.account_id = e.account_i
             SimilarToBanned.Reload();
             await SimilarToBanned.EnsureLoadedAsync();
             Assert.AreEqual(0, SimilarToBanned.Counts.Texts);
+            AssertNoErrors(chat);
+        }
+
+        [TestMethod]
+        public async Task OrdinaryTalk_IsSampled_AndAMatchWithARemovedMessageLikeIt_IsRecordedAsOrdinary_AndStillReported()
+        {
+            // Daniel, 2027-01-02: what everyone here says is no reason to flag anyone. Only recorded for now.
+            var (chat, models) = await StartAsync();
+            await using var __ = chat;
+            SimilarToBanned.LiveAllowed = true;
+            await SetEngine(chat, reportAt: 10);
+            var admin = chat.Add("Admin", MemberState.Administrator);
+            foreach (var text in new[] { "Kicked over a game we all wanted to play last night", "Claim the airdrop at my channel right now friends" })
+                await chat.SendAsync(admin, "/ban spam", replyTo: await chat.SendAsync(chat.Add("Gone " + text[0]), text));
+
+            var regular = Established(chat, "Regular");
+            await chat.SendAsync(regular, "Anyone up for a game with the usual people tonight");
+            await chat.SendAsync(regular, "The same member again within the hour about the game");
+            await chat.SendAsync(Established(chat, "Second"), "Another member within the same minute about the game");
+            await chat.AdvanceAsync(SimilarToBanned.RefreshEvery + TimeSpan.FromMinutes(1));
+            Assert.AreEqual(1, (await Vectors(chat)).Count(v => v.Contains(":normal:")), "one a minute, one an hour per member");
+
+            async Task<(string State, int Of)> Newest(string text)
+            {
+                await chat.SendAsync(chat.Add("Newcomer " + text[0]), text);
+                await Hits(chat);
+                await using var connection = await chat.Database.OpenConnectionAsync();
+                return await connection.QueryFirstAsync<(string, int)>(@"
+SELECT n ->> 'state', (n ->> 'of')::int FROM (SELECT detection_id, evidence -> 'normal' AS n FROM detections WHERE sign = 'similar_to_banned') d
+ORDER BY detection_id DESC");
+            }
+
+            Assert.AreEqual(("few", 1), await Newest("Who is up for a match tonight, write me please"));
+            NormalChat.Enough = 1;
+            var before = ReportsTo(chat, admin.Id).Length;
+            Assert.AreEqual(("ordinary", 1), await Newest("Looking for a match tonight, write me please"));
+            Assert.AreEqual(before + 1, ReportsTo(chat, admin.Id).Length, "reported as before");
+            Assert.AreEqual(("report", 1), await Newest("The giveaway is live, tokens for everyone who writes me"));
             AssertNoErrors(chat);
         }
 

@@ -8,7 +8,8 @@ using Enforcer5.Storage;
 namespace Enforcer5.Data
 {
     /// <summary>A message's text vector (<c>message_embeddings</c>). Never the text.</summary>
-    /// <param name="Purpose">newcomer (a new member's message) or decision (the message a ban, kick or delete was about).</param>
+    /// <param name="Purpose">newcomer (a new member's message), decision (the message a ban, kick or delete was about) or
+    /// normal (an established member's, sampled: <see cref="Detection.NormalChat"/>).</param>
     internal sealed record MessageEmbeddingRow(long ChatId, long UserId, long MessageId, string Model, string Purpose, float[] Vector,
         DateTimeOffset EmbeddedAt);
 
@@ -29,6 +30,9 @@ namespace Enforcer5.Data
 
     /// <summary>A removed message whose text is still kept (<c>detections.message_text</c>), to embed as a reference once.</summary>
     internal sealed record SeedText(long ChatId, long UserId, long MessageId, string Text);
+
+    /// <summary>Ordinary messages' vectors to compare with; <paramref name="Own"/> of them are the group's own.</summary>
+    internal sealed record NormalTexts(IReadOnlyList<float[]> Vectors, int Own);
 
     /// <summary>What the nightly retention did to the vectors.</summary>
     internal sealed record EmbeddingRetention(int MessagesDeleted, int MessagesAnonymised, int MediaDeleted)
@@ -60,6 +64,12 @@ namespace Enforcer5.Data
         /// banned files. A bot's own decision counts only when it was about abuse.
         /// </summary>
         Task<IReadOnlyList<EmbeddingReference>> ReferencesAsync(string textModel, string imageModel, DateTimeOffset since, int limit);
+
+        /// <summary>
+        /// The <paramref name="most"/> newest ordinary messages of the group (purpose normal), without removed ones and those of
+        /// members removed for abuse; when fewer than <paramref name="enough"/>, other groups' after them.
+        /// </summary>
+        Task<NormalTexts> NormalAsync(long chatId, string textModel, int most, int enough);
 
         /// <summary>
         /// Nightly: message vectors past the group's retention are deleted, except those behind a decision, which lose the
@@ -226,6 +236,22 @@ ORDER BY at DESC LIMIT @Limit",
                 .ToList();
         }
 
+        public async Task<NormalTexts> NormalAsync(long chatId, string textModel, int most, int enough)
+        {
+            await using var connection = await Database.OpenConnectionAsync();
+            async Task<List<float[]>> Read(string group, int limit) => (await connection.QueryAsync<float[]>($@"
+SELECT e.embedding::real[] FROM message_embeddings e
+WHERE e.purpose = 'normal' AND e.model = @TextModel AND e.group_id {group} (
+    SELECT g.group_id FROM groups g JOIN telegram_chats c ON c.chat_id = g.chat_id WHERE c.telegram_chat_id = @ChatId)
+  AND NOT EXISTS (SELECT 1 FROM member_labels l WHERE l.group_id = e.group_id AND l.label = 'bad' AND l.undone_at IS NULL
+                  AND (l.message_id = e.message_id OR l.account_id = e.account_id AND l.category = 'abuse'))
+ORDER BY e.embedded_at DESC LIMIT @Limit", new { ChatId = chatId, TextModel = textModel, Limit = limit })).ToList();
+            var vectors = await Read("IN", most);
+            var own = vectors.Count;
+            if (own < enough) vectors.AddRange(await Read("NOT IN", most - own));
+            return new NormalTexts(vectors, own);
+        }
+
         public async Task<EmbeddingRetention> ApplyRetentionAsync(DateTimeOffset now, int defaultDays, int referenceDays, int mediaDays)
         {
             await using var connection = await Database.OpenConnectionAsync();
@@ -246,6 +272,12 @@ SELECT DISTINCT group_id, message_id FROM ({RemovedMessages.Replace(" AND (l.cat
 DELETE FROM message_embeddings e USING kept_vectors k
 WHERE e.group_id = k.group_id AND e.embedded_at < k.cut AND (NOT {referenced} OR e.embedded_at < @ReferenceCut)",
                 new { ReferenceCut = (now - TimeSpan.FromDays(referenceDays)).UtcDateTime }, transaction));
+            // Of ordinary talk only the newest are compared with.
+            deleted += await connection.ExecuteAsync(new CommandDefinition(@"
+DELETE FROM message_embeddings e USING (
+    SELECT embedding_id, row_number() OVER (PARTITION BY group_id, model ORDER BY embedded_at DESC, embedding_id DESC) AS n
+    FROM message_embeddings WHERE purpose = 'normal') o
+WHERE e.embedding_id = o.embedding_id AND o.n > @Most", new { Detection.NormalChat.Most }, transaction));
             var anonymised = await connection.ExecuteAsync(new CommandDefinition(@"
 UPDATE message_embeddings e SET account_id = NULL FROM kept_vectors k
 WHERE e.group_id = k.group_id AND e.account_id IS NOT NULL AND e.embedded_at < k.cut", transaction: transaction));

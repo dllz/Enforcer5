@@ -566,6 +566,11 @@ keys are not translated), local commit. Chaos run (500 seeds) before the push.
       often; under 20 members it cannot tell). Measured over 67 days, 38% of ordinary new members of one group post within a
       minute, against 27% of its abusers. The numbers were picked on that same data, so it goes live only if 30 newly decided
       score reports show at least 3 false ones dropped and at most 1 confirmed (`tools/tuning/norms.sql`).
+    - **Ordinary talk** (Daniel, 2027-01-02), only recorded: `Detection/NormalChat` embeds a sample of established members' messages
+      (one a minute per group, one an hour per member, the 2,000 newest kept; purpose `normal`, vectors only) and writes with each
+      match, and each near miss from 0.86, whether it would be reported if a removed message like ordinary talk were no source and
+      a post had to be closer to the source than to any ordinary message. Under 1,000 of its own a group is topped up with
+      others'; still under, it cannot tell. `tools/tuning/normal-chat.sql` shows the outcome.
     - Modes per group, for texts and images apart (/menu → Detection → 🧠 Like removed posts): off, watching (the default,
       Daniel: so data builds up; recorded as mode `trial`, nothing done, score left alone) or live, offered only with
       `MlLive=true` once the eval with Daniel passed. `tools/tuning/export.sql` counts the watched hits as `similar_to_banned:text`
